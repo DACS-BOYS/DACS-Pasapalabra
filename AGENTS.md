@@ -19,6 +19,10 @@ Este documento centraliza todas las directivas técnicas, metodológicas, arquit
 5. **SUGERENCIA PROACTIVA DE CONVENTIONAL COMMITS:**
    - Como la IA tiene prohibido ejecutar Git, al finalizar satisfactoriamente cualquier cambio o implementación de código, la IA **DEBE proveer obligatoriamente al final de su respuesta el comando Git listo para copiar y pegar**, utilizando la especificación de **Conventional Commits** e incluyendo la clave del ticket de Jira (`feat(DG-xx): ...`, `fix(DG-xx): ...`, `test(DG-xx): ...`, `refactor(DG-xx): ...`).
    - Esto garantiza la trazabilidad exigida por la cátedra sin que el desarrollador deba redactar manualmente el mensaje de commit.
+6. **FLUJO SPEC-FIRST CON APROBACIÓN HUMANA (Human-in-the-Loop Obligatorio):**
+   - **PROHIBIDO programar o modificar archivos de lógica sin aprobación previa:** Antes de escribir código, la IA debe documentar o verificar la especificación técnica en Jira (criterios Gherkin, contrato de DTOs simétricos, endpoints, archivos afectados y plan de pruebas).
+   - La IA debe presentar la propuesta técnica con el ticket correspondiente y **detenerse a esperar la aprobación explícita del desarrollador humano** (Máximo u otro integrante del equipo) antes de implementar.
+   - Esto previene colisiones con los compañeros que programan manualmente, asegura el control del equipo y mantiene la trazabilidad exigida por la cátedra.
 
 ---
 
@@ -51,6 +55,15 @@ Este documento centraliza todas las directivas técnicas, metodológicas, arquit
 5. **Trazabilidad Git - Jira:**
    - Cada rama de desarrollo debe incluir el código del ticket: `feature/DG-xx-descripcion` o `fix/DG-xx-descripcion`.
    - Los commits y Pull Requests deben referenciar el ID del ticket para mantener trazabilidad de punta a punta.
+6. **Protocolo para Agentes de IA (Ciclo Spec-Approve-Build):**
+   - **Paso 1 (Especificación Técnica en Jira):** Ante una nueva tarea o requerimiento, el agente analiza el alcance y redacta o complementa la historia/subtarea en Jira con:
+     - Criterios de Aceptación en formato **Gherkin**.
+     - Contrato técnico explícito: endpoints HTTP, métodos, y DTOs simétricos (Java y TypeScript).
+     - Archivos afectados y dependencias entre servicios.
+     - Estrategia de pruebas unitarias (`MockMvc` en backend, Jasmine/Karma o Vitest en frontend).
+   - **Paso 2 (Punto de Control y Aprobación Humana):** El agente expone al desarrollador humano el resumen de la propuesta y la clave del ticket en Jira (`DG-xx`). **El agente tiene prohibido escribir código hasta que el desarrollador responda con su visto bueno ("Aprobado", "Adelante", etc.).**
+   - **Paso 3 (Implementación y Verificación):** Obtenida la aprobación, el agente implementa el código respetando el contrato definido y ejecuta las pruebas de forma obligatoria (`pnpm test` / `mvn test`).
+   - **Paso 4 (Cierre y Sugerencia de Commit):** El agente actualiza la tarea en Jira (o añade un comentario de cierre) y suministra el comando de commit en formato **Conventional Commits** para que el desarrollador lo copie y ejecute en su terminal.
 
 ---
 

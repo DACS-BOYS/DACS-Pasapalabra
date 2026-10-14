@@ -57,3 +57,10 @@ Este documento funciona como memoria técnica viva para registrar decisiones com
   - La API de palabras aleatorias devuelve definiciones en inglés. La traducción al español se centraliza en el `ms-conector` antes de alimentar el Rosco, manteniendo al BFF y al Frontend limpios de esa lógica externa.
 - **Avatares automáticos (RoboHash):**
   - Se generan de manera puramente determinista vía URL: `https://robohash.org/{username}`. No requieren almacenar archivos binarios pesados en la base de datos, solo persistir el username y construir la URL o cachearla.
+
+---
+
+## 5. Metodología de Equipo y Flujo con Asistentes IA
+
+- **Especificar en Jira antes de Programar (Spec-First):**
+  - En equipos mixtos (donde algunos integrantes usan IA y otros no), la IA **no debe codificar a ciegas**. Primero debe redactar la especificación técnica en Jira (Gherkin, DTOs simétricos y endpoints) y esperar la validación de un humano. Esto evita sobreescrituras, discrepancias de contratos y asegura trazabilidad académica limpia.
