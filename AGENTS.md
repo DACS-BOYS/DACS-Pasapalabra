@@ -69,6 +69,7 @@ Este documento centraliza todas las directivas técnicas, metodológicas, arquit
 5. **Trazabilidad Git - Jira:**
    - Cada rama de desarrollo debe incluir el código del ticket: `feature/DG-xx-descripcion` o `fix/DG-xx-descripcion`.
    - Los commits y Pull Requests deben referenciar el ID del ticket para mantener trazabilidad de punta a punta.
+   - **Formato en Jira:** Escribir siempre en texto plano legible sin caracteres markdown agresivos (evitar `*palabra*`, `h2.`, `{code}`) para evitar que se renderice como texto crudo en la interfaz de Jira.
 6. **Protocolo para Agentes de IA (Ciclo Orchestrator -> Developer -> Tester):**
    - **Paso 1 (Especificación Técnica en Jira - Orquestador):**
      - El agente principal actúa bajo la skill `.agents/skills/orchestrator/SKILL.md`.
