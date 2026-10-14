@@ -111,11 +111,11 @@ flowchart TD
   - Compilación productiva servida por Nginx con base-href: `ng build --configuration=production --base-href=/.../`.
 
 ### 4.3. Infraestructura y Red (Docker & Nginx)
-- **Dominio Local Seguro:** `dacs2026.local` con certificados autofirmados generados con OpenSSL (con extensiones SAN válidas para Chromium).
-- **Proxy Inverso (Nginx):**
+- **Dominio Local Seguro:** `pasapalabra.bet` (local con certificados SSL autofirmados y extensiones SAN) y `pasapalabra.duckdns.org` (producción).
+- **Proxy Inverso (Nginx en `/home/maximo/Código/nginx-docker`):**
   - Puerto 80 redirige con `301` a puerto 443 (HTTPS forzado).
-  - Bloque `/auth/` redirige a `http://keycloak:8080/auth/` con header crítico `X-Forwarded-Proto $scheme`.
-  - Bloque `/api/(.*)` reescribe a `/bff/$1` redirigiendo a `http://ms-bff:9001`.
+  - Bloque `/auth` redirige a Keycloak (`:8080`) con headers `X-Forwarded-Proto $scheme`, `X-Forwarded-Port $server_port` y buffers ampliados (`128k`/`256k`).
+  - Bloque `/api/(.*)` reescribe a `/bff/$1` redirigiendo a `http://host.docker.internal:9001` (o `ms-bff:9001` en Docker).
   - Bloque `/` sirve los archivos estáticos de Angular (`try_files $uri $uri/ /index.html`).
 - **Base de Datos:** PostgreSQL 16 (`dacs-db`, puerto 5432, base `dacs_db`, usuario `dacsuser`, pass `dacs2026`) + `pgadmin4` en puerto 5050.
 

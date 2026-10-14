@@ -1,0 +1,27 @@
+server:
+  port: 9001
+  servlet:
+    contextPath: /bff
+
+spring:
+  application:
+    name: dacs-bff
+
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 10000
+        readTimeout: 10000
+        loggerLevel: basic
+      apiBackendClient:
+        url: '${MS_BACKEND_URL:http://localhost:9003/backend}'
+      apiConectorClient:
+        url: '${MS_CONECTOR_URL:http://localhost:9002/conector}'
+
+management:
+  endpoints:
+    web:
+      base-path: /metrics
+      exposure:
+        include: "health,info"

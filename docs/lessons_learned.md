@@ -6,13 +6,26 @@ Este documento funciona como memoria técnica viva para registrar decisiones com
 
 ## 1. Infraestructura y Red (Nginx, Docker & SSL)
 
+- **Dominio y Entorno Real del Proyecto:**
+  - El proyecto utiliza **`pasapalabra.bet`** como dominio local simulado con SSL, y **`pasapalabra.duckdns.org`** para el despliegue externo/producción (en lugar del `dacs2026.local` estándar de clase).
+- **Desarrollo híbrido con `host.docker.internal`:**
+  - En el `docker-compose.yml` de Nginx (`/home/maximo/Código/nginx-docker`), se utiliza `extra_hosts: ["host.docker.internal:host-gateway"]`.
+  - Esto permite que Nginx corra en Docker mientras el BFF (`:9001`) y el Backend (`:9003`) se ejecutan directamente en la máquina host durante el desarrollo (vía STS/IDE o consola), acelerando el ciclo de prueba sin necesidad de reempaquetar imágenes Docker en cada cambio.
+- **Buffers de Nginx para Keycloak:**
+  - En `default.conf` para `location /auth`, es indispensable configurar:
+    ```nginx
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+    ```
+    Esto previene errores `502 Bad Gateway` causados por headers de cookies y tokens JWT de gran tamaño que emite Keycloak.
 - **Certificados SSL Autofirmados (OpenSSL + SAN):**
-  - Para que navegadores basados en Chromium (Chrome, Brave, Edge) no bloqueen el dominio local `https://dacs2026.local`, el certificado debe generarse incluyendo extensiones SAN (*Subject Alternative Name*).
+  - Para que navegadores basados en Chromium (Chrome, Brave, Edge) no bloqueen el dominio local `https://pasapalabra.bet`, el certificado debe generarse incluyendo extensiones SAN (*Subject Alternative Name*).
   - En Windows/Linux, es indispensable instalar el certificado en el almacén de entidades de raíz de confianza local.
 - **Header crítico en Nginx para Keycloak:**
-  - En el bloque `location /auth/` de Nginx, es obligatorio enviar `proxy_set_header X-Forwarded-Proto $scheme;`. Sin esto, Keycloak asume que la petición es HTTP insegura y rechaza las redirecciones HTTPS.
+  - En el bloque `location /auth/` de Nginx, es obligatorio enviar `proxy_set_header X-Forwarded-Proto $scheme;` y `proxy_set_header X-Forwarded-Port $server_port;`. Sin esto, Keycloak asume que la petición es HTTP insegura y rechaza las redirecciones HTTPS.
 - **Reescritura de rutas para el BFF:**
-  - El Gateway recibe peticiones en `/api/(.*)` y las reescribe a `/bff/$1` hacia el contenedor `ms-bff:9001`. En frontend Angular, el environment de producción debe apuntar simplemente a `/api` (mismo origen, sin URLs hardcodeadas con puertos).
+  - El Gateway recibe peticiones en `/api/(.*)` y las reescribe a `/bff/$1` hacia `http://host.docker.internal:9001` (o contenedor `ms-bff:9001` en compose integrado). En frontend Angular, el environment apunta a `/api`.
 
 ---
 
