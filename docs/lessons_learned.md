@@ -64,3 +64,7 @@ Este documento funciona como memoria técnica viva para registrar decisiones com
 
 - **Especificar en Jira antes de Programar (Spec-First):**
   - En equipos mixtos (donde algunos integrantes usan IA y otros no), la IA **no debe codificar a ciegas**. Primero debe redactar la especificación técnica en Jira (Gherkin, DTOs simétricos y endpoints) y esperar la validación de un humano. Esto evita sobreescrituras, discrepancias de contratos y asegura trazabilidad académica limpia.
+- **División de Roles en Subagentes (Orquestador -> Developer -> Tester):**
+  - El Orquestador especifica en Jira y gestiona la puerta de aprobación humana.
+  - El Developer implementa el código y pruebas unitarias.
+  - El Tester ejecuta las validaciones en una sesión aislada, eliminando sesgos de confirmación antes de autorizar la entrega del commit al desarrollador.
