@@ -8,6 +8,8 @@ Este documento funciona como memoria técnica viva para registrar decisiones com
 
 - **Dominio y Entorno Real del Proyecto:**
   - El proyecto utiliza **`pasapalabra.bet`** como dominio local simulado con SSL, y **`pasapalabra.duckdns.org`** para el despliegue externo/producción (en lugar del `dacs2026.local` estándar de clase).
+- **Ubicación Centralizada de Nginx (Prohibido Duplicar):**
+  - Nginx, los certificados SSL y `default.conf` se administran exclusivamente desde `/home/maximo/Código/nginx-docker`. No se replica dentro de los repositorios de código para evitar desincronización de configuraciones o certificados.
 - **Desarrollo híbrido con `host.docker.internal`:**
   - En el `docker-compose.yml` de Nginx (`/home/maximo/Código/nginx-docker`), se utiliza `extra_hosts: ["host.docker.internal:host-gateway"]`.
   - Esto permite que Nginx corra en Docker mientras el BFF (`:9001`) y el Backend (`:9003`) se ejecutan directamente en la máquina host durante el desarrollo (vía STS/IDE o consola), acelerando el ciclo de prueba sin necesidad de reempaquetar imágenes Docker en cada cambio.

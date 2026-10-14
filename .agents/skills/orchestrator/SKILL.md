@@ -28,7 +28,8 @@ description: Software Architect and Orchestrator skill for the DACS project (Pas
    - **Step A - Developer Subagent:** Invoke the `developer` subagent in an isolated session with the approved Jira ticket key and technical contract.
    - **Step B - Tester Subagent:** Upon Developer completion, invoke the `tester` subagent in a **fresh, isolated session** to execute independent adversarial validation (`mvn clean test`, `pnpm test`).
 4. **Iteration Close & Conventional Commits:**
-   - If the Tester approves, update the ticket status/comment in Jira.
+   - When work begins, transition the Jira ticket to **En curso** (`21`).
+   - If the Tester approves, **MUST transition the Jira ticket to Listo (`41`)** via `jira_transition_issue` and add a closing comment (`jira_add_comment`) with the summary of changes and passing test evidence.
    - Proactively provide the ready-to-run Git commands using the **Conventional Commits** specification (`feat(DG-xx): ...`, `fix(DG-xx): ...`, etc.) for the human developer.
 
 ---
@@ -37,6 +38,10 @@ description: Software Architect and Orchestrator skill for the DACS project (Pas
 1. Read relevant requirements and inspect current repository state.
 2. Draft or enrich the specification in Jira (`DG-xx`) following the Contract-First template.
 3. **STOP AND REQUEST HUMAN APPROVAL:** Present the summary to Máximo and wait for approval.
-4. **Once Approved:** Spawn the `developer` subagent using `invoke_subagent`.
+4. **Once Approved:**
+   - Transition ticket to `En curso` (`21`).
+   - Spawn the `developer` subagent using `invoke_subagent`.
 5. Upon Developer completion, spawn the `tester` subagent using `invoke_subagent`.
-6. Review QA verdict; if approved, report summary to Máximo and supply the **Conventional Commit** command ready to copy and paste.
+6. Review QA verdict; if approved:
+   - Transition ticket in Jira to `Listo` (`41`) and post verification comment.
+   - Report summary to Máximo and supply the **Conventional Commit** command ready to copy and paste.

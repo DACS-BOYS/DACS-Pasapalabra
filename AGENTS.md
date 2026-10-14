@@ -14,8 +14,9 @@ Este documento centraliza todas las directivas técnicas, metodológicas, arquit
    - Se prohíbe el uso de `npm`, `yarn` o Plug'n'Play (`pnp`) en cualquier parte del proyecto.
 3. **DISEÑO CONTRACT-FIRST (Simetría Front-Back):**
    - Antes de implementar cualquier lógica, los DTOs de Spring Boot y las interfaces/modelos de TypeScript en Angular deben definirse con los mismos nombres y tipos de atributos para evitar desincronizaciones entre integrantes.
-4. **JIRA COMO ÚNICA FUENTE DE LA VERDAD:**
+4. **JIRA COMO ÚNICA FUENTE DE LA VERDAD Y TRANSICIONES OBLIGATORIAS:**
    - Dado que el equipo está compuesto por 6 personas y varios no utilizan IA, el estado de las tareas, asignaciones y avance vive **exclusivamente en Jira**. No crear archivos Markdown de seguimiento de tareas que queden desactualizados respecto al tablero.
+   - **Transición y Cierre Obligatorio:** Toda tarea iniciada por la IA debe moverse a `En curso` (`21`), y al superar la auditoría del Tester, el Orquestador **DEBE transicionar obligatoriamente el ticket a `Listo` (Done - id `41`)** en Jira mediante la herramienta MCP y dejar un comentario con el resumen de la solución y las pruebas superadas.
 5. **SUGERENCIA PROACTIVA DE CONVENTIONAL COMMITS:**
    - Como la IA tiene prohibido ejecutar Git, al finalizar satisfactoriamente cualquier cambio o implementación de código, la IA **DEBE proveer obligatoriamente al final de su respuesta el comando Git listo para copiar y pegar**, utilizando la especificación de **Conventional Commits** e incluyendo la clave del ticket de Jira (`feat(DG-xx): ...`, `fix(DG-xx): ...`, `test(DG-xx): ...`, `refactor(DG-xx): ...`).
    - Esto garantiza la trazabilidad exigida por la cátedra sin que el desarrollador deba redactar manualmente el mensaje de commit.
@@ -27,6 +28,15 @@ Este documento centraliza todas las directivas técnicas, metodológicas, arquit
    - **PUNTO DE CONTROL HUMANO OBLIGATORIO (Human Approval Gate):**
      - El Orquestador tiene **estrictamente prohibido invocar al Developer sin la aprobación explícita previa** del desarrollador humano (Máximo o PO).
      - El Orquestador debe presentar la especificación técnica con su clave de Jira y detenerse a esperar el visto bueno.
+7. **GESTIÓN EXTERNA DE NGINX Y PORTABILIDAD DEL REPOSITORIO (CERO RUTAS ABSOLUTAS):**
+   - El proxy inverso Nginx y los certificados SSL se gestionan de forma **externa e independiente al repositorio de la aplicación** (por ejemplo, en la máquina de Máximo se ubica en un contenedor externo `nginx-docker`, pero otros integrantes pueden tener su propia configuración).
+   - **PROHIBIDO TERMINANTEMENTE hardcodear rutas absolutas locales** (ej. `/home/maximo/...`) en archivos del repositorio, scripts compartidos o archivos `docker-compose.yml`. Todo debe ser 100% relativo y portable para los 6 integrantes del equipo.
+   - **PROHIBIDO duplicar una carpeta `nginx` dentro de `dacs-pasapalabra`**. Si el agente requiere reiniciar o verificar Nginx, **debe preguntar al desarrollador humano la ubicación de su Nginx** en lugar de asumir rutas fijas.
+   - El `docker-compose.yml` de `dacs-pasapalabra` se enfoca de forma portable en los servicios del proyecto (PostgreSQL, pgAdmin, Keycloak, BFF y Backend) utilizando exclusivamente rutas relativas (`./bff`, `./backend`).
+8. **MEMORIA LOCAL DEL DESARROLLADOR (`DEVELOPER_LOCAL.md` - IGNORADA EN GIT):**
+   - Para registrar rutas absolutas o particularidades de la máquina del desarrollador (ej. ubicación de su Nginx externo, comandos o alias locales), se utiliza **`DEVELOPER_LOCAL.md`** en la raíz (ignorado en `.gitignore`).
+   - El agente debe consultar `DEVELOPER_LOCAL.md` si existe antes de consultar al usuario. Si un dato es específico de la máquina de un programador, debe persistirse allí y **NUNCA en archivos versionados del repositorio**.
+   - Se provee una plantilla de referencia versionada: [`DEVELOPER_LOCAL.example.md`](file:///home/maximo/Código/dacs-pasapalabra/DEVELOPER_LOCAL.example.md).
 
 ---
 
@@ -77,8 +87,8 @@ Este documento centraliza todas las directivas técnicas, metodológicas, arquit
    - **Paso 4 (Auditoría Adversarial - Subagente Tester):**
      - El Orquestador invoca al subagente `tester` (`.agents/skills/tester/SKILL.md`) en una **sesión limpia e independiente**.
      - El Tester ejecuta las suites de pruebas, valida los escenarios Gherkin de Jira y emite su veredicto formal (`APROBADO` o `RECHAZADO con observaciones`).
-   - **Paso 5 (Cierre y Sugerencia de Commit - Orquestador):**
-     - Con el veredicto favorable, el Orquestador actualiza la tarea en Jira y suministra el comando de commit en formato **Conventional Commits** (`feat(DG-xx): ...`, etc.) para que el desarrollador lo copie y ejecute en su terminal.
+   - **Paso 5 (Cierre en Jira y Sugerencia de Commit - Orquestador):**
+     - Con el veredicto favorable del Tester, el Orquestador **transiciona obligatoriamente el ticket en Jira a `Listo` (`41`)**, agrega un comentario de cierre detallando los archivos afectados y las pruebas superadas, y suministra el comando de commit en formato **Conventional Commits** (`feat(DG-xx): ...`, etc.) para que el desarrollador lo copie y ejecute en su terminal.
 
 ---
 

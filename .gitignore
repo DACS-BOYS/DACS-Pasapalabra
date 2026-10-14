@@ -32,6 +32,9 @@ pnpm-debug.log*
 .env.local
 .env.*.local
 *.pem
+DEVELOPER_LOCAL.md
+*.local.md
+.agents/developer_local.md
 
 # Testing & Coverage
 coverage/

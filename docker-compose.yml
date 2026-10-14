@@ -1,0 +1,80 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dacs-postgres
+    environment:
+      POSTGRES_DB: dacs_db
+      POSTGRES_USER: dacs_user
+      POSTGRES_PASSWORD: dacs2025
+    ports:
+      - "5432:5432"
+    volumes:
+      - dacs_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dacs_user -d dacs_db || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: dacs-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@pasapalabra.bet
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    ports:
+      - "5050:80"
+    volumes:
+      - dacs_pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: dacs-keycloak
+    command: start-dev
+    environment:
+      KEYCLOAK_ADMIN: temp_admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_HOSTNAME_URL: https://pasapalabra.bet/auth
+    ports:
+      - "8080:8080"
+
+  bff:
+    build: ./bff
+    container_name: dacs-bff
+    environment:
+      MS_BACKEND_URL: http://backend:9003/backend
+    ports:
+      - "9001:9001"
+    depends_on:
+      - postgres
+      - keycloak
+    profiles:
+      - app
+      - full
+
+  backend:
+    build: ./backend
+    container_name: dacs-backend
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: dacs_db
+      DB_USER: dacs_user
+      DB_PASS: dacs2025
+    ports:
+      - "9003:9003"
+    depends_on:
+      - postgres
+    profiles:
+      - app
+      - full
+
+volumes:
+  dacs_postgres_data:
+  dacs_pgadmin_data:

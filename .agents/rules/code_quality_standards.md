@@ -48,3 +48,7 @@ Este documento define las reglas de codificación obligatorias que deben respeta
      - `/` -> Archivos estáticos de Angular (`/usr/share/nginx/html`)
 2. **Hosts de Desarrollo:**
    - Uso de `host.docker.internal:host-gateway` para permitir que Nginx en Docker acceda a los microservicios Java corriendo en el host.
+3. **Gestión Externa de Nginx y Cero Rutas Absolutas:**
+   - Nginx se gestiona de forma externa e independiente al repositorio. Si el agente necesita intervenir en Nginx, debe consultar al usuario por su ubicación en lugar de asumir rutas fijas.
+   - PROHIBIDO crear o copiar archivos o carpetas `nginx/` dentro de `dacs-pasapalabra`.
+   - PROHIBIDO hardcodear rutas absolutas de usuario en archivos de configuración compartidos. El `docker-compose.yml` en la raíz de `dacs-pasapalabra` se encarga de PostgreSQL, pgAdmin, Keycloak, BFF y Backend usando rutas relativas.
