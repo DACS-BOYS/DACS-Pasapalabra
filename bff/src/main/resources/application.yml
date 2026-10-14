@@ -6,6 +6,11 @@ server:
 spring:
   application:
     name: dacs-bff
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:https://pasapalabra.bet/auth/realms/pasapalabra}
 
 feign:
   client:

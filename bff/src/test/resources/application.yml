@@ -1,0 +1,20 @@
+server:
+  port: 9001
+  servlet:
+    contextPath: /bff
+
+spring:
+  application:
+    name: dacs-bff-test
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://pasapalabra.bet/auth/realms/pasapalabra
+
+management:
+  endpoints:
+    web:
+      base-path: /metrics
+      exposure:
+        include: "health,info"
