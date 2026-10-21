@@ -24,8 +24,9 @@ description: Independent QA and Test Lead skill for the DACS project (Pasapalabr
   - Execute `mvn clean test` in `bff/`, `backend/`, and `conector/` as applicable.
   - Verify that 100% of unit and integration tests pass without skips (`BUILD SUCCESS`).
 - **Frontend:**
-  - Execute `pnpm test` (or `pnpm run build`) in `frontend/`.
-  - Verify TypeScript compilation and unit tests pass with 0 errors.
+  - Execute `pnpm test` (pruebas unitarias con Vitest).
+  - Execute `pnpm run test:e2e` (pruebas E2E completas con Playwright en modo Headed/visible con slowMo).
+  - Verify TypeScript compilation (`pnpm run build`) and tests pass with 0 errors.
 
 ### 2.3. Adversarial Quality Checks
 - Check edge cases: null values, missing required fields (expected `400 Bad Request`), non-existent IDs (expected `404 Not Found`).

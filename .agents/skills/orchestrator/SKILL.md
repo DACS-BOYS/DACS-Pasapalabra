@@ -26,7 +26,7 @@ description: Software Architect and Orchestrator skill for the DACS project (Pas
    - **Pause execution and wait** until the human developer explicitly approves ("Aprobado", "Adelante", etc.).
 3. **Workflow Orchestration (Dev -> Test Handoff):**
    - **Step A - Developer Subagent:** Invoke the `developer` subagent in an isolated session with the approved Jira ticket key and technical contract.
-   - **Step B - Tester Subagent:** Upon Developer completion, invoke the `tester` subagent in a **fresh, isolated session** to execute independent adversarial validation (`mvn clean test`, `pnpm test`).
+   - **Step B - Tester Subagent:** Upon Developer completion, invoke the `tester` subagent in a **fresh, isolated session** to execute independent adversarial validation (`mvn clean test`, `pnpm test`, `pnpm run test:e2e`).
 4. **Iteration Close & Conventional Commits:**
    - When work begins, transition the Jira ticket to **En curso** (`21`).
    - If the Tester approves, **MUST transition the Jira ticket to Listo (`41`)** via `jira_transition_issue` and add a closing comment (`jira_add_comment`) with the summary of changes and passing test evidence.

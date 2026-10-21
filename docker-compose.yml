@@ -34,13 +34,15 @@ services:
   keycloak:
     image: quay.io/keycloak/keycloak:latest
     container_name: dacs-keycloak
-    command: start-dev
+    command: start-dev --import-realm
     environment:
       KEYCLOAK_ADMIN: temp_admin
       KEYCLOAK_ADMIN_PASSWORD: admin
       KC_HTTP_RELATIVE_PATH: /auth
       KC_PROXY_HEADERS: xforwarded
       KC_HOSTNAME_URL: https://pasapalabra.bet/auth
+    volumes:
+      - ./docker/keycloak/pasapalabra-realm.json:/opt/keycloak/data/import/pasapalabra-realm.json:ro
     ports:
       - "8080:8080"
 

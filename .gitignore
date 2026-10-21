@@ -35,12 +35,16 @@ pnpm-debug.log*
 DEVELOPER_LOCAL.md
 *.local.md
 .agents/developer_local.md
+deploy-frontend-local.sh
+*.local.sh
 
 # Testing & Coverage
 coverage/
 .nyc_output/
 __screenshots__/
 .cache/
+playwright-report/
+test-results/
 
 # Editor / IDE configuration
 .idea/

@@ -1,0 +1,43 @@
+import { Component, computed, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { KeycloakService } from '../../core/services/keycloak.service';
+import { UserService } from '../../core/services/user.service';
+
+@Component({
+  selector: 'app-navbar',
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  templateUrl: './navbar.component.html',
+  styleUrl: './navbar.component.css',
+})
+export class NavbarComponent {
+  private readonly keycloakService = inject(KeycloakService);
+  protected readonly userService = inject(UserService);
+
+  public readonly user = this.userService.currentUser;
+
+  public readonly isLoggedIn = computed(() => {
+    return !!this.user() || this.keycloakService.isLoggedIn();
+  });
+
+  public readonly isAdmin = computed(() => {
+    const u = this.user();
+    if (u && u.roles && u.roles.includes('ROLE_ADMIN')) {
+      return true;
+    }
+    return this.keycloakService.hasRole('ROLE_ADMIN');
+  });
+
+  public readonly userRoleLabel = computed(() => {
+    return this.isAdmin() ? 'ADMIN' : 'JUGADOR';
+  });
+
+  public login(): void {
+    this.keycloakService.login();
+  }
+
+  public logout(): void {
+    this.keycloakService.logout();
+  }
+}

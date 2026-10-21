@@ -37,6 +37,11 @@ Este documento centraliza todas las directivas técnicas, metodológicas, arquit
    - Para registrar rutas absolutas o particularidades de la máquina del desarrollador (ej. ubicación de su Nginx externo, comandos o alias locales), se utiliza **`DEVELOPER_LOCAL.md`** en la raíz (ignorado en `.gitignore`).
    - El agente debe consultar `DEVELOPER_LOCAL.md` si existe antes de consultar al usuario. Si un dato es específico de la máquina de un programador, debe persistirse allí y **NUNCA en archivos versionados del repositorio**.
    - Se provee una plantilla de referencia versionada: [`DEVELOPER_LOCAL.example.md`](file:///home/maximo/Código/dacs-pasapalabra/DEVELOPER_LOCAL.example.md).
+9. **TESTING E2E OBLIGATORIO CON PLAYWRIGHT EN CADA ITERACIÓN FRONTEND (Modo Headed / Visual):**
+   - Cada incremento, componente o pantalla desarrollado en el Frontend debe contar **obligatoriamente con una suite completa de pruebas End-to-End con Playwright** (`frontend/e2e/*.spec.ts`).
+   - Las pruebas no deben limitarse al "camino feliz": deben auditar exhaustivamente cada botón, conmutador de estado, tarjeta interactiva, formulario, flujo real de autenticación/login contra Keycloak y logout seguro.
+   - Por directiva de supervisión humana, la configuración de Playwright debe ejecutarse por defecto en **modo visible (Headed con `headless: false` y `slowMo`)** para que el desarrollador humano pueda presenciar las interacciones y validaciones en su pantalla.
+   - Scripts requeridos en `frontend/package.json`: `pnpm run test:e2e` (headed por defecto) y `pnpm run test:e2e:headless`.
 
 ---
 
@@ -148,6 +153,9 @@ flowchart TD
   - `src/environments/environment.development.ts`: Local (`http://localhost:8080/api` o `http://localhost:9001/bff`).
   - `src/environments/environment.ts`: Producción (`https://dacs2026.local/api`).
   - Compilación productiva servida por Nginx con base-href: `ng build --configuration=production --base-href=/.../`.
+- **Estrategia de Pruebas de Frontend:**
+  - *Pruebas Unitarias:* Vitest con `pnpm test` (cobertura en models, services, guards, interceptors y componentes).
+  - *Pruebas E2E Exhaustivas con Playwright:* `frontend/e2e/*.spec.ts` ejecutadas con `pnpm run test:e2e` en modo visible (**Headed** con `slowMo`). Valida caminos felices y adversos, cada botón e interacción de UI, y flujo completo de login/logout con Keycloak.
 
 ### 4.3. Infraestructura y Red (Docker & Nginx)
 - **Dominio Local Seguro:** `pasapalabra.bet` (local con certificados SSL autofirmados y extensiones SAN) y `pasapalabra.duckdns.org` (producción).

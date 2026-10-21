@@ -1,0 +1,167 @@
+/* Ticker Marquee Superior */
+.marquee-wrapper {
+  width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  background-color: var(--marquee-orange);
+  color: #121214;
+  font-family: var(--font-arcade);
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border-dark);
+  user-select: none;
+}
+
+.marquee-track {
+  display: inline-flex;
+  gap: 2rem;
+  animation: marquee-scroll 25s linear infinite;
+}
+
+.marquee-item {
+  display: inline-block;
+  letter-spacing: 0.08em;
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* Navbar Principal */
+.navbar-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.5rem;
+  background-color: var(--bg-card);
+  border-bottom: 1px solid var(--border-pixel);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.navbar-brand {
+  display: flex;
+  align-items: center;
+}
+
+.brand-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+}
+
+.brand-title {
+  font-family: var(--font-arcade);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+  text-shadow: 0 0 8px rgba(250, 162, 31, 0.3);
+}
+
+.brand-accent {
+  color: var(--marquee-orange);
+}
+
+.brand-version {
+  font-size: 0.55rem;
+  padding: 0.15rem 0.45rem;
+}
+
+/* User Session & Actions */
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.user-session-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.admin-badge-link {
+  text-decoration: none;
+  font-size: 0.6rem;
+  padding: 0.3rem 0.6rem;
+  transition: all 0.2s ease;
+}
+
+.admin-badge-link:hover {
+  filter: brightness(1.2);
+  transform: translateY(-1px);
+}
+
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.role-tag {
+  font-size: 0.55rem;
+  padding: 0.1rem 0.4rem;
+}
+
+.username-display {
+  font-family: var(--font-sub);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.avatar-ring {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--border-pixel);
+  background-color: var(--bg-card-alt);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+}
+
+.navbar-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.logout-button {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.65rem;
+}
+
+.login-button {
+  padding: 0.55rem 1.1rem;
+  font-size: 0.7rem;
+}
+
+@media (max-width: 640px) {
+  .navbar-container {
+    padding: 0.65rem 1rem;
+  }
+
+  .brand-title {
+    font-size: 0.85rem;
+  }
+
+  .user-meta {
+    display: none;
+  }
+}

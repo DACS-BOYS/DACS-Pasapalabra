@@ -28,6 +28,9 @@ description: Fullstack Implementation Developer skill for the DACS project (Pasa
 - **Standalone Components:** Use modern Angular standalone components, classic CSS, no SSR, no zonaless.
 - **Dependency Rules:** Presentations import `core/`. `core/` **NEVER** imports presentation components.
 - **HTTP & Auth:** Use `inject(HttpClient)` or inherit from `BaseApiService`. Route guards implement 3-tier authorization.
+- **Testing Obligatorio en Cada Iteración:**
+  - *Unit Tests:* Vitest con `pnpm test`.
+  - *E2E Tests con Playwright:* `frontend/e2e/*.spec.ts`. En cada pantalla o flujo desarrollado, implementar tests E2E que prueben todos los botones, estados, login en Keycloak y logout. Por defecto en modo visible (**Headed** con `slowMo`).
 - **Package Manager:** Exclusively `pnpm`.
 
 ---
@@ -35,7 +38,7 @@ description: Fullstack Implementation Developer skill for the DACS project (Pasa
 ## 3. Developer Workflow
 1. Receive Jira ticket key (`DG-xx`) and approved specification from Orchestrator.
 2. Implement backend DTOs, controllers, services, repositories or frontend components adhering strictly to the contract.
-3. Write comprehensive unit tests (`MockMvc` for Spring Boot, Vitest/Jasmine for Angular).
-4. Run tests locally (`mvn clean test` in target microservices, `pnpm test` in `frontend/`).
+3. Write comprehensive unit tests (`MockMvc` for Spring Boot, Vitest for Angular) and Playwright E2E tests for frontend screens.
+4. Run tests locally (`mvn clean test` in target microservices, `pnpm test` and `pnpm run test:e2e` in `frontend/`).
 5. Ensure the build succeeds with 0 errors.
 6. Return a concise report to Orchestrator detailing modified files, endpoints created, and test execution results.

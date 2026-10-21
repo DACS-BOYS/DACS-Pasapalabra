@@ -1,0 +1,212 @@
+<div class="lobby-viewport">
+  @if (!isLoggedIn()) {
+    <!-- Estado No Autenticado: Hero Arcade Kiosk -->
+    <section class="kiosk-container" data-testid="kiosk-section">
+      <div class="kiosk-hero-card">
+        <div class="arcade-screen-header">
+          <span class="crt-dot crt-red"></span>
+          <span class="crt-dot crt-yellow"></span>
+          <span class="crt-dot crt-green"></span>
+          <span class="arcade-screen-title">ARCADE STATION #01</span>
+        </div>
+
+        <div class="kiosk-content">
+          <h1 class="kiosk-title">
+            <span class="title-retro">PASAPALABRA</span>
+            <span class="title-subtitle">ARCADE EDITION</span>
+          </h1>
+
+          <p class="kiosk-description">
+            Demuestra tu velocidad léxica y conocimiento general en el desafío contrarreloj definitivo.
+            Compite por el high score semanal en la temporada 2026.
+          </p>
+
+          <div class="kiosk-modes-preview">
+            <div class="mode-preview-card">
+              <div class="mode-preview-badge">MODO 1</div>
+              <h3 class="mode-preview-title">EL ROSCO</h3>
+              <p class="mode-preview-desc">25 letras de la A a la Z. Responde antes de que el reloj llegue a cero.</p>
+            </div>
+            <div class="mode-preview-card">
+              <div class="mode-preview-badge">MODO 2</div>
+              <h3 class="mode-preview-title">TRIVIA CLÁSICA</h3>
+              <p class="mode-preview-desc">Rondas rápidas con 4 opciones. Multiplica tu puntaje con rachas de aciertos.</p>
+            </div>
+          </div>
+
+          <div class="kiosk-cta">
+            <button
+              type="button"
+              class="arcade-btn arcade-btn-orange insert-coin-btn"
+              (click)="login()"
+              data-testid="kiosk-login-btn"
+            >
+              <span class="coin-icon">🪙</span>
+              <span>INSERT COIN / INICIAR SESIÓN</span>
+            </button>
+            <p class="kiosk-hint">AUTENTICACIÓN SEGURA MEDIANTE KEYCLOAK SSO</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <!-- Estado Autenticado: Dashboard Arcade -->
+    <div class="arcade-dashboard" data-testid="dashboard-section">
+      <!-- Tarjeta de Perfil Arcade -->
+      <section class="arcade-card profile-card" data-testid="profile-card">
+        <div class="card-header">
+          <h2 class="card-title">PERFIL DE JUGADOR</h2>
+          <span class="arcade-badge arcade-badge-green">ONLINE</span>
+        </div>
+
+        <div class="profile-main-layout">
+          <div class="avatar-column">
+            <div class="arcade-avatar-frame">
+              <img
+                [src]="user()?.avatarUrl"
+                [alt]="(user()?.username || 'Avatar') + ' avatar grande'"
+                class="avatar-large-img"
+                data-testid="profile-avatar-img"
+              />
+            </div>
+
+            <!-- Selector de Sets RoboHash -->
+            <div class="avatar-set-selector">
+              <span class="selector-heading">SET DE AVATAR:</span>
+              <div class="selector-buttons" data-testid="avatar-set-buttons">
+                @for (opt of avatarOptions; track opt.id) {
+                  <button
+                    type="button"
+                    class="set-option-btn arcade-btn arcade-btn-secondary"
+                    [class.active-set]="currentAvatarSet() === opt.id"
+                    [attr.data-testid]="'avatar-set-' + opt.id"
+                    (click)="selectAvatarSet(opt.id)"
+                    [title]="opt.description"
+                  >
+                    {{ opt.label }}
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="identity-and-stats-column">
+            <div class="user-identity">
+              <div class="identity-header">
+                <h3 class="player-username" data-testid="profile-username">{{ user()?.username }}</h3>
+                <span class="arcade-badge arcade-badge-orange" data-testid="profile-role">
+                  {{ user()?.roles?.includes('ROLE_ADMIN') ? 'ADMIN ARCADE' : 'JUGADOR REGISTRADO' }}
+                </span>
+              </div>
+              @if (user()?.email) {
+                <p class="player-email" data-testid="profile-email">{{ user()?.email }}</p>
+              }
+            </div>
+
+            <!-- Grilla de Estadísticas -->
+            <div class="stats-grid" data-testid="stats-grid">
+              <div class="stat-box">
+                <span class="stat-label">PARTIDAS</span>
+                <span class="stat-value" data-testid="stat-partidas">
+                  {{ user()?.stats?.partidasJugadas ?? 0 }}
+                </span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">VICTORIAS</span>
+                <span class="stat-value text-green" data-testid="stat-victorias">
+                  {{ user()?.stats?.partidasGanadas ?? 0 }}
+                </span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">WIN RATE</span>
+                <span class="stat-value text-orange" data-testid="stat-winrate">
+                  {{ winRate() }}
+                </span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">PUNTOS</span>
+                <span class="stat-value text-yellow" data-testid="stat-puntos">
+                  {{ user()?.stats?.puntajeAcumulado ?? 0 }}
+                </span>
+              </div>
+              <div class="stat-box stat-box-highlight">
+                <span class="stat-label">RANKING SEMANAL</span>
+                <span class="stat-value text-blue" data-testid="stat-ranking">
+                  #{{ user()?.stats?.posicionRankingSemanal ?? '-' }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Fila Inferior: Modos de Juego y High Scores -->
+      <div class="lobby-grid-row">
+        <!-- Selector de Modos de Juego -->
+        <section class="game-modes-section" data-testid="game-modes-section">
+          <!-- Modo Rosco -->
+          <article class="arcade-card mode-card" data-testid="mode-card-rosco">
+            <div class="mode-header">
+              <span class="arcade-badge arcade-badge-orange">CONTRARRELOJ</span>
+              <span class="mode-tag">25 LETRAS</span>
+            </div>
+            <h3 class="mode-card-title">MODO ROSCO (PASAPALABRA)</h3>
+            <p class="mode-card-desc">
+              Gira la rueda del abecedario respondiendo definiciones. ¿Pasas palabra o te la juegas por el récord?
+            </p>
+            <div class="mode-footer">
+              <button
+                type="button"
+                class="arcade-btn arcade-btn-primary full-width-btn"
+                data-testid="play-rosco-btn"
+              >
+                JUGAR ROSCO
+              </button>
+            </div>
+          </article>
+
+          <!-- Modo Trivia Clásica -->
+          <article class="arcade-card mode-card" data-testid="mode-card-trivia">
+            <div class="mode-header">
+              <span class="arcade-badge arcade-badge-blue">MULTIPLE CHOICE</span>
+              <span class="mode-tag">4 OPCIONES</span>
+            </div>
+            <h3 class="mode-card-title">MODO TRIVIA CLÁSICA</h3>
+            <p class="mode-card-desc">
+              Preguntas de cultura, ciencia y entretenimiento. Cada segundo cuenta para sumar puntos a tu ranking.
+            </p>
+            <div class="mode-footer">
+              <button
+                type="button"
+                class="arcade-btn arcade-btn-secondary full-width-btn"
+                data-testid="play-trivia-btn"
+              >
+                JUGAR TRIVIA
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <!-- Podio Semanal (High Scores Arcade) -->
+        <aside class="arcade-card high-scores-card" data-testid="high-scores-card">
+          <div class="card-header">
+            <h3 class="card-title">TOP HIGH SCORES</h3>
+            <span class="arcade-badge arcade-badge-orange">SEM 42</span>
+          </div>
+          <p class="high-scores-subtitle">LÍDERES DE LA TABLA SEMANAL</p>
+
+          <ol class="high-scores-list">
+            @for (score of highScores; track score.posicion) {
+              <li class="high-score-item" [class.leader-gold]="score.posicion === 1">
+                <span class="rank-badge">#{{ score.posicion }}</span>
+                <img [src]="score.avatarUrl" [alt]="score.username" class="rank-avatar" />
+                <span class="rank-username">{{ score.username }}</span>
+                <span class="rank-points">{{ score.puntaje }} <small>PTS</small></span>
+              </li>
+            }
+          </ol>
+        </aside>
+      </div>
+    </div>
+  }
+</div>

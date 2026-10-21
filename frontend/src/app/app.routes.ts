@@ -3,6 +3,11 @@ import { roleGuard } from './core/guards/role.guard';
 
 export const routes: Routes = [
   {
+    path: '',
+    loadComponent: () =>
+      import('./screens/lobby/lobby.component').then((m) => m.LobbyComponent),
+  },
+  {
     path: 'unauthorized',
     loadComponent: () =>
       import('./screens/unauthorized/unauthorized.component').then(
@@ -17,5 +22,9 @@ export const routes: Routes = [
       ),
     canActivate: [roleGuard],
     data: { roles: ['ROLE_ADMIN'] },
+  },
+  {
+    path: '**',
+    redirectTo: '',
   },
 ];

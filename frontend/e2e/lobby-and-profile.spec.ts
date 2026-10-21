@@ -1,0 +1,177 @@
+import { test, expect, Page } from '@playwright/test';
+
+test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloak SSO', () => {
+  let page: Page;
+
+  test.beforeAll(async ({ browser }) => {
+    // Contexto único para mantener la sesión activa a lo largo de todo el flujo
+    const context = await browser.newContext({
+      ignoreHTTPSErrors: true,
+      viewport: { width: 1280, height: 720 },
+    });
+    page = await context.newPage();
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  test('1. Debe renderizar correctamente la pantalla de Lobby en modo Kiosk (No Autenticado)', async () => {
+    await page.goto('/');
+
+    // 1. Ticker Marquee superior animado
+    const marquee = page.locator('.marquee-wrapper');
+    await expect(marquee).toBeVisible();
+    await expect(marquee).toContainText('PASAPALABRA.BET - MODO ARCADE - TEMPORADA 2026');
+
+    // 2. Barra de navegación con logo y botón de inicio de sesión
+    const brandTitle = page.locator('.brand-title');
+    await expect(brandTitle).toBeVisible();
+    await expect(brandTitle).toContainText('PASAPALABRA');
+    await expect(page.locator('.brand-version')).toHaveText('v0.1');
+
+    const navbarLoginBtn = page.getByTestId('login-btn');
+    await expect(navbarLoginBtn).toBeVisible();
+    await expect(navbarLoginBtn).toHaveText('INICIAR SESIÓN');
+
+    // 3. Kiosk Hero Card y presentación retro
+    const kioskSection = page.getByTestId('kiosk-section');
+    await expect(kioskSection).toBeVisible();
+    await expect(page.locator('.arcade-screen-title')).toHaveText('ARCADE STATION #01');
+    await expect(page.locator('.title-retro')).toHaveText('PASAPALABRA');
+    await expect(page.locator('.title-subtitle')).toHaveText('ARCADE EDITION');
+
+    // 4. Modos de juego de presentación (Rosco y Trivia)
+    const previewCards = page.locator('.mode-preview-card');
+    await expect(previewCards).toHaveCount(2);
+    await expect(previewCards.nth(0)).toContainText('EL ROSCO');
+    await expect(previewCards.nth(1)).toContainText('TRIVIA CLÁSICA');
+
+    // 5. Botón de acción principal Insert Coin
+    const insertCoinBtn = page.getByTestId('kiosk-login-btn');
+    await expect(insertCoinBtn).toBeVisible();
+    await expect(insertCoinBtn).toContainText('INSERT COIN / INICIAR SESIÓN');
+  });
+
+  test('2. Debe autenticarse contra Keycloak SSO y mostrar el Dashboard de Jugador con estadísticas y podium', async () => {
+    // 1. Iniciar flujo desde el botón Insert Coin
+    const insertCoinBtn = page.getByTestId('kiosk-login-btn');
+    await insertCoinBtn.click();
+
+    // 2. Esperar redirección al servidor Keycloak
+    await page.waitForURL(/.*\/auth\/realms\/pasapalabra\/protocol\/openid-connect\/auth.*/);
+    await expect(page.locator('#username')).toBeVisible();
+    await expect(page.locator('#password')).toBeVisible();
+
+    // 3. Completar credenciales de jugador1
+    await page.fill('#username', 'jugador1');
+    await page.fill('#password', 'jugador1');
+    await page.click('#kc-login');
+
+    // 4. Esperar redirección de vuelta a la app autenticada
+    await page.waitForURL('https://pasapalabra.bet/');
+
+    // 5. Verificar barra superior en estado autenticado
+    const userSessionBar = page.getByTestId('user-session-bar');
+    await expect(userSessionBar).toBeVisible();
+    await expect(page.getByTestId('navbar-username')).toHaveText('jugador1');
+    await expect(page.getByTestId('navbar-role')).toContainText('JUGADOR');
+    await expect(page.getByTestId('logout-btn')).toBeVisible();
+
+    const navbarAvatar = page.getByTestId('navbar-avatar');
+    await expect(navbarAvatar).toBeVisible();
+    const navAvatarSrc = await navbarAvatar.getAttribute('src');
+    expect(navAvatarSrc).toContain('https://robohash.dark-gaming.com/jugador1');
+
+    // 6. Verificar que la vista cambió a Dashboard de Jugador
+    await expect(page.getByTestId('dashboard-section')).toBeVisible();
+    await expect(page.getByTestId('kiosk-section')).not.toBeVisible();
+
+    // 7. Tarjeta de perfil y avatar grande procedural
+    const profileAvatar = page.getByTestId('profile-avatar-img');
+    await expect(profileAvatar).toBeVisible();
+    const avatarSrc = await profileAvatar.getAttribute('src');
+    expect(avatarSrc).toContain('https://robohash.dark-gaming.com/jugador1?set=set1');
+
+    await expect(page.getByTestId('profile-username')).toHaveText('jugador1');
+    await expect(page.getByTestId('profile-role')).toHaveText('JUGADOR REGISTRADO');
+
+    // 8. Estadísticas del jugador
+    await expect(page.getByTestId('stat-partidas')).toHaveText('14');
+    await expect(page.getByTestId('stat-victorias')).toHaveText('9');
+    await expect(page.getByTestId('stat-winrate')).toHaveText('64%');
+    await expect(page.getByTestId('stat-puntos')).toHaveText('1540');
+    await expect(page.getByTestId('stat-ranking')).toHaveText('#3');
+
+    // 9. Modos de juego interactivos
+    await expect(page.getByTestId('mode-card-rosco')).toBeVisible();
+    await expect(page.getByTestId('play-rosco-btn')).toBeVisible();
+    await expect(page.getByTestId('mode-card-trivia')).toBeVisible();
+    await expect(page.getByTestId('play-trivia-btn')).toBeVisible();
+
+    // 10. Tabla semanal de High Scores
+    const highScoresCard = page.getByTestId('high-scores-card');
+    await expect(highScoresCard).toBeVisible();
+    const scoreItems = page.locator('.high-score-item');
+    await expect(scoreItems).toHaveCount(3);
+    await expect(scoreItems.nth(0)).toContainText('CyberChampion');
+    await expect(scoreItems.nth(1)).toContainText('PixelMaster');
+    await expect(scoreItems.nth(2)).toContainText('RetroQueen');
+  });
+
+  test('3. Debe conmutar dinámicamente entre los 4 sets de avatar de RoboHash y actualizar la imagen en tiempo real', async () => {
+    const profileAvatar = page.getByTestId('profile-avatar-img');
+    await expect(profileAvatar).toBeVisible();
+
+    // 1. Cambiar a Set 2: Monstruos
+    const set2Btn = page.getByTestId('avatar-set-set2');
+    await set2Btn.click();
+    await expect(set2Btn).toHaveClass(/active-set/);
+    await expect(profileAvatar).toHaveAttribute('src', /.*set=set2/);
+    await expect(page.getByTestId('navbar-avatar')).toHaveAttribute('src', /.*set=set2/);
+
+    // 2. Cambiar a Set 3: Aliens / Disembodied Heads
+    const set3Btn = page.getByTestId('avatar-set-set3');
+    await set3Btn.click();
+    await expect(set3Btn).toHaveClass(/active-set/);
+    await expect(profileAvatar).toHaveAttribute('src', /.*set=set3/);
+    await expect(page.getByTestId('navbar-avatar')).toHaveAttribute('src', /.*set=set3/);
+
+    // 3. Cambiar a Set 4: Gatitos
+    const set4Btn = page.getByTestId('avatar-set-set4');
+    await set4Btn.click();
+    await expect(set4Btn).toHaveClass(/active-set/);
+    await expect(profileAvatar).toHaveAttribute('src', /.*set=set4/);
+    await expect(page.getByTestId('navbar-avatar')).toHaveAttribute('src', /.*set=set4/);
+
+    // 4. Regresar a Set 1: Robots
+    const set1Btn = page.getByTestId('avatar-set-set1');
+    await set1Btn.click();
+    await expect(set1Btn).toHaveClass(/active-set/);
+    await expect(profileAvatar).toHaveAttribute('src', /.*set=set1/);
+    await expect(page.getByTestId('navbar-avatar')).toHaveAttribute('src', /.*set=set1/);
+  });
+
+  test('4. Debe probar la interacción con los modos de juego (Rosco y Trivia)', async () => {
+    const playRoscoBtn = page.getByTestId('play-rosco-btn');
+    await expect(playRoscoBtn).toBeEnabled();
+    await playRoscoBtn.click();
+
+    const playTriviaBtn = page.getByTestId('play-trivia-btn');
+    await expect(playTriviaBtn).toBeEnabled();
+    await playTriviaBtn.click();
+  });
+
+  test('5. Debe realizar Logout seguro cerrando la sesión en Keycloak y retornando al modo Kiosk', async () => {
+    const logoutBtn = page.getByTestId('logout-btn');
+    await expect(logoutBtn).toBeVisible();
+    await logoutBtn.click();
+
+    // Confirmar retorno al estado Kiosk inicial
+    await expect(page.getByTestId('kiosk-section')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('kiosk-login-btn')).toBeVisible();
+    await expect(page.getByTestId('login-btn')).toBeVisible();
+    await expect(page.getByTestId('user-session-bar')).not.toBeVisible();
+  });
+
+});

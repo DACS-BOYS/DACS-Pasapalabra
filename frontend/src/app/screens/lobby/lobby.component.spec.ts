@@ -1,0 +1,189 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal, WritableSignal } from '@angular/core';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { LobbyComponent } from './lobby.component';
+import { KeycloakService } from '../../core/services/keycloak.service';
+import { UserService } from '../../core/services/user.service';
+import { AvatarOption, AvatarSet, UserProfile } from '../../core/models/user.model';
+
+describe('LobbyComponent', () => {
+  let component: LobbyComponent;
+  let fixture: ComponentFixture<LobbyComponent>;
+  let currentUserSignal: WritableSignal<UserProfile | null>;
+  let currentAvatarSetSignal: WritableSignal<AvatarSet>;
+
+  let keycloakServiceMock: {
+    isLoggedIn: ReturnType<typeof vi.fn>;
+    login: ReturnType<typeof vi.fn>;
+  };
+
+  let userServiceMock: {
+    currentUser: WritableSignal<UserProfile | null>;
+    currentAvatarSet: WritableSignal<AvatarSet>;
+    loadUserProfile: ReturnType<typeof vi.fn>;
+    changeAvatarSet: ReturnType<typeof vi.fn>;
+    getAvatarOptions: ReturnType<typeof vi.fn>;
+  };
+
+  const mockAvatarOptions: AvatarOption[] = [
+    { id: 'set1', label: 'Robots', description: 'Autómatas' },
+    { id: 'set2', label: 'Monstruos', description: 'Monstruos' },
+    { id: 'set3', label: 'Aliens', description: 'Aliens' },
+    { id: 'set4', label: 'Gatitos', description: 'Gatitos' },
+  ];
+
+  beforeEach(async () => {
+    currentUserSignal = signal<UserProfile | null>(null);
+    currentAvatarSetSignal = signal<AvatarSet>('set1');
+
+    keycloakServiceMock = {
+      isLoggedIn: vi.fn().mockReturnValue(false),
+      login: vi.fn().mockResolvedValue(undefined),
+    };
+
+    userServiceMock = {
+      currentUser: currentUserSignal,
+      currentAvatarSet: currentAvatarSetSignal,
+      loadUserProfile: vi.fn().mockResolvedValue(null),
+      changeAvatarSet: vi.fn(),
+      getAvatarOptions: vi.fn().mockReturnValue(mockAvatarOptions),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [LobbyComponent],
+      providers: [
+        { provide: KeycloakService, useValue: keycloakServiceMock },
+        { provide: UserService, useValue: userServiceMock },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(LobbyComponent);
+    component = fixture.componentInstance;
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+  });
+
+  it('debe crearse e invocar loadUserProfile en ngOnInit', () => {
+    fixture.detectChanges();
+    expect(component).toBeTruthy();
+    expect(userServiceMock.loadUserProfile).toHaveBeenCalled();
+  });
+
+  it('en estado no autenticado: debe mostrar el kiosk de arcade y permitir login', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(false);
+    currentUserSignal.set(null);
+    fixture.detectChanges();
+
+    const kiosk = fixture.nativeElement.querySelector('[data-testid="kiosk-section"]');
+    const dashboard = fixture.nativeElement.querySelector('[data-testid="dashboard-section"]');
+    expect(kiosk).toBeTruthy();
+    expect(dashboard).toBeNull();
+
+    const loginBtn = fixture.nativeElement.querySelector('[data-testid="kiosk-login-btn"]');
+    expect(loginBtn).toBeTruthy();
+    expect(loginBtn.textContent).toContain('INSERT COIN');
+
+    loginBtn.click();
+    expect(keycloakServiceMock.login).toHaveBeenCalled();
+  });
+
+  it('en estado autenticado: debe mostrar el perfil, avatar, estadísticas y selector de sets', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    const mockUser: UserProfile = {
+      idUsuario: 'usr-arcade-1',
+      username: 'franky_pixel',
+      email: 'franky@arcade.bet',
+      avatarUrl: 'https://robohash.dark-gaming.com/franky_pixel?set=set1',
+      avatarSet: 'set1',
+      roles: ['ROLE_USER'],
+      stats: {
+        partidasJugadas: 14,
+        partidasGanadas: 9,
+        puntajeAcumulado: 1540,
+        posicionRankingSemanal: 3,
+        posicionRankingGlobal: 12,
+      },
+    };
+    currentUserSignal.set(mockUser);
+    fixture.detectChanges();
+
+    const kiosk = fixture.nativeElement.querySelector('[data-testid="kiosk-section"]');
+    const dashboard = fixture.nativeElement.querySelector('[data-testid="dashboard-section"]');
+    expect(kiosk).toBeNull();
+    expect(dashboard).toBeTruthy();
+
+    const username = fixture.nativeElement.querySelector('[data-testid="profile-username"]');
+    expect(username.textContent).toContain('franky_pixel');
+
+    const email = fixture.nativeElement.querySelector('[data-testid="profile-email"]');
+    expect(email.textContent).toContain('franky@arcade.bet');
+
+    const avatarImg = fixture.nativeElement.querySelector('[data-testid="profile-avatar-img"]') as HTMLImageElement;
+    expect(avatarImg.src).toBe('https://robohash.dark-gaming.com/franky_pixel?set=set1');
+
+    // Verificar estadísticas
+    expect(fixture.nativeElement.querySelector('[data-testid="stat-partidas"]').textContent).toContain('14');
+    expect(fixture.nativeElement.querySelector('[data-testid="stat-victorias"]').textContent).toContain('9');
+    expect(fixture.nativeElement.querySelector('[data-testid="stat-winrate"]').textContent).toContain('64%');
+    expect(fixture.nativeElement.querySelector('[data-testid="stat-puntos"]').textContent).toContain('1540');
+    expect(fixture.nativeElement.querySelector('[data-testid="stat-ranking"]').textContent).toContain('#3');
+  });
+
+  it('debe marcar el botón del set activo y llamar a changeAvatarSet al cambiar de set', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    currentUserSignal.set({
+      idUsuario: 'usr-1',
+      username: 'gamer',
+      avatarUrl: 'https://robohash.dark-gaming.com/gamer?set=set1',
+      avatarSet: 'set1',
+      roles: ['ROLE_USER'],
+      stats: {
+        partidasJugadas: 2,
+        partidasGanadas: 1,
+        puntajeAcumulado: 200,
+      },
+    });
+    currentAvatarSetSignal.set('set1');
+    fixture.detectChanges();
+
+    const btnSet1 = fixture.nativeElement.querySelector('[data-testid="avatar-set-set1"]');
+    const btnSet2 = fixture.nativeElement.querySelector('[data-testid="avatar-set-set2"]');
+
+    expect(btnSet1.classList.contains('active-set')).toBe(true);
+    expect(btnSet2.classList.contains('active-set')).toBe(false);
+
+    btnSet2.click();
+    expect(userServiceMock.changeAvatarSet).toHaveBeenCalledWith('set2');
+  });
+
+  it('debe renderizar los modos de juego y la tabla de high scores', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    currentUserSignal.set({
+      idUsuario: 'usr-1',
+      username: 'gamer',
+      avatarUrl: 'https://robohash.dark-gaming.com/gamer?set=set1',
+      avatarSet: 'set1',
+      roles: ['ROLE_USER'],
+      stats: {
+        partidasJugadas: 0,
+        partidasGanadas: 0,
+        puntajeAcumulado: 0,
+      },
+    });
+    fixture.detectChanges();
+
+    const roscoCard = fixture.nativeElement.querySelector('[data-testid="mode-card-rosco"]');
+    const triviaCard = fixture.nativeElement.querySelector('[data-testid="mode-card-trivia"]');
+    const highScoresCard = fixture.nativeElement.querySelector('[data-testid="high-scores-card"]');
+
+    expect(roscoCard).toBeTruthy();
+    expect(triviaCard).toBeTruthy();
+    expect(highScoresCard).toBeTruthy();
+
+    const scoreItems = fixture.nativeElement.querySelectorAll('.high-score-item');
+    expect(scoreItems.length).toBe(3);
+    expect(scoreItems[0].textContent).toContain('CyberChampion');
+  });
+});

@@ -1,0 +1,158 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { signal, WritableSignal } from '@angular/core';
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { NavbarComponent } from './navbar.component';
+import { KeycloakService } from '../../core/services/keycloak.service';
+import { UserService } from '../../core/services/user.service';
+import { UserProfile } from '../../core/models/user.model';
+
+describe('NavbarComponent', () => {
+  let component: NavbarComponent;
+  let fixture: ComponentFixture<NavbarComponent>;
+  let currentUserSignal: WritableSignal<UserProfile | null>;
+
+  let keycloakServiceMock: {
+    isLoggedIn: ReturnType<typeof vi.fn>;
+    hasRole: ReturnType<typeof vi.fn>;
+    login: ReturnType<typeof vi.fn>;
+    logout: ReturnType<typeof vi.fn>;
+    getUsername: ReturnType<typeof vi.fn>;
+  };
+
+  let userServiceMock: {
+    currentUser: WritableSignal<UserProfile | null>;
+  };
+
+  beforeEach(async () => {
+    currentUserSignal = signal<UserProfile | null>(null);
+
+    keycloakServiceMock = {
+      isLoggedIn: vi.fn().mockReturnValue(false),
+      hasRole: vi.fn().mockReturnValue(false),
+      login: vi.fn().mockResolvedValue(undefined),
+      logout: vi.fn().mockResolvedValue(undefined),
+      getUsername: vi.fn().mockReturnValue(''),
+    };
+
+    userServiceMock = {
+      currentUser: currentUserSignal,
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [NavbarComponent],
+      providers: [
+        provideRouter([]),
+        { provide: KeycloakService, useValue: keycloakServiceMock },
+        { provide: UserService, useValue: userServiceMock },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(NavbarComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    TestBed.resetTestingModule();
+  });
+
+  it('debe crearse correctamente', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('debe renderizar el ticker marquee naranja con el texto de temporada arcade', () => {
+    const banner = fixture.nativeElement.querySelector('.marquee-wrapper');
+    expect(banner).toBeTruthy();
+    expect(banner.textContent).toContain('PASAPALABRA.BET - MODO ARCADE - TEMPORADA 2026');
+  });
+
+  it('debe renderizar el logo retro y badge de versión', () => {
+    const brand = fixture.nativeElement.querySelector('.brand-title');
+    const versionBadge = fixture.nativeElement.querySelector('.brand-version');
+    expect(brand.textContent).toContain('PASAPALABRA');
+    expect(brand.textContent).toContain('.BET');
+    expect(versionBadge.textContent).toContain('v0.1');
+  });
+
+  it('en estado no autenticado: debe mostrar el botón Iniciar Sesión y llamar a login() al clickear', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(false);
+    currentUserSignal.set(null);
+    fixture.detectChanges();
+
+    const loginBtn = fixture.nativeElement.querySelector('[data-testid="login-btn"]');
+    expect(loginBtn).toBeTruthy();
+    expect(loginBtn.textContent).toContain('INICIAR SESIÓN');
+
+    const profileWidget = fixture.nativeElement.querySelector('[data-testid="user-session-bar"]');
+    expect(profileWidget).toBeNull();
+
+    loginBtn.click();
+    expect(keycloakServiceMock.login).toHaveBeenCalled();
+  });
+
+  it('en estado autenticado: debe mostrar avatar, username, rol y botón de Cerrar Sesión', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    currentUserSignal.set({
+      idUsuario: 'uuid-1',
+      username: 'gamer_retro',
+      email: 'gamer@retro.com',
+      avatarUrl: 'https://robohash.dark-gaming.com/gamer_retro?set=set1',
+      avatarSet: 'set1',
+      roles: ['ROLE_USER'],
+      stats: {
+        partidasJugadas: 10,
+        partidasGanadas: 6,
+        puntajeAcumulado: 800,
+      },
+    });
+    fixture.detectChanges();
+
+    const loginBtn = fixture.nativeElement.querySelector('[data-testid="login-btn"]');
+    expect(loginBtn).toBeNull();
+
+    const sessionBar = fixture.nativeElement.querySelector('[data-testid="user-session-bar"]');
+    expect(sessionBar).toBeTruthy();
+
+    const username = fixture.nativeElement.querySelector('[data-testid="navbar-username"]');
+    expect(username.textContent).toContain('gamer_retro');
+
+    const avatar = fixture.nativeElement.querySelector('[data-testid="navbar-avatar"]') as HTMLImageElement;
+    expect(avatar.src).toBe('https://robohash.dark-gaming.com/gamer_retro?set=set1');
+
+    const roleTag = fixture.nativeElement.querySelector('[data-testid="navbar-role"]');
+    expect(roleTag.textContent).toContain('JUGADOR');
+
+    const adminLink = fixture.nativeElement.querySelector('[data-testid="admin-link"]');
+    expect(adminLink).toBeNull();
+
+    const logoutBtn = fixture.nativeElement.querySelector('[data-testid="logout-btn"]');
+    expect(logoutBtn).toBeTruthy();
+    logoutBtn.click();
+    expect(keycloakServiceMock.logout).toHaveBeenCalled();
+  });
+
+  it('en estado autenticado con rol ROLE_ADMIN: debe mostrar el enlace PANEL ADMIN', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    currentUserSignal.set({
+      idUsuario: 'admin-uuid',
+      username: 'arcade_master',
+      avatarUrl: 'https://robohash.dark-gaming.com/arcade_master?set=set1',
+      avatarSet: 'set1',
+      roles: ['ROLE_ADMIN'],
+      stats: {
+        partidasJugadas: 50,
+        partidasGanadas: 40,
+        puntajeAcumulado: 9999,
+      },
+    });
+    fixture.detectChanges();
+
+    const adminLink = fixture.nativeElement.querySelector('[data-testid="admin-link"]');
+    expect(adminLink).toBeTruthy();
+    expect(adminLink.textContent).toContain('PANEL ADMIN');
+
+    const roleTag = fixture.nativeElement.querySelector('[data-testid="navbar-role"]');
+    expect(roleTag.textContent).toContain('ADMIN');
+  });
+});

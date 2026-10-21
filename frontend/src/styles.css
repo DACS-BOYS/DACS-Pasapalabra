@@ -1,1 +1,141 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global Arcade Design System - Franky's Dark Arcade */
+:root {
+  --bg-canvas: #121214;
+  --bg-card: #1a1a22;
+  --bg-card-alt: #22222c;
+  --border-pixel: #2e2e38;
+  --border-dark: #000000;
+  --border-focus: #faa21f;
+
+  --marquee-orange: #faa21f;
+  --arcade-green: #10b981;
+  --arcade-green-hover: #128e44;
+  --arcade-yellow: #facc15;
+  --arcade-blue: #3b82f6;
+  --arcade-purple: #8b5cf6;
+  --arcade-red: #ef4444;
+
+  --text-primary: #f3f4f6;
+  --text-secondary: #9ca3af;
+  --text-muted: #6b7280;
+
+  --font-arcade: 'Press Start 2P', monospace;
+  --font-sub: 'VT323', monospace;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --btn-bevel: inset 0 1px 0 0 rgba(255, 255, 255, 0.15), 0 3px 0 0 rgba(0, 0, 0, 0.4);
+  --btn-bevel-active: inset 0 2px 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  outline: none;
+}
+
+/* Clases utilitarias Franky's Dark Arcade */
+.arcade-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 6px;
+  font-family: var(--font-arcade);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid var(--border-pixel);
+  box-shadow: var(--btn-bevel);
+  transition: all 0.15s ease-in-out;
+  user-select: none;
+}
+
+.arcade-btn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.arcade-btn:active {
+  box-shadow: var(--btn-bevel-active);
+  transform: translateY(1px);
+}
+
+.arcade-btn-primary {
+  background-color: var(--arcade-green);
+  color: #ffffff;
+  border-color: #0b7d56;
+}
+
+.arcade-btn-primary:hover {
+  background-color: var(--arcade-green-hover);
+}
+
+.arcade-btn-orange {
+  background-color: var(--marquee-orange);
+  color: #121214;
+  border-color: #c97f14;
+}
+
+.arcade-btn-secondary {
+  background-color: var(--bg-card-alt);
+  color: var(--text-primary);
+  border-color: var(--border-pixel);
+}
+
+.arcade-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  font-family: var(--font-arcade);
+  font-size: 0.625rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.arcade-badge-orange {
+  background-color: rgba(250, 162, 31, 0.15);
+  color: var(--marquee-orange);
+  border-color: rgba(250, 162, 31, 0.4);
+}
+
+.arcade-badge-green {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: var(--arcade-green);
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+.arcade-badge-blue {
+  background-color: rgba(59, 130, 246, 0.15);
+  color: var(--arcade-blue);
+  border-color: rgba(59, 130, 246, 0.4);
+}
