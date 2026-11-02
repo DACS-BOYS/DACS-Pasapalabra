@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { RoscoComponent } from './rosco.component';
 import { RoscoService } from '../../core/services/rosco.service';
 import { LETRAS_ROSCO } from '../../core/models/rosco.model';
+import { RankingService } from '../../core/services/ranking.service';
 
 describe('RoscoComponent', () => {
   let component: RoscoComponent;
@@ -22,6 +23,17 @@ describe('RoscoComponent', () => {
       providers: [
         RoscoService,
         { provide: Router, useValue: routerMock },
+        {
+          provide: RankingService,
+          useValue: {
+            calcularRango: vi.fn((pts: number) =>
+              pts >= 1500 ? 'LEGENDARIO' : pts >= 1000 ? 'MAESTRO' : pts >= 500 ? 'VETERANO' : 'NOVATO'
+            ),
+            calcularPrecision: vi.fn((a: number, t: number) =>
+              t > 0 ? Math.round((a / t) * 1000) / 10 : 0
+            ),
+          },
+        },
       ],
     }).compileComponents();
 

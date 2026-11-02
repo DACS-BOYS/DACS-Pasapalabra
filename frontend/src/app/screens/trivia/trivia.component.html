@@ -152,59 +152,15 @@
     <!-- Pantalla Modal / Overlay de Fin de Partida / Game Over -->
     @if (partida()?.estadoPartida === 'COMPLETADA' || partida()?.estadoPartida === 'TIEMPO_AGOTADO') {
       <div class="game-over-overlay" data-testid="game-over-overlay">
-        <div class="game-over-card">
-          <div class="game-over-header">
-            <span class="crt-dot crt-red"></span>
-            <span class="crt-dot crt-yellow"></span>
-            <span class="crt-dot crt-green"></span>
-            <span class="game-over-tag">GAME OVER</span>
-          </div>
-
-          <div class="game-over-body">
-            <h2 class="game-over-title" data-testid="game-over-title">¡TRIVIA COMPLETADA!</h2>
-
-            <div class="game-over-score-box">
-              <span class="score-label">PUNTAJE FINAL</span>
-              <span class="score-value" data-testid="trivia-final-score">
-                {{ puntaje() }} <small>PTS</small>
-              </span>
-            </div>
-
-            <div class="game-over-stats" data-testid="trivia-stats-resumen">
-              <div class="stat-pill stat-pill-green">
-                <span class="stat-pill-label">ACIERTOS</span>
-                <span class="stat-pill-number">{{ partida()?.preguntasAcertadas ?? 0 }}</span>
-              </div>
-              <div class="stat-pill stat-pill-red">
-                <span class="stat-pill-label">ERRORES</span>
-                <span class="stat-pill-number">{{ partida()?.preguntasErradas ?? 0 }}</span>
-              </div>
-              <div class="stat-pill stat-pill-blue">
-                <span class="stat-pill-label">TOTAL</span>
-                <span class="stat-pill-number">{{ partida()?.totalPreguntas ?? 0 }}</span>
-              </div>
-            </div>
-
-            <div class="game-over-actions">
-              <button
-                type="button"
-                class="arcade-btn arcade-btn-orange reiniciar-btn"
-                (click)="reiniciarJuego()"
-                data-testid="reiniciar-trivia-btn"
-              >
-                <span>🪙 JUGAR OTRA VEZ</span>
-              </button>
-              <button
-                type="button"
-                class="arcade-btn arcade-btn-secondary lobby-btn"
-                (click)="volverAlLobby()"
-                data-testid="modal-volver-lobby-btn"
-              >
-                <span>VOLVER AL LOBBY</span>
-              </button>
-            </div>
-          </div>
-        </div>
+        <app-game-summary
+          [resumen]="resumenPartida()"
+          [titulo]="'¡TRIVIA COMPLETADA!'"
+          [legacyReplayTestId]="'reiniciar-trivia-btn'"
+          [legacyLobbyTestId]="'modal-volver-lobby-btn'"
+          (reiniciar)="reiniciarJuego()"
+          (irAlLobby)="volverAlLobby()"
+          (verRanking)="verRanking()"
+        />
       </div>
     }
   </div>

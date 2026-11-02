@@ -50,6 +50,33 @@
 .navbar-brand {
   display: flex;
   align-items: center;
+  gap: 1.5rem;
+}
+
+.arcade-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-arcade);
+  font-size: 0.7rem;
+  color: #cbd5e1;
+  text-decoration: none;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #334155;
+  border-radius: 4px;
+  background: rgba(30, 41, 59, 0.6);
+  transition: all 0.2s ease;
+}
+
+.arcade-nav-link:hover {
+  color: #faa21f;
+  border-color: #faa21f;
+  box-shadow: 0 0 8px rgba(250, 162, 31, 0.4);
+  transform: translateY(-1px);
+}
+
+.nav-icon {
+  font-size: 0.8rem;
 }
 
 .brand-link {

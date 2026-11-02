@@ -1,0 +1,287 @@
+<div class="leaderboard-viewport">
+  <!-- Ticker Marquee Arcade Superior -->
+  <aside class="leaderboard-marquee" aria-label="Ticker arcade leaderboard">
+    <div class="marquee-track">
+      <span class="marquee-item">★ SALÓN DE LA FAMA ARCADE ★</span>
+      <span class="marquee-item">TEMPORADA 2026</span>
+      <span class="marquee-item">COMPITE POR EL PUESTO #1 SEMANAL Y GLOBAL</span>
+      <span class="marquee-item">★ SALÓN DE LA FAMA ARCADE ★</span>
+      <span class="marquee-item">TEMPORADA 2026</span>
+    </div>
+  </aside>
+
+  <div class="leaderboard-layout-container">
+    <!-- Encabezado Principal Retro Arcade -->
+    <header class="leaderboard-header">
+      <div class="header-crt-lights">
+        <span class="crt-dot crt-red"></span>
+        <span class="crt-dot crt-yellow"></span>
+        <span class="crt-dot crt-green"></span>
+        <span class="crt-label">ARCADE LEADERBOARD TERMINAL</span>
+      </div>
+
+      <h1 class="leaderboard-title">
+        <span class="title-highlight">TABLA DE POSICIONES ARCADE</span>
+      </h1>
+      <p class="leaderboard-subtitle">TEMPORADA 2026 • SALÓN DE LA FAMA</p>
+    </header>
+
+    <!-- Barra de Control Arcade: Pestañas de Período y Filtro de Modalidad -->
+    <nav class="leaderboard-controls-bar" aria-label="Filtros de ranking">
+      <!-- Selector de Período (Pestañas) -->
+      <div class="tabs-periodo-group" role="tablist">
+        <button
+          type="button"
+          class="arcade-tab-btn"
+          [class.tab-active]="activePeriodo() === 'SEMANAL'"
+          (click)="setPeriodo('SEMANAL')"
+          data-testid="tab-semanal"
+          role="tab"
+          [attr.aria-selected]="activePeriodo() === 'SEMANAL'"
+        >
+          <span class="tab-icon">⚡</span>
+          <span>RANKING SEMANAL</span>
+        </button>
+
+        <button
+          type="button"
+          class="arcade-tab-btn"
+          [class.tab-active]="activePeriodo() === 'GLOBAL'"
+          (click)="setPeriodo('GLOBAL')"
+          data-testid="tab-global"
+          role="tab"
+          [attr.aria-selected]="activePeriodo() === 'GLOBAL'"
+        >
+          <span class="tab-icon">🌐</span>
+          <span>RANKING GLOBAL</span>
+        </button>
+      </div>
+
+      <!-- Selector de Modo de Juego -->
+      <div class="mode-filter-group" role="group" aria-label="Filtrar por modo de juego">
+        <span class="filter-label">MODALIDAD:</span>
+        <div class="filter-buttons">
+          <button
+            type="button"
+            class="arcade-btn filter-btn"
+            [class.filter-active]="activeModo() === 'TODOS'"
+            (click)="setModo('TODOS')"
+            data-testid="filter-todos"
+          >
+            TODOS
+          </button>
+          <button
+            type="button"
+            class="arcade-btn filter-btn"
+            [class.filter-active]="activeModo() === 'ROSCO'"
+            (click)="setModo('ROSCO')"
+            data-testid="filter-rosco"
+          >
+            ROSCO
+          </button>
+          <button
+            type="button"
+            class="arcade-btn filter-btn"
+            [class.filter-active]="activeModo() === 'TRIVIA'"
+            (click)="setModo('TRIVIA')"
+            data-testid="filter-trivia"
+          >
+            TRIVIA
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Tarjeta Personal 'TU POSICIÓN' -->
+    @if (posicionUsuarioActual(); as userRank) {
+      <section class="current-user-card" data-testid="current-user-rank" aria-label="Tu posición actual">
+        <div class="user-rank-badge">
+          <span class="rank-label">TU PUESTO</span>
+          <span class="rank-number">#{{ userRank.posicion }}</span>
+        </div>
+
+        <div class="user-avatar-frame">
+          <img
+            [src]="userRank.avatarUrl"
+            [alt]="userRank.username + ' avatar'"
+            class="user-avatar-img"
+          />
+        </div>
+
+        <div class="user-info-col">
+          <span class="user-alias">{{ userRank.username }}</span>
+          <div class="user-subtags">
+            <span class="arcade-badge arcade-badge-orange">{{ userRank.modoJuego }}</span>
+            <span class="user-aciertos-tag">{{ userRank.aciertos }}/{{ userRank.totalPreguntas }} ACIERTOS</span>
+          </div>
+        </div>
+
+        <div class="user-score-col">
+          <span class="score-small-label">PUNTAJE</span>
+          <span class="score-big-number">{{ userRank.puntaje }} <small>PTS</small></span>
+        </div>
+      </section>
+    }
+
+    <!-- Podio Top 3 Visual Franky's Dark Arcade -->
+    <section class="podium-section" aria-label="Podio de los 3 mejores jugadores">
+      <div class="podium-grid">
+        <!-- 2do Lugar (Plata) -->
+        @if (segundoPuesto(); as p2) {
+          <div class="podium-card podium-silver" data-testid="podium-2">
+            <div class="podium-rank-tag">
+              <span class="podium-medal">🥈</span>
+              <span class="podium-place">2º LUGAR</span>
+            </div>
+
+            <div class="podium-avatar-frame frame-silver">
+              <img [src]="p2.avatarUrl" [alt]="p2.username + ' avatar plata'" class="podium-avatar-img" />
+            </div>
+
+            <h3 class="podium-player-name">{{ p2.username }}</h3>
+            <span class="arcade-badge badge-mode">{{ p2.modoJuego }}</span>
+
+            <div class="podium-score-box box-silver">
+              <span class="podium-score-num">{{ p2.puntaje }}</span>
+              <span class="podium-score-unit">PTS</span>
+            </div>
+            <span class="podium-stats-sub">{{ p2.aciertos }}/{{ p2.totalPreguntas }} aciertos</span>
+          </div>
+        }
+
+        <!-- 1er Lugar (Oro - Central más alto) -->
+        @if (primerPuesto(); as p1) {
+          <div class="podium-card podium-gold" data-testid="podium-1">
+            <div class="crown-banner">👑 CAMPEÓN 👑</div>
+            <div class="podium-rank-tag tag-gold">
+              <span class="podium-medal">🥇</span>
+              <span class="podium-place">1º LUGAR</span>
+            </div>
+
+            <div class="podium-avatar-frame frame-gold">
+              <img [src]="p1.avatarUrl" [alt]="p1.username + ' avatar oro'" class="podium-avatar-img" />
+            </div>
+
+            <h3 class="podium-player-name name-gold">{{ p1.username }}</h3>
+            <span class="arcade-badge badge-mode-gold">{{ p1.modoJuego }}</span>
+
+            <div class="podium-score-box box-gold">
+              <span class="podium-score-num score-gold">{{ p1.puntaje }}</span>
+              <span class="podium-score-unit unit-gold">PTS</span>
+            </div>
+            <span class="podium-stats-sub sub-gold">{{ p1.aciertos }}/{{ p1.totalPreguntas }} aciertos</span>
+          </div>
+        }
+
+        <!-- 3er Lugar (Bronce) -->
+        @if (tercerPuesto(); as p3) {
+          <div class="podium-card podium-bronze" data-testid="podium-3">
+            <div class="podium-rank-tag">
+              <span class="podium-medal">🥉</span>
+              <span class="podium-place">3º LUGAR</span>
+            </div>
+
+            <div class="podium-avatar-frame frame-bronze">
+              <img [src]="p3.avatarUrl" [alt]="p3.username + ' avatar bronce'" class="podium-avatar-img" />
+            </div>
+
+            <h3 class="podium-player-name">{{ p3.username }}</h3>
+            <span class="arcade-badge badge-mode">{{ p3.modoJuego }}</span>
+
+            <div class="podium-score-box box-bronze">
+              <span class="podium-score-num">{{ p3.puntaje }}</span>
+              <span class="podium-score-unit">PTS</span>
+            </div>
+            <span class="podium-stats-sub">{{ p3.aciertos }}/{{ p3.totalPreguntas }} aciertos</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- Tabla Arcade General (Roster Top 10) -->
+    <section class="roster-table-section" aria-label="Tabla de clasificación general">
+      <div class="roster-table-container">
+        <table class="roster-table">
+          <thead>
+            <tr>
+              <th scope="col" class="th-puesto">PUESTO</th>
+              <th scope="col" class="th-jugador">JUGADOR</th>
+              <th scope="col" class="th-modo">MODO</th>
+              <th scope="col" class="th-aciertos">ACIERTOS</th>
+              <th scope="col" class="th-puntaje">PUNTAJE</th>
+              <th scope="col" class="th-fecha">FECHA</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of rosterTop10(); track item.idUsuario; let i = $index) {
+              <tr class="ranking-row" data-testid="ranking-row">
+                <td class="td-puesto">
+                  <span class="puesto-badge" [class.top-three]="item.posicion <= 3">
+                    #{{ item.posicion }}
+                  </span>
+                </td>
+                <td class="td-jugador">
+                  <div class="player-cell">
+                    <img
+                      [src]="item.avatarUrl"
+                      [alt]="item.username + ' avatar'"
+                      class="row-avatar-img"
+                    />
+                    <span class="player-alias">{{ item.username }}</span>
+                  </div>
+                </td>
+                <td class="td-modo">
+                  <span class="arcade-badge" [class.badge-rosco]="item.modoJuego === 'ROSCO'" [class.badge-trivia]="item.modoJuego === 'TRIVIA'">
+                    {{ item.modoJuego }}
+                  </span>
+                </td>
+                <td class="td-aciertos">
+                  <span class="aciertos-cell">{{ item.aciertos }}/{{ item.totalPreguntas }}</span>
+                </td>
+                <td class="td-puntaje">
+                  <span class="score-cell">{{ item.puntaje }} <small>PTS</small></span>
+                </td>
+                <td class="td-fecha">
+                  <span class="fecha-cell">{{ item.fechaRegistro | date:'dd/MM/yyyy' }}</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Botones Arcade Inferiores de Navegación -->
+    <footer class="leaderboard-footer-actions">
+      <button
+        type="button"
+        class="arcade-btn arcade-btn-orange nav-action-btn"
+        (click)="jugarRosco()"
+        data-testid="play-rosco-btn"
+      >
+        <span class="action-icon">🎯</span>
+        <span>JUGAR ROSCO</span>
+      </button>
+
+      <button
+        type="button"
+        class="arcade-btn arcade-btn-yellow nav-action-btn"
+        (click)="jugarTrivia()"
+        data-testid="play-trivia-btn"
+      >
+        <span class="action-icon">❓</span>
+        <span>JUGAR TRIVIA</span>
+      </button>
+
+      <button
+        type="button"
+        class="arcade-btn arcade-btn-secondary nav-action-btn"
+        (click)="volverAlLobby()"
+        data-testid="back-lobby-btn"
+      >
+        <span class="action-icon">◀</span>
+        <span>VOLVER AL LOBBY</span>
+      </button>
+    </footer>
+  </div>
+</div>

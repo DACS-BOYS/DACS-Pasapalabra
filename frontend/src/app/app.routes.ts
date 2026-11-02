@@ -25,6 +25,13 @@ export const routes: Routes = [
       import('./screens/trivia/trivia.component').then((m) => m.TriviaComponent),
   },
   {
+    path: 'ranking',
+    loadComponent: () =>
+      import('./screens/leaderboard/leaderboard.component').then(
+        (m) => m.LeaderboardComponent
+      ),
+  },
+  {
     path: 'admin',
     loadComponent: () =>
       import('./screens/unauthorized/unauthorized.component').then(

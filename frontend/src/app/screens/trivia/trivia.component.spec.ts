@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import { Router } from '@angular/router';
 import { TriviaComponent } from './trivia.component';
 import { TriviaService, BANCO_PREGUNTAS_TRIVIA } from '../../core/services/trivia.service';
+import { RankingService } from '../../core/services/ranking.service';
 
 describe('TriviaComponent', () => {
   let component: TriviaComponent;
@@ -21,6 +22,17 @@ describe('TriviaComponent', () => {
       providers: [
         TriviaService,
         { provide: Router, useValue: routerMock },
+        {
+          provide: RankingService,
+          useValue: {
+            calcularRango: vi.fn((pts: number) =>
+              pts >= 1500 ? 'LEGENDARIO' : pts >= 1000 ? 'MAESTRO' : pts >= 500 ? 'VETERANO' : 'NOVATO'
+            ),
+            calcularPrecision: vi.fn((a: number, t: number) =>
+              t > 0 ? Math.round((a / t) * 1000) / 10 : 0
+            ),
+          },
+        },
       ],
     }).compileComponents();
 

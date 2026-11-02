@@ -448,3 +448,169 @@ export interface ResultadoTriviaResponse {
 ```
 
 ---
+## 4. Módulo: Cierre de Partida y Tabla de Posiciones (Leaderboard - HU 5 / DG-35)
+
+- **Tickets Asociados:**
+  - Frontend: `DG-36` (Pantalla de resumen de partida y componente visual de Leaderboard)
+  - BFF: `DG-38` (Endpoint GET `/api/v1/ranking/top` o `/api/ranking/top` con datos consolidados)
+  - Backend: `DG-37` (Consultas SQL indexadas en PostgreSQL para ranking semanal y global)
+  - QA: `DG-39` (Validación de actualización de ranking y cierre de partida)
+
+### 4.1. Endpoint BFF: Consultar Tabla de Posiciones (Top Leaderboard)
+
+- **Método HTTP:** `GET`
+- **Ruta BFF:** `/bff/api/ranking/top` (o `/bff/api/v1/ranking/top`)
+- **Ruta Gateway (Nginx):** `/api/ranking/top`
+- **Parámetros Query:**
+  - `periodo`: `SEMANAL` (por defecto) o `GLOBAL`
+  - `modo`: `TODOS` (por defecto), `ROSCO` o `TRIVIA`
+  - `limit`: Entero (por defecto 10, máximo 50)
+- **Seguridad:** Público / Opcional `Authorization: Bearer <JWT>` para enriquecer `posicionUsuarioActual`.
+- **Códigos de Respuesta:**
+  - `200 OK`: Lista de líderes y posición del usuario solicitante.
+  - `400 Bad Request`: Parámetro de período o modo no reconocido.
+
+#### DTOs Simétricos (Spring Boot Java 21):
+
+```java
+package com.dacs.bff.dto.ranking;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+public record RankingEntryDto(
+    int posicion,
+    String idUsuario,
+    String username,
+    String avatarUrl,
+    String avatarSet,
+    String modoJuego, // TODOS, ROSCO, TRIVIA
+    int puntaje,
+    int aciertos,
+    int totalPreguntas,
+    LocalDateTime fechaRegistro
+) {}
+
+public record RankingLeaderboardDto(
+    String periodo, // SEMANAL, GLOBAL
+    String modoJuego, // TODOS, ROSCO, TRIVIA
+    int totalJugadores,
+    List<RankingEntryDto> topJugadores,
+    RankingEntryDto posicionUsuarioActual
+) {}
+
+public record ResumenPartidaDto(
+    String idPartida,
+    String modoJuego, // ROSCO, TRIVIA
+    int puntajeFinal,
+    int aciertos,
+    int errores,
+    int totalPreguntas,
+    int tiempoSegundos,
+    double precision,
+    String rangoAlcanzado // NOVATO, VETERANO, MAESTRO, LEGENDARIO
+) {}
+```
+
+#### Modelos Simétricos (TypeScript Angular):
+
+```typescript
+export type PeriodoRanking = 'SEMANAL' | 'GLOBAL';
+export type ModoJuegoRanking = 'TODOS' | 'ROSCO' | 'TRIVIA';
+export type RangoArcade = 'NOVATO' | 'VETERANO' | 'MAESTRO' | 'LEGENDARIO';
+
+export interface RankingEntry {
+  posicion: number;
+  idUsuario: string;
+  username: string;
+  avatarUrl: string;
+  avatarSet: string;
+  modoJuego: ModoJuegoRanking;
+  puntaje: number;
+  aciertos: number;
+  totalPreguntas: number;
+  fechaRegistro: string;
+}
+
+export interface RankingLeaderboard {
+  periodo: PeriodoRanking;
+  modoJuego: ModoJuegoRanking;
+  totalJugadores: number;
+  topJugadores: RankingEntry[];
+  posicionUsuarioActual?: RankingEntry | null;
+}
+
+export interface ResumenPartida {
+  idPartida: string;
+  modoJuego: 'ROSCO' | 'TRIVIA';
+  puntajeFinal: number;
+  aciertos: number;
+  errores: number;
+  totalPreguntas: number;
+  tiempoSegundos: number;
+  precision: number;
+  rangoAlcanzado: RangoArcade;
+}
+```
+
+#### Ejemplo de Payload JSON (200 OK):
+
+```json
+{
+  "periodo": "SEMANAL",
+  "modoJuego": "TODOS",
+  "totalJugadores": 48,
+  "topJugadores": [
+    {
+      "posicion": 1,
+      "idUsuario": "usr-alex-pixel",
+      "username": "AlexPixel",
+      "avatarUrl": "https://robohash.dark-gaming.com/AlexPixel?set=set1",
+      "avatarSet": "set1",
+      "modoJuego": "ROSCO",
+      "puntaje": 2400,
+      "aciertos": 24,
+      "totalPreguntas": 25,
+      "fechaRegistro": "2026-11-01T18:30:00"
+    },
+    {
+      "posicion": 2,
+      "idUsuario": "usr-cyber-queen",
+      "username": "CyberQueen",
+      "avatarUrl": "https://robohash.dark-gaming.com/CyberQueen?set=set2",
+      "avatarSet": "set2",
+      "modoJuego": "TRIVIA",
+      "puntaje": 2150,
+      "aciertos": 10,
+      "totalPreguntas": 10,
+      "fechaRegistro": "2026-11-01T20:15:00"
+    },
+    {
+      "posicion": 3,
+      "idUsuario": "usr-franky-retro",
+      "username": "FrankyRetro",
+      "avatarUrl": "https://robohash.dark-gaming.com/FrankyRetro?set=set3",
+      "avatarSet": "set3",
+      "modoJuego": "TODOS",
+      "puntaje": 1980,
+      "aciertos": 19,
+      "totalPreguntas": 25,
+      "fechaRegistro": "2026-11-02T08:45:00"
+    }
+  ],
+  "posicionUsuarioActual": {
+    "posicion": 7,
+    "idUsuario": "usr-jugador1",
+    "username": "jugador1",
+    "avatarUrl": "https://robohash.dark-gaming.com/jugador1?set=set1",
+    "avatarSet": "set1",
+    "modoJuego": "TODOS",
+    "puntaje": 1540,
+    "aciertos": 14,
+    "totalPreguntas": 20,
+    "fechaRegistro": "2026-11-02T09:10:00"
+  }
+}
+```
+
+---

@@ -75,6 +75,13 @@ describe('NavbarComponent', () => {
     expect(versionBadge.textContent).toContain('v0.1');
   });
 
+  it('debe renderizar el enlace RANKING con data-testid="navbar-ranking-link" dirigido a /ranking', () => {
+    const rankingLink = fixture.nativeElement.querySelector('[data-testid="navbar-ranking-link"]');
+    expect(rankingLink).toBeTruthy();
+    expect(rankingLink.textContent).toContain('RANKING');
+    expect(rankingLink.getAttribute('href')).toBe('/ranking');
+  });
+
   it('en estado no autenticado: debe mostrar el botón Iniciar Sesión y llamar a login() al clickear', () => {
     keycloakServiceMock.isLoggedIn.mockReturnValue(false);
     currentUserSignal.set(null);

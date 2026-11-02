@@ -179,31 +179,14 @@
             <!-- Pantalla Modal de Fin de Partida / Tiempo Agotado -->
             @if (partida()?.estadoPartida === 'TIEMPO_AGOTADO' || partida()?.estadoPartida === 'COMPLETADA') {
               <div class="game-over-overlay" data-testid="game-over-overlay">
-                <div class="game-over-card">
-                  <h2 class="game-over-title">
-                    {{ partida()?.estadoPartida === 'TIEMPO_AGOTADO' ? "TIME'S UP!" : '¡ROSCO COMPLETADO!' }}
-                  </h2>
-                  <p class="game-over-score">
-                    PUNTAJE FINAL: <strong>{{ partida()?.puntaje }} PTS</strong>
-                  </p>
-                  <div class="game-over-actions">
-                    <button
-                      type="button"
-                      class="arcade-btn arcade-btn-orange"
-                      (click)="reiniciarJuego()"
-                      data-testid="reiniciar-btn"
-                    >
-                      JUGAR OTRA VEZ
-                    </button>
-                    <button
-                      type="button"
-                      class="arcade-btn arcade-btn-secondary"
-                      (click)="volverAlLobby()"
-                    >
-                      LOBBY
-                    </button>
-                  </div>
-                </div>
+                <app-game-summary
+                  [resumen]="resumenPartida()"
+                  [titulo]="partida()?.estadoPartida === 'TIEMPO_AGOTADO' ? 'TIME\'S UP!' : '¡ROSCO COMPLETADO!'"
+                  [legacyReplayTestId]="'reiniciar-btn'"
+                  (reiniciar)="reiniciarJuego()"
+                  (irAlLobby)="volverAlLobby()"
+                  (verRanking)="verRanking()"
+                />
               </div>
             }
           </div>

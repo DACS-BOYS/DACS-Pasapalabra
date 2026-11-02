@@ -11,7 +11,10 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { RoscoService } from '../../core/services/rosco.service';
+import { RankingService } from '../../core/services/ranking.service';
+import { GameSummaryComponent } from '../../components/game-summary/game-summary.component';
 import { LetraRosco } from '../../core/models/rosco.model';
+import { ResumenPartida } from '../../core/models/ranking.model';
 
 export interface LetraPosicionada {
   letra: LetraRosco;
@@ -23,12 +26,13 @@ export interface LetraPosicionada {
 @Component({
   selector: 'app-rosco',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule, FormsModule, GameSummaryComponent],
   templateUrl: './rosco.component.html',
   styleUrl: './rosco.component.css',
 })
 export class RoscoComponent implements OnInit, OnDestroy {
   protected readonly roscoService = inject(RoscoService);
+  private readonly rankingService = inject(RankingService);
   private readonly router = inject(Router);
 
   @ViewChild('respuestaInput') public respuestaInputElement?: ElementRef<HTMLInputElement>;
@@ -135,4 +139,35 @@ export class RoscoComponent implements OnInit, OnDestroy {
     this.roscoService.detenerTemporizador();
     this.router.navigate(['/']);
   }
+
+  public verRanking(): void {
+    this.roscoService.detenerTemporizador();
+    this.router.navigate(['/ranking']);
+  }
+
+  public readonly resumenPartida = computed<ResumenPartida | null>(() => {
+    const p = this.partida();
+    if (!p) {
+      return null;
+    }
+    const puntajeFinal = p.puntaje ?? 0;
+    const aciertos = p.letras.filter((l) => l.estado === 'ACERTADA').length;
+    const errores = p.letras.filter((l) => l.estado === 'ERRADA').length;
+    const total = p.letras.length || 25;
+    const tiempoSegundos = Math.max(0, 120 - (this.tiempoRestante() ?? 0));
+    const precision = this.rankingService.calcularPrecision(aciertos, total);
+    const rangoAlcanzado = this.rankingService.calcularRango(puntajeFinal);
+
+    return {
+      idPartida: p.idPartida,
+      modoJuego: 'ROSCO',
+      puntajeFinal,
+      aciertos,
+      errores,
+      totalPreguntas: total,
+      tiempoSegundos,
+      precision,
+      rangoAlcanzado,
+    };
+  });
 }

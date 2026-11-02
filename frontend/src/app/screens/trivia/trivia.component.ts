@@ -2,17 +2,21 @@ import { Component, computed, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { TriviaService } from '../../core/services/trivia.service';
+import { RankingService } from '../../core/services/ranking.service';
+import { GameSummaryComponent } from '../../components/game-summary/game-summary.component';
+import { ResumenPartida } from '../../core/models/ranking.model';
 
 @Component({
   selector: 'app-trivia',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, GameSummaryComponent],
   templateUrl: './trivia.component.html',
   styleUrl: './trivia.component.css',
 })
 export class TriviaComponent implements OnInit {
   private readonly router = inject(Router);
   protected readonly triviaService = inject(TriviaService);
+  private readonly rankingService = inject(RankingService);
 
   public readonly partida = this.triviaService.partida;
   public readonly preguntaActual = this.triviaService.preguntaActual;
@@ -61,6 +65,36 @@ export class TriviaComponent implements OnInit {
     this.triviaService.detenerTemporizador();
     this.router.navigate(['/']);
   }
+
+  public verRanking(): void {
+    this.triviaService.detenerTemporizador();
+    this.router.navigate(['/ranking']);
+  }
+
+  public readonly resumenPartida = computed<ResumenPartida | null>(() => {
+    const p = this.partida();
+    if (!p) {
+      return null;
+    }
+    const puntajeFinal = this.puntaje();
+    const aciertos = p.preguntasAcertadas ?? 0;
+    const errores = p.preguntasErradas ?? 0;
+    const total = p.totalPreguntas ?? 0;
+    const precision = this.rankingService.calcularPrecision(aciertos, total);
+    const rangoAlcanzado = this.rankingService.calcularRango(puntajeFinal);
+
+    return {
+      idPartida: p.idPartida,
+      modoJuego: 'TRIVIA',
+      puntajeFinal,
+      aciertos,
+      errores,
+      totalPreguntas: total,
+      tiempoSegundos: 20,
+      precision,
+      rangoAlcanzado,
+    };
+  });
 
   public esOpcionCorrecta(opcion: string): boolean {
     return (
