@@ -304,3 +304,147 @@ export interface PistaReveladaResponse {
 ```
 
 ---
+
+
+## 3. Módulo: Modo Trivia Clásica (OpenTDB - HU 4 / DG-30)
+
+- **Tickets Asociados:**
+  - Frontend: `DG-31` (Tablero de Trivia, temporizador 20s y opciones múltiples)
+  - BFF: Endpoints `/api/game/trivia/start` y `/api/game/trivia/answer`
+  - Conector: `DG-32` (Cliente HTTP a OpenTDB por categoría y dificultad)
+  - Backend: `DG-33` (Persistencia de aciertos, tiempos de respuesta y multiplicadores)
+  - QA: `DG-34` (Pruebas del modo trivia y opciones barajadas)
+
+### 3.1. Endpoint BFF: Iniciar Partida de Trivia
+
+- **Método HTTP:** `POST`
+- **Ruta BFF:** `/bff/api/game/trivia/start`
+- **Ruta Gateway (Nginx):** `/api/game/trivia/start`
+- **Seguridad:** Requiere cabecera `Authorization: Bearer <JWT>`
+- **Códigos de Respuesta:**
+  - `200 OK`: Partida de trivia creada con la primera pregunta y opciones barajadas.
+  - `400 Bad Request`: Parámetros de categoría o dificultad inválidos.
+  - `401 Unauthorized`: Token ausente o expirado.
+
+#### DTOs Simétricos (Spring Boot Java 21):
+
+```java
+package com.dacs.bff.dto.trivia;
+
+import java.util.List;
+
+public record IniciarTriviaDto(
+    String categoria, // CIENCIA, HISTORIA, ENTRETENIMIENTO, GEOGRAFIA, CULTURA_GENERAL
+    String dificultad, // FACIL, MEDIA, DIFICIL
+    int cantidadPreguntas // 5 o 10
+) {}
+
+public record PreguntaTriviaDto(
+    String idPregunta,
+    int numero,
+    int totalPreguntas,
+    String categoria,
+    String dificultad,
+    String enunciado,
+    List<String> opciones, // 4 opciones barajadas sin exponer cuál es la correcta
+    int tiempoLimite // 20 segundos
+) {}
+
+public record PartidaTriviaDto(
+    String idPartida,
+    String categoria,
+    String dificultad,
+    int puntaje,
+    PreguntaTriviaDto preguntaActual,
+    String estadoPartida // EN_PROGRESO, COMPLETADA, TIEMPO_AGOTADO
+) {}
+```
+
+#### Modelos Simétricos (TypeScript Angular):
+
+```typescript
+export type DificultadTrivia = 'FACIL' | 'MEDIA' | 'DIFICIL';
+export type CategoriaTrivia = 'CIENCIA' | 'HISTORIA' | 'ENTRETENIMIENTO' | 'GEOGRAFIA' | 'CULTURA_GENERAL';
+export type EstadoTrivia = 'EN_PROGRESO' | 'COMPLETADA' | 'TIEMPO_AGOTADO';
+
+export interface IniciarTriviaRequest {
+  categoria: CategoriaTrivia;
+  dificultad: DificultadTrivia;
+  cantidadPreguntas: number;
+}
+
+export interface PreguntaTrivia {
+  idPregunta: string;
+  numero: number;
+  totalPreguntas: number;
+  categoria: string;
+  dificultad: DificultadTrivia;
+  enunciado: string;
+  opciones: string[];
+  tiempoLimite: number;
+}
+
+export interface PartidaTrivia {
+  idPartida: string;
+  categoria: CategoriaTrivia;
+  dificultad: DificultadTrivia;
+  puntaje: number;
+  preguntaActual: PreguntaTrivia | null;
+  estadoPartida: EstadoTrivia;
+}
+```
+
+### 3.2. Endpoint BFF: Responder Pregunta de Trivia
+
+- **Método HTTP:** `POST`
+- **Ruta BFF:** `/bff/api/game/trivia/answer`
+- **Ruta Gateway (Nginx):** `/api/game/trivia/answer`
+- **Seguridad:** Requiere cabecera `Authorization: Bearer <JWT>`
+
+#### DTOs Simétricos (Spring Boot Java 21):
+
+```java
+package com.dacs.bff.dto.trivia;
+
+public record ResponderTriviaDto(
+    String idPartida,
+    String idPregunta,
+    String opcionSeleccionada,
+    int tiempoRestante // segundos restantes para bonificación
+) {}
+
+public record ResultadoTriviaDto(
+    boolean esCorrecta,
+    String opcionCorrecta,
+    int puntosBase,
+    int bonificacionTiempo,
+    int puntosTotalesPregunta,
+    int nuevoPuntajeAcumulado,
+    PreguntaTriviaDto siguientePregunta, // null si fue la última pregunta
+    boolean partidaFinalizada
+) {}
+```
+
+#### Modelos Simétricos (TypeScript Angular):
+
+```typescript
+export interface ResponderTriviaRequest {
+  idPartida: string;
+  idPregunta: string;
+  opcionSeleccionada: string;
+  tiempoRestante: number;
+}
+
+export interface ResultadoTriviaResponse {
+  esCorrecta: boolean;
+  opcionCorrecta: string;
+  puntosBase: number;
+  bonificacionTiempo: number;
+  puntosTotalesPregunta: number;
+  nuevoPuntajeAcumulado: number;
+  siguientePregunta: PreguntaTrivia | null;
+  partidaFinalizada: boolean;
+}
+```
+
+---

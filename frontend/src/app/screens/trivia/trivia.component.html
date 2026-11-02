@@ -1,0 +1,211 @@
+<div class="trivia-viewport">
+  <!-- Ticker Marquee Superior Retro Arcade -->
+  <aside class="trivia-marquee" aria-label="Ticker informativo arcade">
+    <div class="marquee-track">
+      <span class="marquee-item">★ MODO TRIVIA CLÁSICA ARCADE ★</span>
+      <span class="marquee-item">4 OPCIONES MULTIPLE CHOICE</span>
+      <span class="marquee-item">TEMPORADA 2026</span>
+      <span class="marquee-item">20 SEGUNDOS POR PREGUNTA • BONIFICACIÓN POR VELOCIDAD</span>
+      <span class="marquee-item">★ MODO TRIVIA CLÁSICA ARCADE ★</span>
+      <span class="marquee-item">4 OPCIONES MULTIPLE CHOICE</span>
+    </div>
+  </aside>
+
+  <div class="trivia-layout-container">
+    <!-- Panel Superior de Estado y Navegación -->
+    <header class="trivia-top-bar">
+      <button
+        type="button"
+        class="arcade-btn arcade-btn-secondary volver-btn"
+        (click)="volverAlLobby()"
+        data-testid="volver-lobby-btn"
+      >
+        <span class="arrow-icon">◀</span>
+        <span>VOLVER AL LOBBY</span>
+      </button>
+
+      <div class="header-stats-badge">
+        <span class="stat-tag">SCORE:</span>
+        <span class="stat-number" data-testid="trivia-score">{{ puntaje() }}</span>
+        <span class="stat-unit">PTS</span>
+      </div>
+    </header>
+
+    <!-- Tablero Central CRT Kiosk -->
+    <main class="trivia-arena">
+      <section class="kiosk-crt-display" aria-label="Tablero central de trivia">
+        <div class="crt-screen-header">
+          <span class="crt-dot crt-red"></span>
+          <span class="crt-dot crt-yellow"></span>
+          <span class="crt-dot crt-green"></span>
+          <span class="crt-station-label">TRIVIA TERMINAL #02</span>
+        </div>
+
+        <div class="crt-screen-body">
+          @if (preguntaActual(); as pregunta) {
+            <!-- Header de Pregunta: Categoría, Dificultad y Contador -->
+            <div class="pregunta-meta-header">
+              <div class="meta-badges">
+                <span class="arcade-badge arcade-badge-blue" data-testid="categoria-badge">
+                  {{ pregunta.categoria }}
+                </span>
+                <span class="arcade-badge arcade-badge-orange" data-testid="dificultad-badge">
+                  {{ pregunta.dificultad }}
+                </span>
+              </div>
+              <div class="pregunta-contador-badge" data-testid="pregunta-contador">
+                PREGUNTA {{ pregunta.numero }} DE {{ pregunta.totalPreguntas }}
+              </div>
+            </div>
+
+            <!-- Temporizador Digital Retro y Barra de Progreso Regresiva -->
+            <div class="timer-section">
+              <div class="timer-box">
+                <span class="timer-label">TIEMPO RESTANTE</span>
+                <div class="timer-display-frame">
+                  <span class="timer-number" data-testid="trivia-timer">
+                    {{ tiempoRestante() }}
+                  </span>
+                  <span class="timer-unit">SEG</span>
+                </div>
+              </div>
+              <div class="timer-progress-track">
+                <div
+                  class="timer-progress-bar"
+                  [style.width.%]="porcentajeTiempo()"
+                  [class.timer-warning]="tiempoRestante() <= 7 && tiempoRestante() > 3"
+                  [class.timer-danger]="tiempoRestante() <= 3"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Tarjeta con el Enunciado de la Pregunta -->
+            <div class="pregunta-enunciado-card">
+              <p class="pregunta-enunciado-texto" data-testid="pregunta-enunciado">
+                {{ pregunta.enunciado }}
+              </p>
+            </div>
+
+            <!-- Grilla 2x2 de Opciones Múltiples Arcade -->
+            <div class="opciones-grid">
+              @for (opcion of pregunta.opciones; track $index; let i = $index) {
+                <button
+                  type="button"
+                  class="arcade-btn opcion-btn"
+                  [class.opcion-correcta]="esOpcionCorrecta(opcion)"
+                  [class.opcion-incorrecta]="esOpcionIncorrecta(opcion)"
+                  [class.opcion-seleccionada]="opcionSeleccionada() === opcion"
+                  [disabled]="seleccionBloqueada()"
+                  [attr.data-testid]="'opcion-btn-' + i"
+                  (click)="responder(opcion)"
+                >
+                  <span class="opcion-letra-prefijo">{{ getPrefijo(i) }}</span>
+                  <span class="opcion-texto">{{ opcion }}</span>
+                </button>
+              }
+            </div>
+
+            <!-- Panel de Feedback y Control de Avance tras responder -->
+            @if (seleccionBloqueada()) {
+              <div class="action-footer">
+                @if (ultimoResultado(); as res) {
+                  @if (res.esCorrecta) {
+                    <div class="feedback-banner feedback-correct" data-testid="trivia-feedback">
+                      <span class="feedback-badge">✓ CORRECTA</span>
+                      <span class="feedback-points">
+                        +{{ res.puntosTotalesPregunta }} PTS (100 BASE + {{ res.bonificacionTiempo }} VELOCIDAD)
+                      </span>
+                    </div>
+                  } @else if (tiempoRestante() === 0 && !opcionSeleccionada()) {
+                    <div class="feedback-banner feedback-timeout" data-testid="trivia-feedback">
+                      <span class="feedback-badge">⏰ TIEMPO AGOTADO</span>
+                      <span class="feedback-detail">
+                        LA OPCIÓN CORRECTA ERA: <strong>{{ opcionCorrectaRevelada() }}</strong>
+                      </span>
+                    </div>
+                  } @else {
+                    <div class="feedback-banner feedback-incorrect" data-testid="trivia-feedback">
+                      <span class="feedback-badge">✗ INCORRECTA</span>
+                      <span class="feedback-detail">
+                        LA OPCIÓN CORRECTA ERA: <strong>{{ opcionCorrectaRevelada() }}</strong>
+                      </span>
+                    </div>
+                  }
+                }
+
+                <button
+                  type="button"
+                  class="arcade-btn arcade-btn-orange siguiente-btn"
+                  (click)="siguientePregunta()"
+                  data-testid="siguiente-pregunta-btn"
+                >
+                  <span>{{ esUltimaPregunta() ? 'VER RESULTADOS' : 'SIGUIENTE PREGUNTA' }}</span>
+                  <span class="arrow-icon">▶</span>
+                </button>
+              </div>
+            }
+          }
+        </div>
+      </section>
+    </main>
+
+    <!-- Pantalla Modal / Overlay de Fin de Partida / Game Over -->
+    @if (partida()?.estadoPartida === 'COMPLETADA' || partida()?.estadoPartida === 'TIEMPO_AGOTADO') {
+      <div class="game-over-overlay" data-testid="game-over-overlay">
+        <div class="game-over-card">
+          <div class="game-over-header">
+            <span class="crt-dot crt-red"></span>
+            <span class="crt-dot crt-yellow"></span>
+            <span class="crt-dot crt-green"></span>
+            <span class="game-over-tag">GAME OVER</span>
+          </div>
+
+          <div class="game-over-body">
+            <h2 class="game-over-title" data-testid="game-over-title">¡TRIVIA COMPLETADA!</h2>
+
+            <div class="game-over-score-box">
+              <span class="score-label">PUNTAJE FINAL</span>
+              <span class="score-value" data-testid="trivia-final-score">
+                {{ puntaje() }} <small>PTS</small>
+              </span>
+            </div>
+
+            <div class="game-over-stats" data-testid="trivia-stats-resumen">
+              <div class="stat-pill stat-pill-green">
+                <span class="stat-pill-label">ACIERTOS</span>
+                <span class="stat-pill-number">{{ partida()?.preguntasAcertadas ?? 0 }}</span>
+              </div>
+              <div class="stat-pill stat-pill-red">
+                <span class="stat-pill-label">ERRORES</span>
+                <span class="stat-pill-number">{{ partida()?.preguntasErradas ?? 0 }}</span>
+              </div>
+              <div class="stat-pill stat-pill-blue">
+                <span class="stat-pill-label">TOTAL</span>
+                <span class="stat-pill-number">{{ partida()?.totalPreguntas ?? 0 }}</span>
+              </div>
+            </div>
+
+            <div class="game-over-actions">
+              <button
+                type="button"
+                class="arcade-btn arcade-btn-orange reiniciar-btn"
+                (click)="reiniciarJuego()"
+                data-testid="reiniciar-trivia-btn"
+              >
+                <span>🪙 JUGAR OTRA VEZ</span>
+              </button>
+              <button
+                type="button"
+                class="arcade-btn arcade-btn-secondary lobby-btn"
+                (click)="volverAlLobby()"
+                data-testid="modal-volver-lobby-btn"
+              >
+                <span>VOLVER AL LOBBY</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

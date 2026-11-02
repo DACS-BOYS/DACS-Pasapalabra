@@ -166,6 +166,12 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     const playTriviaBtn = page.getByTestId('play-trivia-btn');
     await expect(playTriviaBtn).toBeEnabled();
     await playTriviaBtn.click();
+
+    // Al navegar a la pantalla de Trivia, volver al lobby usando volver-lobby-btn
+    if (await volverLobbyBtn.isVisible()) {
+      await volverLobbyBtn.click();
+      await page.waitForURL('https://pasapalabra.bet/');
+    }
   });
 
   test('5. Debe realizar Logout seguro cerrando la sesión en Keycloak y retornando al modo Kiosk', async () => {

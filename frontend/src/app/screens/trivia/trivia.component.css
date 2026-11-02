@@ -1,0 +1,604 @@
+/* ==========================================================================
+   FRANKY'S DARK ARCADE - COMPONENTE DE TRIVIA CLÁSICA (DG-31)
+   ========================================================================== */
+
+:host {
+  display: block;
+  width: 100%;
+  min-height: calc(100vh - 70px);
+  background-color: var(--bg-canvas, #121214);
+  color: var(--text-primary, #f3f4f6);
+}
+
+.trivia-viewport {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --------------------------------------------------------------------------
+   Ticker Marquee Superior Retro Arcade
+   -------------------------------------------------------------------------- */
+.trivia-marquee {
+  width: 100%;
+  background-color: #0d0d0f;
+  border-bottom: 1px solid var(--border-pixel, #2e2e38);
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0.4rem 0;
+}
+
+.marquee-track {
+  display: inline-flex;
+  gap: 2.5rem;
+  animation: marquee-scroll 25s linear infinite;
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-item {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.65rem;
+  color: var(--marquee-orange, #faa21f);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   Layout Contenedor Principal
+   -------------------------------------------------------------------------- */
+.trivia-layout-container {
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* --------------------------------------------------------------------------
+   Barra Superior de Control y Puntaje
+   -------------------------------------------------------------------------- */
+.trivia-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--bg-card, #1a1a22);
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 8px;
+  padding: 0.75rem 1.25rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.volver-btn {
+  font-size: 0.7rem;
+  padding: 0.6rem 1rem;
+}
+
+.volver-btn .arrow-icon {
+  margin-right: 0.35rem;
+  color: var(--marquee-orange, #faa21f);
+}
+
+.header-stats-badge {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  background-color: #121216;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  padding: 0.4rem 0.85rem;
+  border-radius: 6px;
+}
+
+.stat-tag {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.65rem;
+  color: var(--text-secondary, #9ca3af);
+}
+
+.stat-number {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 1.15rem;
+  color: var(--arcade-yellow, #facc15);
+  font-weight: 700;
+}
+
+.stat-unit {
+  font-family: var(--font-sub, 'VT323', monospace);
+  font-size: 0.85rem;
+  color: var(--text-muted, #6b7280);
+}
+
+/* --------------------------------------------------------------------------
+   Tablero Central CRT Kiosk
+   -------------------------------------------------------------------------- */
+.trivia-arena {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.kiosk-crt-display {
+  width: 100%;
+  background-color: var(--bg-card, #1a1a22);
+  border: 2px solid var(--border-pixel, #2e2e38);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.crt-screen-header {
+  background-color: #0e0e12;
+  padding: 0.5rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-bottom: 1px solid var(--border-pixel, #2e2e38);
+}
+
+.crt-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.crt-red {
+  background-color: var(--arcade-red, #ef4444);
+}
+
+.crt-yellow {
+  background-color: var(--arcade-yellow, #facc15);
+}
+
+.crt-green {
+  background-color: var(--arcade-green, #10b981);
+}
+
+.crt-station-label {
+  margin-left: 0.4rem;
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.6rem;
+  color: var(--text-secondary, #9ca3af);
+  letter-spacing: 0.08em;
+}
+
+.crt-screen-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  background: radial-gradient(circle at center, #1e1e28 0%, #14141a 100%);
+}
+
+/* Header de Pregunta */
+.pregunta-meta-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.meta-badges {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pregunta-contador-badge {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.7rem;
+  color: var(--marquee-orange, #faa21f);
+  background-color: rgba(250, 162, 31, 0.1);
+  border: 1px solid rgba(250, 162, 31, 0.3);
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  letter-spacing: 0.05em;
+}
+
+/* Temporizador y Barra de Progreso */
+.timer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.timer-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #101014;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 6px;
+  padding: 0.5rem 0.85rem;
+}
+
+.timer-label {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.6rem;
+  color: var(--text-secondary, #9ca3af);
+}
+
+.timer-display-frame {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.timer-number {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 1.25rem;
+  color: var(--marquee-orange, #faa21f);
+  text-shadow: 0 0 10px rgba(250, 162, 31, 0.75);
+}
+
+.timer-unit {
+  font-family: var(--font-sub, 'VT323', monospace);
+  font-size: 0.9rem;
+  color: var(--text-muted, #6b7280);
+}
+
+.timer-progress-track {
+  width: 100%;
+  height: 8px;
+  background-color: #0e0e12;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border-pixel, #2e2e38);
+}
+
+.timer-progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+  transition: width 1s linear;
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
+}
+
+.timer-progress-bar.timer-warning {
+  background: linear-gradient(90deg, #facc15 0%, #f59e0b 100%);
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.6);
+}
+
+.timer-progress-bar.timer-danger {
+  background: linear-gradient(90deg, #ef4444 0%, #dc2626 100%);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
+  animation: pulse-danger 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes pulse-danger {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Tarjeta con Enunciado */
+.pregunta-enunciado-card {
+  background-color: #171720;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.pregunta-enunciado-texto {
+  font-family: var(--font-body);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #ffffff;
+  line-height: 1.5;
+  margin: 0;
+  text-align: center;
+}
+
+/* Grilla 2x2 de Opciones */
+.opciones-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 640px) {
+  .opciones-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.opcion-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.85rem;
+  padding: 1rem 1.25rem;
+  background-color: var(--bg-card-alt, #22222c);
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.15), 0 3px 0 0 rgba(0, 0, 0, 0.4);
+  color: var(--text-primary, #f3f4f6);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  transition: all 0.15s ease-in-out;
+}
+
+.opcion-btn:not(:disabled):hover {
+  background-color: #2b2b38;
+  border-color: var(--marquee-orange, #faa21f);
+  transform: translateY(-2px);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25), 0 5px 0 0 rgba(0, 0, 0, 0.5), 0 0 12px rgba(250, 162, 31, 0.3);
+}
+
+.opcion-btn:not(:disabled):active {
+  transform: translateY(1px);
+  box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+.opcion-letra-prefijo {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.8rem;
+  color: var(--marquee-orange, #faa21f);
+  flex-shrink: 0;
+}
+
+.opcion-texto {
+  flex: 1;
+}
+
+/* Feedback visual de respuesta */
+.opcion-btn.opcion-correcta {
+  background-color: rgba(16, 185, 129, 0.25) !important;
+  border-color: var(--arcade-green, #10b981) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.3) !important;
+}
+
+.opcion-btn.opcion-correcta .opcion-letra-prefijo {
+  color: var(--arcade-green, #10b981) !important;
+}
+
+.opcion-btn.opcion-incorrecta {
+  background-color: rgba(239, 68, 68, 0.25) !important;
+  border-color: var(--arcade-red, #ef4444) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.3) !important;
+}
+
+.opcion-btn.opcion-incorrecta .opcion-letra-prefijo {
+  color: var(--arcade-red, #ef4444) !important;
+}
+
+.opcion-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.9;
+}
+
+/* Panel de Acción y Feedback tras responder */
+.action-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+  padding-top: 0.5rem;
+}
+
+.feedback-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.feedback-correct {
+  background-color: rgba(16, 185, 129, 0.15);
+  border: 1px solid var(--arcade-green, #10b981);
+  color: #ffffff;
+}
+
+.feedback-correct .feedback-badge {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.75rem;
+  color: var(--arcade-green, #10b981);
+}
+
+.feedback-incorrect {
+  background-color: rgba(239, 68, 68, 0.15);
+  border: 1px solid var(--arcade-red, #ef4444);
+  color: #ffffff;
+}
+
+.feedback-incorrect .feedback-badge {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.75rem;
+  color: var(--arcade-red, #ef4444);
+}
+
+.feedback-timeout {
+  background-color: rgba(250, 162, 31, 0.15);
+  border: 1px solid var(--marquee-orange, #faa21f);
+  color: #ffffff;
+}
+
+.feedback-timeout .feedback-badge {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.75rem;
+  color: var(--marquee-orange, #faa21f);
+}
+
+.siguiente-btn {
+  padding: 0.85rem 2rem;
+  font-size: 0.8rem;
+}
+
+.siguiente-btn .arrow-icon {
+  margin-left: 0.35rem;
+}
+
+/* --------------------------------------------------------------------------
+   Pantalla Modal / Overlay de Fin de Partida / Game Over
+   -------------------------------------------------------------------------- */
+.game-over-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(10, 10, 14, 0.88);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1.5rem;
+}
+
+.game-over-card {
+  max-width: 480px;
+  width: 100%;
+  background-color: var(--bg-card, #1a1a22);
+  border: 2px solid var(--border-pixel, #2e2e38);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8);
+  animation: zoom-in 0.25s ease-out;
+}
+
+@keyframes zoom-in {
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.game-over-header {
+  background-color: #0e0e12;
+  padding: 0.6rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-bottom: 1px solid var(--border-pixel, #2e2e38);
+}
+
+.game-over-tag {
+  margin-left: 0.5rem;
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.6rem;
+  color: var(--arcade-red, #ef4444);
+  letter-spacing: 0.1em;
+}
+
+.game-over-body {
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.25rem;
+}
+
+.game-over-title {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 1.25rem;
+  color: var(--marquee-orange, #faa21f);
+  text-shadow: 0 0 12px rgba(250, 162, 31, 0.7);
+  margin: 0;
+}
+
+.game-over-score-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  background-color: #121216;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 8px;
+  padding: 0.85rem 1.75rem;
+  width: 100%;
+}
+
+.score-label {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.6rem;
+  color: var(--text-secondary, #9ca3af);
+}
+
+.score-value {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 1.75rem;
+  color: var(--arcade-yellow, #facc15);
+  font-weight: 700;
+}
+
+.game-over-stats {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.stat-pill {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 6px;
+  background-color: #171720;
+  border: 1px solid var(--border-pixel, #2e2e38);
+}
+
+.stat-pill-label {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.55rem;
+  color: var(--text-secondary, #9ca3af);
+}
+
+.stat-pill-number {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.stat-pill-green .stat-pill-number {
+  color: var(--arcade-green, #10b981);
+}
+
+.stat-pill-red .stat-pill-number {
+  color: var(--arcade-red, #ef4444);
+}
+
+.stat-pill-blue .stat-pill-number {
+  color: var(--arcade-blue, #3b82f6);
+}
+
+.game-over-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.reiniciar-btn,
+.lobby-btn {
+  width: 100%;
+  padding: 0.85rem;
+}

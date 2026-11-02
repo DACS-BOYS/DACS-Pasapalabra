@@ -20,6 +20,11 @@ export const routes: Routes = [
       import('./screens/rosco/rosco.component').then((m) => m.RoscoComponent),
   },
   {
+    path: 'trivia',
+    loadComponent: () =>
+      import('./screens/trivia/trivia.component').then((m) => m.TriviaComponent),
+  },
+  {
     path: 'admin',
     loadComponent: () =>
       import('./screens/unauthorized/unauthorized.component').then(
