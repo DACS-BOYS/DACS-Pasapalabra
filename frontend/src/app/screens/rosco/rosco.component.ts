@@ -1,0 +1,138 @@
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  inject,
+  computed,
+  ViewChild,
+  ElementRef,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { Router, RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { RoscoService } from '../../core/services/rosco.service';
+import { LetraRosco } from '../../core/models/rosco.model';
+
+export interface LetraPosicionada {
+  letra: LetraRosco;
+  index: number;
+  topStyle: string;
+  leftStyle: string;
+}
+
+@Component({
+  selector: 'app-rosco',
+  standalone: true,
+  imports: [CommonModule, RouterModule, FormsModule],
+  templateUrl: './rosco.component.html',
+  styleUrl: './rosco.component.css',
+})
+export class RoscoComponent implements OnInit, OnDestroy {
+  protected readonly roscoService = inject(RoscoService);
+  private readonly router = inject(Router);
+
+  @ViewChild('respuestaInput') public respuestaInputElement?: ElementRef<HTMLInputElement>;
+
+  public readonly partida = this.roscoService.partida;
+  public readonly tiempoRestante = this.roscoService.tiempoRestante;
+  public readonly letraActual = this.roscoService.letraActual;
+  public readonly casillasPalabra = this.roscoService.casillasActuales;
+
+  public textoRespuesta: string = '';
+
+  /**
+   * Distribución circular matemática de las 25 letras alrededor del rosco.
+   * La letra A (índice 0) se ubica en la posición superior (-90° / 12 o'clock),
+   * y las siguientes avanzan en sentido horario.
+   */
+  public readonly letrasPosicionadas = computed<LetraPosicionada[]>(() => {
+    const p = this.partida();
+    if (!p) {
+      return [];
+    }
+
+    const total = p.letras.length;
+    const radioPct = 42; // Distancia desde el centro en porcentaje del contenedor
+
+    return p.letras.map((letra, index) => {
+      const anguloDeg = index * (360 / total) - 90;
+      const rad = (anguloDeg * Math.PI) / 180;
+      const left = 50 + radioPct * Math.cos(rad);
+      const top = 50 + radioPct * Math.sin(rad);
+
+      return {
+        letra,
+        index,
+        topStyle: `${top.toFixed(2)}%`,
+        leftStyle: `${left.toFixed(2)}%`,
+      };
+    });
+  });
+
+  public ngOnInit(): void {
+    const p = this.partida();
+    if (!p || p.estadoPartida !== 'EN_PROGRESO') {
+      this.roscoService.iniciarPartida(120);
+    }
+    this.enfocarInput();
+  }
+
+  public ngOnDestroy(): void {
+    this.roscoService.detenerTemporizador();
+  }
+
+  public enfocarInput(): void {
+    setTimeout(() => {
+      this.respuestaInputElement?.nativeElement?.focus();
+    }, 0);
+  }
+
+  public enviarRespuesta(): void {
+    if (this.partida()?.estadoPartida !== 'EN_PROGRESO') {
+      return;
+    }
+    this.roscoService.enviarRespuesta(this.textoRespuesta);
+    this.textoRespuesta = '';
+    this.enfocarInput();
+  }
+
+  public pasarPalabra(): void {
+    if (this.partida()?.estadoPartida !== 'EN_PROGRESO') {
+      return;
+    }
+    this.roscoService.pasarPalabra();
+    this.textoRespuesta = '';
+    this.enfocarInput();
+  }
+
+  public pedirPista(): void {
+    if (this.partida()?.estadoPartida !== 'EN_PROGRESO') {
+      return;
+    }
+    this.roscoService.pedirPista();
+    this.enfocarInput();
+  }
+
+  public responderAcierto(): void {
+    this.roscoService.responder(true);
+    this.textoRespuesta = '';
+    this.enfocarInput();
+  }
+
+  public responderError(): void {
+    this.roscoService.responder(false);
+    this.textoRespuesta = '';
+    this.enfocarInput();
+  }
+
+  public reiniciarJuego(): void {
+    this.roscoService.iniciarPartida(120);
+    this.textoRespuesta = '';
+    this.enfocarInput();
+  }
+
+  public volverAlLobby(): void {
+    this.roscoService.detenerTemporizador();
+    this.router.navigate(['/']);
+  }
+}

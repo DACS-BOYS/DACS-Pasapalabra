@@ -105,3 +105,202 @@ export interface UserProfile {
 | `set4` | Gatitos | Felinos espaciales |
 
 ---
+
+
+## 2. Módulo: Modo Pasapalabra (Rosco Interactivo - HU 2 / DG-21 & HU 3 / DG-26)
+
+- **Tickets Asociados:**
+  - Frontend: `DG-22` (Visualización del Rosco, letras A-Z y visor de palabra) & `DG-27` (Acciones y estados)
+  - BFF: `DG-28` (Endpoints `/api/game/rosco/start` y `/api/game/rosco/validate`)
+  - Backend: `DG-24` (Entidad PartidaPP, ofuscación de respuestas)
+  - Conector: `DG-23` (Random Words API / Diccionario y traducción)
+  - QA: `DG-25` y `DG-29` (Pruebas funcionales Gherkin)
+
+### 2.1. Endpoint BFF: Iniciar Nueva Partida de Rosco
+
+- **Método HTTP:** `POST`
+- **Ruta BFF:** `/bff/api/game/rosco/start`
+- **Ruta Gateway (Nginx):** `/api/game/rosco/start`
+- **Seguridad:** Requiere cabecera `Authorization: Bearer <JWT>`
+- **Códigos de Respuesta:**
+  - `200 OK`: Partida creada con las 25 letras, definiciones y longitudes (respuestas ofuscadas).
+  - `401 Unauthorized`: Token ausente o inválido.
+
+#### DTO Simétrico (Spring Boot Java 21):
+
+```java
+package com.dacs.bff.dto.rosco;
+
+import java.util.List;
+
+public record LetraRoscoDto(
+    String letra,
+    String estado, // PENDIENTE, ACTUAL, ACERTADA, ERRADA, PASADA
+    String definicion,
+    int longitud,
+    String prefijo // EMPIEZA_CON, CONTIENE
+) {}
+
+public record PartidaRoscoDto(
+    String idPartida,
+    int puntaje,
+    int tiempoRestante, // segundos iniciales, ej. 120
+    List<LetraRoscoDto> letras,
+    int indiceActual,
+    String estadoPartida // EN_PROGRESO, COMPLETADA, TIEMPO_AGOTADO
+) {}
+```
+
+#### Modelo Simétrico (TypeScript Angular):
+
+```typescript
+export type EstadoLetra = 'PENDIENTE' | 'ACTUAL' | 'ACERTADA' | 'ERRADA' | 'PASADA';
+export type PrefijoLetra = 'EMPIEZA_CON' | 'CONTIENE';
+export type EstadoPartida = 'EN_PROGRESO' | 'COMPLETADA' | 'TIEMPO_AGOTADO';
+
+export interface LetraRosco {
+  letra: string;
+  estado: EstadoLetra;
+  definicion: string;
+  longitud: number;
+  prefijo: PrefijoLetra;
+}
+
+export interface PartidaRosco {
+  idPartida: string;
+  puntaje: number;
+  tiempoRestante: number;
+  letras: LetraRosco[];
+  indiceActual: number;
+  estadoPartida: EstadoPartida;
+}
+```
+
+#### Ejemplo de Carga JSON (Payload 200 OK):
+
+```json
+{
+  "idPartida": "pp-session-789a",
+  "puntaje": 0,
+  "tiempoRestante": 120,
+  "indiceActual": 0,
+  "estadoPartida": "EN_PROGRESO",
+  "letras": [
+    {
+      "letra": "A",
+      "estado": "ACTUAL",
+      "definicion": "Instrumento musical de cuerda formado por un marco triangular y cuerdas paralelas.",
+      "longitud": 4,
+      "prefijo": "EMPIEZA_CON"
+    },
+    {
+      "letra": "B",
+      "estado": "PENDIENTE",
+      "definicion": "Embarcación con el fondo cóncavo y con cubierta, de mayor tamaño que una lancha.",
+      "longitud": 5,
+      "prefijo": "EMPIEZA_CON"
+    }
+  ]
+}
+```
+
+---
+
+
+### 2.2. Endpoint BFF: Validar Respuesta de Turno en Rosco
+
+- **Método HTTP:** `POST`
+- **Ruta BFF:** `/bff/api/game/rosco/validate`
+- **Ruta Gateway (Nginx):** `/api/game/rosco/validate`
+- **Seguridad:** Requiere cabecera `Authorization: Bearer <JWT>`
+- **Códigos de Respuesta:**
+  - `200 OK`: Validación exitosa (correcta o incorrecta), puntaje calculado y siguiente estado.
+  - `400 Bad Request`: Petición con datos inválidos o letra no correspondiente al turno actual.
+  - `401 Unauthorized`: Token ausente o inválido.
+
+#### DTOs Simétricos (Spring Boot Java 21):
+
+```java
+package com.dacs.bff.dto.rosco;
+
+public record ValidarRespuestaDto(
+    String idPartida,
+    String letra,
+    String respuesta,
+    boolean conPista
+) {}
+
+public record ResultadoValidacionDto(
+    boolean esCorrecta,
+    String palabraSolucion,
+    int puntosOtorgados,
+    int nuevoPuntaje,
+    String nuevoEstado, // ACERTADA, ERRADA
+    boolean partidaFinalizada
+) {}
+```
+
+#### Modelos Simétricos (TypeScript Angular):
+
+```typescript
+export interface ValidarRespuestaRequest {
+  idPartida: string;
+  letra: string;
+  respuesta: string;
+  conPista: boolean;
+}
+
+export interface ResultadoValidacionResponse {
+  esCorrecta: boolean;
+  palabraSolucion?: string;
+  puntosOtorgados: number;
+  nuevoPuntaje: number;
+  nuevoEstado: 'ACERTADA' | 'ERRADA';
+  partidaFinalizada: boolean;
+}
+```
+
+### 2.3. Endpoint BFF: Solicitar Pista en Turno Actual
+
+- **Método HTTP:** `POST`
+- **Ruta BFF:** `/bff/api/game/rosco/hint`
+- **Ruta Gateway (Nginx):** `/api/game/rosco/hint`
+- **Seguridad:** Requiere cabecera `Authorization: Bearer <JWT>`
+
+#### DTOs Simétricos (Spring Boot Java 21):
+
+```java
+package com.dacs.bff.dto.rosco;
+
+import java.util.List;
+
+public record SolicitarPistaDto(
+    String idPartida,
+    String letra
+) {}
+
+public record PistaReveladaDto(
+    String letraPista,
+    int posicion,
+    List<String> letrasReveladas, // Ej: ["A", "_", "C", "_"]
+    int puntajePotencial // Reducido al 50% (50 pts)
+) {}
+```
+
+#### Modelos Simétricos (TypeScript Angular):
+
+```typescript
+export interface SolicitarPistaRequest {
+  idPartida: string;
+  letra: string;
+}
+
+export interface PistaReveladaResponse {
+  letraPista: string;
+  posicion: number;
+  letrasReveladas: string[];
+  puntajePotencial: number;
+}
+```
+
+---

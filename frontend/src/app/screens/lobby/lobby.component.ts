@@ -1,5 +1,6 @@
 import { Component, computed, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterModule } from '@angular/router';
 import { KeycloakService } from '../../core/services/keycloak.service';
 import { UserService } from '../../core/services/user.service';
 import { AvatarOption, AvatarSet } from '../../core/models/user.model';
@@ -14,7 +15,7 @@ export interface HighScoreEntry {
 @Component({
   selector: 'app-lobby',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterModule],
   templateUrl: './lobby.component.html',
   styleUrl: './lobby.component.css',
 })

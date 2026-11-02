@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal, WritableSignal } from '@angular/core';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
+import { provideRouter } from '@angular/router';
 import { LobbyComponent } from './lobby.component';
 import { KeycloakService } from '../../core/services/keycloak.service';
 import { UserService } from '../../core/services/user.service';
@@ -52,6 +53,7 @@ describe('LobbyComponent', () => {
     await TestBed.configureTestingModule({
       imports: [LobbyComponent],
       providers: [
+        provideRouter([]),
         { provide: KeycloakService, useValue: keycloakServiceMock },
         { provide: UserService, useValue: userServiceMock },
       ],

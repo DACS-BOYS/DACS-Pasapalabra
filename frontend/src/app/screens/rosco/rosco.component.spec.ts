@@ -1,0 +1,215 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
+import { Router } from '@angular/router';
+import { RoscoComponent } from './rosco.component';
+import { RoscoService } from '../../core/services/rosco.service';
+import { LETRAS_ROSCO } from '../../core/models/rosco.model';
+
+describe('RoscoComponent', () => {
+  let component: RoscoComponent;
+  let fixture: ComponentFixture<RoscoComponent>;
+  let roscoService: RoscoService;
+  let routerMock: { navigate: ReturnType<typeof vi.fn> };
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    routerMock = {
+      navigate: vi.fn(),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [RoscoComponent],
+      providers: [
+        RoscoService,
+        { provide: Router, useValue: routerMock },
+      ],
+    }).compileComponents();
+
+    roscoService = TestBed.inject(RoscoService);
+    fixture = TestBed.createComponent(RoscoComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    roscoService.detenerTemporizador();
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
+  it('debe crearse correctamente el componente', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('debe renderizar el tablero circular con exactamente 25 nodos de letras (.letra-nodo)', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const nodos = compiled.querySelectorAll('.letra-nodo');
+    expect(nodos.length).toBe(25);
+
+    // Verificar que cada una de las 25 letras tiene su selector data-testid correspondiente
+    LETRAS_ROSCO.forEach((letra) => {
+      const nodo = compiled.querySelector(`[data-testid="letra-nodo-${letra}"]`);
+      expect(nodo).not.toBeNull();
+      expect(nodo?.textContent).toContain(letra);
+    });
+  });
+
+  it('debe destacar la primera letra (A) como activa con data-testid="letra-activa" y clase letra-actual', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const nodoA = compiled.querySelector('[data-testid="letra-nodo-A"]');
+    expect(nodoA).not.toBeNull();
+    expect(nodoA?.classList.contains('letra-actual')).toBe(true);
+
+    const elementoActivo = compiled.querySelector('[data-testid="letra-activa"]');
+    expect(elementoActivo).not.toBeNull();
+    expect(elementoActivo?.textContent?.trim()).toBe('A');
+  });
+
+  it('debe mostrar el temporizador inicializado en 120s en data-testid="rosco-timer"', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const timerEl = compiled.querySelector('[data-testid="rosco-timer"]');
+    expect(timerEl).not.toBeNull();
+    expect(timerEl?.textContent?.trim()).toBe('120');
+  });
+
+  it('debe mostrar el indicador de letra actual y prefijo en data-testid="letra-indicador"', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const indicador = compiled.querySelector('[data-testid="letra-indicador"]');
+    expect(indicador).not.toBeNull();
+    expect(indicador?.textContent).toContain('A');
+    expect(indicador?.textContent).toContain('EMPIEZA CON');
+  });
+
+  it('debe mostrar la definición textual en data-testid="definicion-texto"', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const definicion = compiled.querySelector('[data-testid="definicion-texto"]');
+    expect(definicion).not.toBeNull();
+    expect(definicion?.textContent?.trim().length).toBeGreaterThan(10);
+    expect(definicion?.textContent).toContain('Máquina recreativa');
+  });
+
+  it('debe renderizar la longitud exacta de casillas pixel en data-testid="palabra-casillas"', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const visorCasillas = compiled.querySelector('[data-testid="palabra-casillas"]');
+    expect(visorCasillas).not.toBeNull();
+
+    const slots = compiled.querySelectorAll('[data-testid="pixel-slot"]');
+    // Para la letra A, la longitud es 6 (ARCADE)
+    expect(slots.length).toBe(6);
+    expect(visorCasillas?.textContent).toContain('6 LETRAS');
+  });
+
+  it('debe permitir volver al lobby llamando a volverAlLobby()', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const volverBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="volver-lobby-btn"]');
+    expect(volverBtn).not.toBeNull();
+
+    volverBtn?.click();
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('debe pasar palabra y actualizar la letra activa a la siguiente al pulsar pasapalabra-btn', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const pasapalabraBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="pasapalabra-btn"]');
+    expect(pasapalabraBtn).not.toBeNull();
+
+    pasapalabraBtn?.click();
+    fixture.detectChanges();
+
+    // La letra A ahora debe ser PASADA
+    const nodoA = compiled.querySelector('[data-testid="letra-nodo-A"]');
+    expect(nodoA?.classList.contains('letra-pasada')).toBe(true);
+
+    // La letra B ahora debe ser ACTUAL
+    const nodoB = compiled.querySelector('[data-testid="letra-nodo-B"]');
+    expect(nodoB?.classList.contains('letra-actual')).toBe(true);
+
+    const elementoActivo = compiled.querySelector('[data-testid="letra-activa"]');
+    expect(elementoActivo?.textContent?.trim()).toBe('B');
+  });
+
+  it('debe renderizar el input de respuesta con placeholder y limpiar texto al responder', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector<HTMLInputElement>('[data-testid="respuesta-input"]');
+    expect(input).not.toBeNull();
+    expect(input?.placeholder).toBe('ESCRIBE TU RESPUESTA...');
+
+    component.textoRespuesta = 'arcade';
+    fixture.detectChanges();
+
+    const enviarBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="enviar-btn"]');
+    expect(enviarBtn).not.toBeNull();
+    enviarBtn?.click();
+    fixture.detectChanges();
+
+    // Letra A acertada y puntaje 100
+    const nodoA = compiled.querySelector('[data-testid="letra-nodo-A"]');
+    expect(nodoA?.classList.contains('letra-acertada')).toBe(true);
+    expect(roscoService.partida()?.puntaje).toBe(100);
+
+    // Texto limpio tras enviar
+    expect(component.textoRespuesta).toBe('');
+  });
+
+  it('debe enviar respuesta al presionar tecla Enter en el input', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector<HTMLInputElement>('[data-testid="respuesta-input"]');
+    expect(input).not.toBeNull();
+
+    component.textoRespuesta = 'arcade';
+    fixture.detectChanges();
+
+    const enterEvent = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+    input?.dispatchEvent(enterEvent);
+    fixture.detectChanges();
+
+    const nodoA = compiled.querySelector('[data-testid="letra-nodo-A"]');
+    expect(nodoA?.classList.contains('letra-acertada')).toBe(true);
+    expect(roscoService.partida()?.puntaje).toBe(100);
+    expect(component.textoRespuesta).toBe('');
+  });
+
+  it('debe solicitar pista, mostrar aviso de pista en banner y revelar caracter en casillas', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const pistaBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="pista-btn"]');
+    expect(pistaBtn).not.toBeNull();
+    expect(pistaBtn?.disabled).toBe(false);
+
+    // Antes de pedir pista, valor es 100
+    const banner = compiled.querySelector('[data-testid="valor-ronda"]');
+    expect(banner?.textContent).toContain('100 PTS');
+
+    pistaBtn?.click();
+    fixture.detectChanges();
+
+    // Con pista, banner muestra 50 PTS y aviso
+    expect(banner?.textContent).toContain('50 PTS');
+    expect(banner?.textContent).toContain('(CON PISTA)');
+
+    // El botón pista ahora debe estar deshabilitado
+    expect(pistaBtn?.disabled).toBe(true);
+
+    // Las casillas deben tener al menos un pixel-revelado con la letra 'A'
+    const slots = compiled.querySelectorAll('[data-testid="pixel-slot"]');
+    expect(slots[0].textContent).toBe('A');
+    expect(slots[0].classList.contains('pixel-revelado')).toBe(true);
+  });
+
+  it('debe deshabilitar input y botones de acción si el tiempo se agota', () => {
+    roscoService.iniciarPartida(1);
+    vi.advanceTimersByTime(2000);
+    fixture.detectChanges();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector<HTMLInputElement>('[data-testid="respuesta-input"]');
+    const enviarBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="enviar-btn"]');
+    const pasapalabraBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="pasapalabra-btn"]');
+    const pistaBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="pista-btn"]');
+
+    expect(input?.disabled).toBe(true);
+    expect(enviarBtn?.disabled).toBe(true);
+    expect(pasapalabraBtn?.disabled).toBe(true);
+    expect(pistaBtn?.disabled).toBe(true);
+  });
+
+});

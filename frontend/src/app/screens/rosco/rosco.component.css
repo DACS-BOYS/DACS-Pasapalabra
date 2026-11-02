@@ -1,0 +1,659 @@
+/* ==========================================================================
+   FRANKY'S DARK ARCADE - COMPONENTE DEL ROSCO Y VISOR CENTRAL (DG-22)
+   ========================================================================== */
+
+:host {
+  display: block;
+  width: 100%;
+  min-height: calc(100vh - 70px);
+  background-color: var(--bg-canvas, #121214);
+  color: var(--text-primary, #f3f4f6);
+}
+
+.rosco-viewport {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --------------------------------------------------------------------------
+   Ticker Marquee Superior
+   -------------------------------------------------------------------------- */
+.rosco-marquee {
+  width: 100%;
+  background-color: #0d0d0f;
+  border-bottom: 1px solid var(--border-pixel, #2e2e38);
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 0.4rem 0;
+}
+
+.marquee-track {
+  display: inline-flex;
+  gap: 2.5rem;
+  animation: marquee-scroll 25s linear infinite;
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-item {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.65rem;
+  color: var(--marquee-orange, #faa21f);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* --------------------------------------------------------------------------
+   Layout Contenedor Principal
+   -------------------------------------------------------------------------- */
+.rosco-layout-container {
+  max-width: 1100px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2.5rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* --------------------------------------------------------------------------
+   Barra Superior de Control y Puntaje
+   -------------------------------------------------------------------------- */
+.rosco-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--bg-card, #1a1a22);
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 8px;
+  padding: 0.75rem 1.25rem;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.volver-btn {
+  font-size: 0.7rem;
+  padding: 0.6rem 1rem;
+}
+
+.volver-btn .arrow-icon {
+  margin-right: 0.35rem;
+  color: var(--marquee-orange, #faa21f);
+}
+
+.header-stats-badge {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  background-color: #121216;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  padding: 0.4rem 0.85rem;
+  border-radius: 6px;
+}
+
+.stat-tag {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.65rem;
+  color: var(--text-secondary, #9ca3af);
+}
+
+.stat-number {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 1.1rem;
+  color: var(--arcade-yellow, #facc15);
+  font-weight: 700;
+}
+
+.stat-unit {
+  font-family: var(--font-sub, 'VT323', monospace);
+  font-size: 0.85rem;
+  color: var(--text-muted, #6b7280);
+}
+
+/* --------------------------------------------------------------------------
+   Arena Central del Rosco
+   -------------------------------------------------------------------------- */
+.rosco-arena {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.rosco-wheel-container {
+  position: relative;
+  width: min(680px, 94vw);
+  height: min(680px, 94vw);
+  max-width: 680px;
+  max-height: 680px;
+  margin: 0 auto;
+}
+
+/* --------------------------------------------------------------------------
+   Anillo de Nodos / Fichas Circulares (25 Letras)
+   -------------------------------------------------------------------------- */
+.letras-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.letra-nodo {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.85rem;
+  font-weight: 700;
+  user-select: none;
+  cursor: default;
+  transition: all 0.25s ease-in-out;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
+  z-index: 5;
+}
+
+/* Estados de Cada Letra */
+.letra-nodo.letra-pendiente {
+  background-color: #1a1a24;
+  border: 2px solid var(--border-pixel, #2e2e38);
+  color: var(--text-secondary, #9ca3af);
+}
+
+.letra-nodo.letra-actual {
+  background-color: #2b1d07;
+  border: 2px solid var(--marquee-orange, #faa21f);
+  color: var(--marquee-orange, #faa21f);
+  box-shadow: 0 0 16px rgba(250, 162, 31, 0.9), inset 0 0 10px rgba(250, 162, 31, 0.5);
+  transform: translate(-50%, -50%) scale(1.18);
+  z-index: 10;
+  animation: pulse-active 1.4s infinite alternate ease-in-out;
+}
+
+.letra-activa-glow {
+  color: #ffffff;
+  text-shadow: 0 0 8px rgba(250, 162, 31, 1), 0 0 14px rgba(250, 162, 31, 0.8);
+}
+
+.letra-nodo.letra-acertada {
+  background-color: #06311e;
+  border: 2px solid var(--arcade-green, #10b981);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.8), inset 0 0 6px rgba(16, 185, 129, 0.4);
+}
+
+.letra-nodo.letra-errada {
+  background-color: #381010;
+  border: 2px solid var(--arcade-red, #ef4444);
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.8), inset 0 0 6px rgba(239, 68, 68, 0.4);
+}
+
+.letra-nodo.letra-pasada {
+  background-color: #352906;
+  border: 2px solid var(--arcade-yellow, #facc15);
+  color: var(--arcade-yellow, #facc15);
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.8), inset 0 0 6px rgba(250, 204, 21, 0.4);
+}
+
+@keyframes pulse-active {
+  0% {
+    box-shadow: 0 0 12px rgba(250, 162, 31, 0.7), inset 0 0 6px rgba(250, 162, 31, 0.4);
+    filter: brightness(1);
+  }
+  100% {
+    box-shadow: 0 0 22px rgba(250, 162, 31, 1), inset 0 0 12px rgba(250, 162, 31, 0.7);
+    filter: brightness(1.2);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Display Central Arcade / Kiosk CRT
+   -------------------------------------------------------------------------- */
+.kiosk-crt-display {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, 68%);
+  height: min(440px, 68%);
+  background-color: var(--bg-card, #1a1a22);
+  border: 2px solid var(--border-pixel, #2e2e38);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 8;
+}
+
+.crt-screen-header {
+  background-color: #0e0e12;
+  padding: 0.45rem 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-bottom: 1px solid var(--border-pixel, #2e2e38);
+}
+
+.crt-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.crt-red {
+  background-color: var(--arcade-red, #ef4444);
+}
+
+.crt-yellow {
+  background-color: var(--arcade-yellow, #facc15);
+}
+
+.crt-green {
+  background-color: var(--arcade-green, #10b981);
+}
+
+.crt-station-label {
+  margin-left: 0.4rem;
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.55rem;
+  color: var(--text-secondary, #9ca3af);
+  letter-spacing: 0.08em;
+}
+
+.crt-screen-body {
+  position: relative;
+  flex: 1;
+  padding: 0.85rem 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.55rem;
+  background: radial-gradient(circle at center, #1e1e28 0%, #14141a 100%);
+  overflow-y: auto;
+}
+
+/* Temporizador Digital */
+.timer-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #101014;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+}
+
+.timer-label {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.55rem;
+  color: var(--text-secondary, #9ca3af);
+}
+
+.timer-display-frame {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.timer-number {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 1.15rem;
+  color: var(--marquee-orange, #faa21f);
+  text-shadow: 0 0 10px rgba(250, 162, 31, 0.75);
+}
+
+.timer-unit {
+  font-family: var(--font-sub, 'VT323', monospace);
+  font-size: 0.85rem;
+  color: var(--text-muted, #6b7280);
+}
+
+/* Indicador de Letra Actual */
+.letra-indicador-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  background-color: #171720;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 6px;
+  padding: 0.45rem 0.75rem;
+}
+
+.indicador-letra-grande {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 1.4rem;
+  color: var(--marquee-orange, #faa21f);
+  text-shadow: 0 0 10px rgba(250, 162, 31, 0.85);
+  line-height: 1;
+}
+
+.indicador-prefijo-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.indicador-tag {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.5rem;
+  color: var(--text-muted, #6b7280);
+}
+
+.indicador-prefijo-texto {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.62rem;
+  color: var(--text-primary, #f3f4f6);
+}
+
+.indicador-prefijo-texto strong {
+  color: var(--marquee-orange, #faa21f);
+}
+
+/* Definición Textual */
+.definicion-card {
+  background-color: #121216;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 6px;
+  padding: 0.65rem 0.85rem;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+}
+
+.definicion-texto {
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--text-primary, #f3f4f6);
+  margin: 0;
+}
+
+/* Visor de Longitud de Palabra Oculta */
+.palabra-visor-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background-color: #121216;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+}
+
+.visor-label {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.5rem;
+  color: var(--text-secondary, #9ca3af);
+}
+
+.palabra-casillas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pixel-slot {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.8rem;
+  color: var(--marquee-orange, #faa21f);
+  font-weight: 700;
+  display: inline-block;
+  min-width: 16px;
+  text-align: center;
+  border-bottom: 2px solid var(--marquee-orange, #faa21f);
+  line-height: 1;
+  transition: all 0.2s ease-in-out;
+}
+
+.pixel-slot.pixel-revelado {
+  color: #06b6d4;
+  border-bottom-color: #06b6d4;
+  text-shadow: 0 0 8px rgba(6, 182, 212, 0.8);
+}
+
+.longitud-counter {
+  margin-left: auto;
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.55rem;
+  color: var(--arcade-yellow, #facc15);
+}
+
+/* Indicador Visual del Valor de la Ronda */
+.valor-ronda-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: #121218;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.55rem;
+}
+
+.valor-label {
+  color: var(--text-secondary, #9ca3af);
+  letter-spacing: 0.05em;
+}
+
+.valor-pts {
+  color: var(--arcade-yellow, #facc15);
+  font-weight: 700;
+  text-shadow: 0 0 6px rgba(250, 204, 21, 0.5);
+}
+
+.pista-aviso {
+  color: #06b6d4;
+  font-size: 0.5rem;
+  margin-left: 0.4rem;
+  text-shadow: 0 0 6px rgba(6, 182, 212, 0.6);
+}
+
+/* Formulario Reactivo y Entrada de Respuesta */
+.respuesta-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
+}
+
+.input-action-wrapper {
+  width: 100%;
+}
+
+.respuesta-input {
+  width: 100%;
+  box-sizing: border-box;
+  background-color: #101014;
+  border: 1px solid var(--border-pixel, #2e2e38);
+  border-radius: 6px;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.68rem;
+  color: #f3f4f6;
+  letter-spacing: 0.05em;
+  outline: none;
+  transition: all 0.2s ease-in-out;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.respuesta-input:focus {
+  border-color: var(--marquee-orange, #faa21f);
+  box-shadow: 0 0 10px rgba(250, 162, 31, 0.45), inset 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.respuesta-input:disabled {
+  background-color: #16161c;
+  color: #6b7280;
+  cursor: not-allowed;
+  border-color: #2e2e38;
+}
+
+.respuesta-input::placeholder {
+  color: #4b5563;
+  font-size: 0.58rem;
+}
+
+/* Controles de Acción Arcade */
+.arcade-action-controls {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.arcade-action-controls .arcade-btn {
+  flex: 1;
+  padding: 0.55rem 0.35rem;
+  font-size: 0.58rem;
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.15);
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.15s ease-in-out;
+}
+
+.pasapalabra-btn {
+  background-color: #352906;
+  border: 1px solid var(--arcade-yellow, #facc15);
+  color: var(--arcade-yellow, #facc15);
+}
+
+.pasapalabra-btn:hover:not(:disabled) {
+  background-color: #4c3a08;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25), 0 0 12px rgba(250, 204, 21, 0.45);
+}
+
+.pista-btn {
+  background-color: #083344;
+  border: 1px solid #06b6d4;
+  color: #06b6d4;
+}
+
+.pista-btn:hover:not(:disabled) {
+  background-color: #0e4e66;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25), 0 0 12px rgba(6, 182, 212, 0.5);
+}
+
+.pista-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: #2e2e38;
+  color: #6b7280;
+  background-color: #1a1a22;
+  box-shadow: none;
+}
+
+.enviar-btn {
+  background-color: var(--arcade-green, #10b981);
+  border: 1px solid #059669;
+  color: #ffffff;
+}
+
+.enviar-btn:hover:not(:disabled) {
+  background-color: #059669;
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25), 0 0 12px rgba(16, 185, 129, 0.5);
+}
+
+.enviar-btn:disabled,
+.pasapalabra-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: #2e2e38;
+  color: #6b7280;
+  background-color: #1a1a22;
+  box-shadow: none;
+}
+
+/* Modal de Fin de Partida / Tiempo Agotado */
+.game-over-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(18, 18, 20, 0.92);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  padding: 1rem;
+}
+
+.game-over-card {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  background-color: var(--bg-card, #1a1a22);
+  border: 2px solid var(--marquee-orange, #faa21f);
+  border-radius: 8px;
+  padding: 1.25rem;
+  box-shadow: 0 0 20px rgba(250, 162, 31, 0.5);
+}
+
+.game-over-title {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.95rem;
+  color: var(--marquee-orange, #faa21f);
+}
+
+.game-over-score {
+  font-family: var(--font-arcade, 'Press Start 2P', monospace);
+  font-size: 0.7rem;
+  color: var(--text-primary, #f3f4f6);
+}
+
+.game-over-score strong {
+  color: var(--arcade-yellow, #facc15);
+}
+
+.game-over-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+/* --------------------------------------------------------------------------
+   Ajustes Responsive para Pantallas Pequeñas
+   -------------------------------------------------------------------------- */
+@media (max-width: 600px) {
+  .letra-nodo {
+    width: 34px;
+    height: 34px;
+    font-size: 0.7rem;
+  }
+
+  .kiosk-crt-display {
+    width: 72%;
+    height: 72%;
+  }
+
+  .definicion-texto {
+    font-size: 0.7rem;
+  }
+
+  .timer-number {
+    font-size: 0.95rem;
+  }
+
+  .indicador-letra-grande {
+    font-size: 1.1rem;
+  }
+
+  .arcade-action-controls .arcade-btn {
+    font-size: 0.5rem;
+    padding: 0.4rem 0.2rem;
+  }
+}

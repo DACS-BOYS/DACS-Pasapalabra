@@ -157,6 +157,12 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     await expect(playRoscoBtn).toBeEnabled();
     await playRoscoBtn.click();
 
+    // Al navegar a la pantalla del Rosco, volver al lobby usando volver-lobby-btn
+    const volverLobbyBtn = page.getByTestId('volver-lobby-btn');
+    if (await volverLobbyBtn.isVisible()) {
+      await volverLobbyBtn.click();
+    }
+
     const playTriviaBtn = page.getByTestId('play-trivia-btn');
     await expect(playTriviaBtn).toBeEnabled();
     await playTriviaBtn.click();

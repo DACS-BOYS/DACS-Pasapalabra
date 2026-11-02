@@ -15,6 +15,11 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'rosco',
+    loadComponent: () =>
+      import('./screens/rosco/rosco.component').then((m) => m.RoscoComponent),
+  },
+  {
     path: 'admin',
     loadComponent: () =>
       import('./screens/unauthorized/unauthorized.component').then(
