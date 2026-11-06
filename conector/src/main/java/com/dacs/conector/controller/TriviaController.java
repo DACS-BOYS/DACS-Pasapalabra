@@ -4,8 +4,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import com.dacs.conector.dto.TriviaDto;
 import com.dacs.conector.service.TriviaService;
+import com.dacs.dtosComp.dto.TriviaDto;
 
 @RestController
 @RequestMapping("/api/trivia")

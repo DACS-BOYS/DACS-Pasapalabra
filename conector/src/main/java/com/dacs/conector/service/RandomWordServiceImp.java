@@ -2,9 +2,9 @@ package com.dacs.conector.service;
 
 import org.springframework.stereotype.Service;
 import com.dacs.conector.api.client.ApiRandomWordClient;
-import com.dacs.conector.dto.PalabraDto;
 import com.dacs.conector.exception.ConectorException;
 import com.dacs.conector.exception.ErrorEnum;
+import com.dacs.dtosComp.dto.PalabraDto;
 
 @Service
 public class RandomWordServiceImp implements RandomWordService {

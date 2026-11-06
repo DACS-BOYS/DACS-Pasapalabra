@@ -3,9 +3,9 @@ package com.dacs.conector.service;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import com.dacs.conector.api.client.ApiOpentdbClient;
-import com.dacs.conector.dto.TriviaDto;
 import com.dacs.conector.exception.ConectorException;
 import com.dacs.conector.exception.ErrorEnum;
+import com.dacs.dtosComp.dto.TriviaDto;
 
 @Service 
 public class TriviaServiceImp implements TriviaService {
@@ -19,26 +19,25 @@ public class TriviaServiceImp implements TriviaService {
     }
     @Override
     public TriviaDto obtenerPreguntas(int amount, String category, String difficulty, String type) {
-    	if (amount <= minAmount) {
-    		amount = 5;
-    	}
-    	if (amount > maxAmount) {
-    		amount = maxAmount;
-    	}
-    	if (!StringUtils.hasText(category)) {
-    		category = null;
-    	}
-    	if (!StringUtils.hasText(difficulty)) {
-    		difficulty = null;
-    	}
-    	if (!StringUtils.hasText(type)) {
-    		type = null;
-    	}
-   
+		if (amount <= minAmount) {
+			amount = 5;
+		}
+		if (amount > maxAmount) {
+			amount = maxAmount;
+		}
+		if (!StringUtils.hasText(category)) {
+			category = null;
+		}
+		if (!StringUtils.hasText(difficulty)) {
+			difficulty = null;
+		}
+		if (!StringUtils.hasText(type)) {
+			type = null;
+		}
         TriviaDto trivia = apiOpentdbClient.getPreguntas(amount, category, difficulty, type);
         if (trivia == null) {
-        	throw new ConectorException(ErrorEnum.ERROR_API);
-    	}
+			throw new ConectorException(ErrorEnum.ERROR_API);
+		}
         
         return trivia;
     }

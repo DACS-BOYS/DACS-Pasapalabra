@@ -4,8 +4,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.dacs.conector.service.RandomWordService; 
-import com.dacs.conector.dto.PalabraDto;
+import com.dacs.conector.service.RandomWordService;
+import com.dacs.dtosComp.dto.PalabraDto; 
 
 @RestController
 @RequestMapping("/api/palabra")

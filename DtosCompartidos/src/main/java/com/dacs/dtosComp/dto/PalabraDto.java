@@ -1,7 +1,8 @@
-package com.dacs.conector.dto;
+package com.dacs.dtosComp.dto;
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
-
+@AllArgsConstructor
 public class PalabraDto {
 	public PalabraDto() {
 		
