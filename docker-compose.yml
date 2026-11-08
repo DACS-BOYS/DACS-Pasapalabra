@@ -5,13 +5,13 @@ services:
     environment:
       POSTGRES_DB: dacs_db
       POSTGRES_USER: dacs_user
-      POSTGRES_PASSWORD: dacs2025
+      POSTGRES_PASSWORD: dacs2026
     ports:
       - "5432:5432"
     volumes:
       - dacs_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U dacs_user -d dacs_db || exit 1"]
+      test: [ "CMD-SHELL", "pg_isready -U dacs_user -d dacs_db || exit 1" ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -68,7 +68,7 @@ services:
       DB_PORT: 5432
       DB_NAME: dacs_db
       DB_USER: dacs_user
-      DB_PASS: dacs2025
+      DB_PASS: dacs2026
     ports:
       - "9003:9003"
     depends_on:
