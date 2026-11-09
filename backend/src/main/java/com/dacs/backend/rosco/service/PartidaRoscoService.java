@@ -1,0 +1,23 @@
+package com.dacs.backend.rosco.service;
+
+import com.dacs.backend.rosco.dto.IniciarPartidaRoscoRequest;
+import com.dacs.backend.rosco.dto.PasarLetraRequest;
+import com.dacs.backend.rosco.dto.PartidaRosco;
+import com.dacs.backend.rosco.dto.PistaReveladaResponse;
+import com.dacs.backend.rosco.dto.ResultadoValidacionResponse;
+import com.dacs.backend.rosco.dto.SolicitarPistaRequest;
+import com.dacs.backend.rosco.dto.ValidarRespuestaRequest;
+
+public interface PartidaRoscoService {
+    PartidaRosco iniciar(IniciarPartidaRoscoRequest request);
+
+    PartidaRosco consultar(String idPartida);
+
+    ResultadoValidacionResponse responder(ValidarRespuestaRequest request);
+
+    PartidaRosco pasar(PasarLetraRequest request);
+
+    PistaReveladaResponse pedirPista(SolicitarPistaRequest request);
+
+    PartidaRosco finalizar(String idPartida);
+}
