@@ -19,8 +19,8 @@ public class RandomWordServiceImp implements RandomWordService {
     public PalabraDto obtenerPalabra() {
         PalabraDto palabraComp = apiRandomWordClient.getPalabra();
         if (palabraComp == null) {
-        	throw new ConectorException(ErrorEnum.ERROR_API);
-    	}
+            throw new ConectorException(ErrorEnum.ERROR_API);
+        }
         return palabraComp;
     }
 }
