@@ -1,42 +1,58 @@
 package com.dacs.backend.rosco;
 
-import com.dacs.backend.rosco.dto.IniciarPartidaRoscoRequest;
-import com.dacs.backend.rosco.dto.LetraRoscoRequest;
+import com.dacs.backend.exception.InvalidDataException;
+import com.dacs.backend.rosco.client.RoscoWord;
 import com.dacs.backend.rosco.dto.PasarLetraRequest;
 import com.dacs.backend.rosco.dto.PartidaRosco;
-import com.dacs.backend.rosco.dto.SolicitarPistaRequest;
 import com.dacs.backend.rosco.dto.ValidarRespuestaRequest;
-import com.dacs.backend.exception.InvalidDataException;
 import com.dacs.backend.rosco.model.EstadoLetra;
 import com.dacs.backend.rosco.model.EstadoPartida;
 import com.dacs.backend.rosco.model.PartidaRoscoEntity;
-import com.dacs.backend.rosco.model.PrefijoLetra;
 import com.dacs.backend.rosco.repository.PartidaRoscoRepository;
 import com.dacs.backend.rosco.service.PartidaRoscoService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.ResponseActions;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import java.io.IOException;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.containsString;
 
-@SpringBootTest
+@SpringBootTest(properties = "rosco.words.api-url=http://rosco.test:9002/api/palabra/lista")
 @AutoConfigureMockMvc
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class PartidaRoscoIntegrationTest {
+    private static final String API_URL = "http://rosco.test:9002/api/palabra/lista";
     private static final List<String> LETRAS = List.of(
             "A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
             "L", "M", "N", "Ñ", "O", "P", "Q", "R", "S", "T",
@@ -54,49 +70,201 @@ class PartidaRoscoIntegrationTest {
     @Autowired
     private PartidaRoscoRepository repository;
 
+    @Autowired
+    private RestTemplate roscoRestTemplate;
+
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping handlerMapping;
+
+    private MockRestServiceServer upstream;
+
+    @BeforeAll
+    void mockUpstreamHttp() {
+        upstream = MockRestServiceServer.bindTo(roscoRestTemplate).build();
+    }
+
     @BeforeEach
-    void limpiarPartidas() {
+    void limpiarPartidasYMocks() {
         repository.deleteAll();
+        upstream.reset();
+    }
+
+    @Test
+    void postSinBodyCreaPartida201ConLocation() throws Exception {
+        responderCon(List.of(
+                new RoscoWord("Árbol", "A tree"),
+                new RoscoWord("barco", "A boat")));
+
+        mockMvc.perform(post("/partidas/rosco"))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", containsString("/partidas/rosco/")))
+                .andExpect(jsonPath("$.letras.length()").value(2))
+                .andExpect(jsonPath("$.letras[0].letra").value("A"))
+                .andExpect(jsonPath("$.letras[0].definicion").value("A tree"))
+                .andExpect(jsonPath("$.letras[0].longitud").value(5))
+                .andExpect(jsonPath("$.letras[1].letra").value("B"))
+                .andExpect(jsonPath("$.letras[1].estado").value("PENDIENTE"));
+
+        assertEquals(1L, repository.count());
+        upstream.verify();
+    }
+
+    @Test
+    void conservaOrdenListaParcialInicialesDuplicadasYDefinicionesEnIngles() {
+        responderCon(List.of(
+                new RoscoWord("árbol", "tree"),
+                new RoscoWord("Ñandú", "large flightless bird"),
+                new RoscoWord("nube", "cloud"),
+                new RoscoWord("Álamo", "poplar")));
+
+        PartidaRosco partida = service.iniciar();
+
+        assertEquals(List.of("A", "Ñ", "N", "A"),
+                partida.letras().stream().map(letra -> letra.letra()).toList());
+        assertEquals(List.of("tree", "large flightless bird", "cloud", "poplar"),
+                partida.letras().stream().map(letra -> letra.definicion()).toList());
+        assertEquals(4, partida.letras().size());
+        upstream.verify();
+    }
+
+    @Test
+    void normalizaInicialDeAcentoDescompuestoYConservaPalabraOriginal() {
+        responderCon(List.of(new RoscoWord("A\u0301rBoL", "tree")));
+
+        PartidaRosco partida = service.iniciar();
+        var resultado = service.responder(new ValidarRespuestaRequest(
+                partida.idPartida(), "A", "A\u0301rBoL"));
+
+        assertEquals("A", partida.letras().get(0).letra());
+        assertTrue(resultado.esCorrecta());
+        assertEquals("A\u0301rBoL", resultado.palabraSolucion());
+        upstream.verify();
+    }
+
+    @Test
+    void iniciarRechazaListaVaciaSinPersistir() throws Exception {
+        responderCon(List.of());
+
+        mockMvc.perform(post("/partidas/rosco"))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.error").value("Bad Gateway"));
+
+        assertEquals(0L, repository.count());
+        upstream.verify();
+    }
+
+    @Test
+    void iniciarRechazaEntradaNulaOVaciaSinPersistir() throws Exception {
+        responderCon(java.util.Arrays.asList(
+                new RoscoWord("árbol", "tree"),
+                null));
+
+        mockMvc.perform(post("/partidas/rosco"))
+                .andExpect(status().isBadGateway());
+        assertEquals(0L, repository.count());
+        upstream.verify();
+    }
+
+    @Test
+    void iniciarRechazaPalabraNulaSinPersistir() throws Exception {
+        responderCon(List.of(new RoscoWord(null, "definition")));
+
+        mockMvc.perform(post("/partidas/rosco"))
+                .andExpect(status().isBadGateway());
+        assertEquals(0L, repository.count());
+        upstream.verify();
+    }
+
+    @Test
+    void iniciarRechazaDefinicionNulaSinPersistir() throws Exception {
+        responderCon(List.of(new RoscoWord("word", null)));
+
+        mockMvc.perform(post("/partidas/rosco"))
+                .andExpect(status().isBadGateway());
+        assertEquals(0L, repository.count());
+        upstream.verify();
+    }
+
+    @Test
+    void iniciarRechazaPalabraODefinicionVaciaSinPersistir() throws Exception {
+        responderCon(List.of(new RoscoWord("   ", "definition")));
+
+        mockMvc.perform(post("/partidas/rosco"))
+                .andExpect(status().isBadGateway());
+        assertEquals(0L, repository.count());
+        upstream.verify();
+    }
+
+    @Test
+    void iniciarRechazaDefinicionVaciaSinPersistir() throws Exception {
+        responderCon(List.of(new RoscoWord("word", "  ")));
+
+        mockMvc.perform(post("/partidas/rosco"))
+                .andExpect(status().isBadGateway());
+        assertEquals(0L, repository.count());
+        upstream.verify();
+    }
+
+    @Test
+    void iniciarRechazaEntradaSinInicialValidaSinPersistir() throws Exception {
+        responderCon(List.of(new RoscoWord("...word", "definition")));
+
+        mockMvc.perform(post("/partidas/rosco"))
+                .andExpect(status().isBadGateway());
+        assertEquals(0L, repository.count());
+        upstream.verify();
+    }
+
+    @Test
+    void respuestaNoExitosaDelUpstreamEs502SinPersistencia() throws Exception {
+        esperarSolicitud().andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        mockMvc.perform(post("/partidas/rosco"))
+                .andExpect(status().isBadGateway());
+        assertEquals(0L, repository.count());
+        upstream.verify();
+    }
+
+    @Test
+    void fallaDeRedEs502SinPersistencia() throws Exception {
+        esperarSolicitud().andRespond(withException(new IOException("network unavailable")));
+
+        mockMvc.perform(post("/partidas/rosco"))
+                .andExpect(status().isBadGateway());
+        assertEquals(0L, repository.count());
+        upstream.verify();
     }
 
     @Test
     void iniciarExponeDefinicionesPeroNoLasRespuestas() throws Exception {
         String respuestaSecreta = "árbol";
-        String body = objectMapper.writeValueAsString(requestWithFirstAnswer(respuestaSecreta));
+        responderCon(palabrasConPrimera(respuestaSecreta));
 
-        String response = mockMvc.perform(post("/partidas/rosco")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body))
+        String response = mockMvc.perform(post("/partidas/rosco"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.letras.length()").value(25))
                 .andExpect(jsonPath("$.letras[0].letra").value("A"))
                 .andExpect(jsonPath("$.letras[0].definicion").value("Definición de A"))
                 .andExpect(jsonPath("$.letras[0].estado").value("ACTUAL"))
                 .andExpect(jsonPath("$.letras[0].palabra").doesNotExist())
+                .andExpect(jsonPath("$.letras[0].letrasPista").doesNotExist())
+                .andExpect(jsonPath("$.letras[0].pistaUsada").doesNotExist())
+                .andExpect(jsonPath("$.letras[0].puntosPotenciales").doesNotExist())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
 
         assertFalse(response.contains(respuestaSecreta));
-    }
-
-    @Test
-    void iniciarRechazaUnRoscoQueNoRespetaLasVeinticincoLetrasCanonicas() throws Exception {
-        List<LetraRoscoRequest> letras = new ArrayList<>(requestWithFirstAnswer("árbol").letras());
-        letras.set(1, new LetraRoscoRequest("A", "Definición", "abajo", PrefijoLetra.EMPIEZA_CON));
-
-        mockMvc.perform(post("/partidas/rosco")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new IniciarPartidaRoscoRequest(letras))))
-                .andExpect(status().isBadRequest());
+        upstream.verify();
     }
 
     @Test
     void normalizaAcentosMayusculasYEspaciosYAsignaCienPuntos() {
-        PartidaRosco partida = service.iniciar(requestWithFirstAnswer("árbol verde"));
+        PartidaRosco partida = iniciarConPrimeraPalabra("árbol verde");
 
         var result = service.responder(new ValidarRespuestaRequest(
-                partida.idPartida(), "A", "  ARBOL   VERDE ", false));
+                partida.idPartida(), "A", "  ARBOL   VERDE "));
 
         assertTrue(result.esCorrecta());
         assertEquals("árbol verde", result.palabraSolucion());
@@ -109,10 +277,10 @@ class PartidaRoscoIntegrationTest {
 
     @Test
     void respuestaIncorrectaNoSumaPuntos() {
-        PartidaRosco partida = service.iniciar(requestWithFirstAnswer("árbol"));
+        PartidaRosco partida = iniciarConPrimeraPalabra("árbol");
 
         var result = service.responder(new ValidarRespuestaRequest(
-                partida.idPartida(), "A", "respuesta incorrecta", false));
+                partida.idPartida(), "A", "respuesta incorrecta"));
 
         assertFalse(result.esCorrecta());
         assertEquals(0, result.puntosOtorgados());
@@ -121,32 +289,39 @@ class PartidaRoscoIntegrationTest {
     }
 
     @Test
-    void pistaRevelaUnaLetraYLimitaElPuntajeA50() {
-        PartidaRosco partida = service.iniciar(requestWithFirstAnswer("árbol"));
+    void responderAceptaSolicitudSinConPistaYAsignaCienPuntos() throws Exception {
+        PartidaRosco partida = iniciarConPrimeraPalabra("árbol");
+        String body = objectMapper.writeValueAsString(Map.of(
+                "idPartida", partida.idPartida(),
+                "letra", "A",
+                "respuesta", "arbol"));
 
-        var clue = service.pedirPista(new SolicitarPistaRequest(partida.idPartida(), "A"));
-        assertThrows(InvalidDataException.class,
-                () -> service.pedirPista(new SolicitarPistaRequest(partida.idPartida(), "A")));
-        var result = service.responder(new ValidarRespuestaRequest(
-                partida.idPartida(), "A", "arbol", true));
+        mockMvc.perform(post("/partidas/rosco/respuestas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.esCorrecta").value(true))
+                .andExpect(jsonPath("$.nuevoEstado").value("ACERTADA"))
+                .andExpect(jsonPath("$.puntosOtorgados").value(100))
+                .andExpect(jsonPath("$.nuevoPuntaje").value(100));
+    }
 
-        assertEquals("á", clue.letraPista());
-        assertEquals(0, clue.posicion());
-        assertEquals(List.of("á"), clue.letrasReveladas());
-        assertEquals(50, clue.puntajePotencial());
-        assertEquals(50, result.puntosOtorgados());
-        assertEquals(50, result.nuevoPuntaje());
+    @Test
+    void controllerNoExponeLaRutaDePistas() {
+        assertFalse(handlerMapping.getHandlerMethods().keySet().stream()
+                .flatMap(mapping -> mapping.getPatternValues().stream())
+                .anyMatch("/partidas/rosco/pistas"::equals));
     }
 
     @Test
     void resolverTodasLasLetrasCompletaLaPartida() {
-        PartidaRosco partida = service.iniciar(requestWithFirstAnswer("palabra A"));
+        PartidaRosco partida = iniciarConPrimeraPalabra("A palabra");
 
         for (int i = 0; i < LETRAS.size(); i++) {
             PartidaRosco estado = service.consultar(partida.idPartida());
             String letraActual = estado.letras().get(estado.indiceActual()).letra();
             var result = service.responder(new ValidarRespuestaRequest(
-                    partida.idPartida(), letraActual, "palabra " + letraActual, false));
+                    partida.idPartida(), letraActual, letraActual + " palabra"));
             assertTrue(result.esCorrecta());
         }
 
@@ -158,7 +333,7 @@ class PartidaRoscoIntegrationTest {
 
     @Test
     void pasarPermiteUnaUnicaSegundaVueltaYFinalizaAlAgotarla() {
-        PartidaRosco partida = service.iniciar(requestWithFirstAnswer("árbol"));
+        PartidaRosco partida = iniciarConPrimeraPalabra("árbol");
 
         for (int i = 0; i < LETRAS.size(); i++) {
             PartidaRosco estado = service.consultar(partida.idPartida());
@@ -184,27 +359,42 @@ class PartidaRoscoIntegrationTest {
 
     @Test
     void agotarCientoVeinteSegundosPersisteEstadoYBloqueaAcciones() {
-        PartidaRosco partida = service.iniciar(requestWithFirstAnswer("árbol"));
+        PartidaRosco partida = iniciarConPrimeraPalabra("árbol");
         PartidaRoscoEntity entity = repository.findById(partida.idPartida()).orElseThrow();
         entity.setIniciadaEn(Instant.now().minusSeconds(121));
         repository.saveAndFlush(entity);
 
         assertEquals(EstadoPartida.TIEMPO_AGOTADO, service.consultar(partida.idPartida()).estadoPartida());
         assertThrows(InvalidDataException.class, () -> service.responder(
-                new ValidarRespuestaRequest(partida.idPartida(), "A", "árbol", false)));
+                new ValidarRespuestaRequest(partida.idPartida(), "A", "árbol")));
         assertEquals(
                 EstadoPartida.TIEMPO_AGOTADO,
                 repository.findById(partida.idPartida()).orElseThrow().getEstadoPartida());
     }
 
-    private IniciarPartidaRoscoRequest requestWithFirstAnswer(String firstAnswer) {
-        List<LetraRoscoRequest> letras = LETRAS.stream()
-                .map(letra -> new LetraRoscoRequest(
-                        letra,
-                        "Definición de " + letra,
-                        letra.equals("A") ? firstAnswer : "palabra " + letra,
-                        PrefijoLetra.EMPIEZA_CON))
+    private PartidaRosco iniciarConPrimeraPalabra(String palabra) {
+        responderCon(palabrasConPrimera(palabra));
+        return service.iniciar();
+    }
+
+    private List<RoscoWord> palabrasConPrimera(String primeraPalabra) {
+        return LETRAS.stream()
+                .map(letra -> new RoscoWord(
+                        letra.equals("A") ? primeraPalabra : letra + " palabra",
+                        "Definición de " + letra))
                 .toList();
-        return new IniciarPartidaRoscoRequest(letras);
+    }
+
+    private void responderCon(List<RoscoWord> palabras) {
+        try {
+            String body = objectMapper.writeValueAsString(palabras);
+            esperarSolicitud().andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+        } catch (IOException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private ResponseActions esperarSolicitud() {
+        return upstream.expect(requestTo(API_URL)).andExpect(method(HttpMethod.GET));
     }
 }

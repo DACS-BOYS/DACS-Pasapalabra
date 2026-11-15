@@ -2,13 +2,13 @@ package com.dacs.backend.rosco.service;
 
 import com.dacs.backend.exception.InvalidDataException;
 import com.dacs.backend.exception.ResourceNotFoundException;
-import com.dacs.backend.rosco.dto.IniciarPartidaRoscoRequest;
+import com.dacs.backend.exception.UpstreamServiceException;
+import com.dacs.backend.rosco.client.RoscoWord;
+import com.dacs.backend.rosco.client.RoscoWordsApiClient;
 import com.dacs.backend.rosco.dto.LetraRosco;
 import com.dacs.backend.rosco.dto.PasarLetraRequest;
 import com.dacs.backend.rosco.dto.PartidaRosco;
-import com.dacs.backend.rosco.dto.PistaReveladaResponse;
 import com.dacs.backend.rosco.dto.ResultadoValidacionResponse;
-import com.dacs.backend.rosco.dto.SolicitarPistaRequest;
 import com.dacs.backend.rosco.dto.ValidarRespuestaRequest;
 import com.dacs.backend.rosco.model.EstadoLetra;
 import com.dacs.backend.rosco.model.EstadoPartida;
@@ -22,7 +22,6 @@ import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -32,34 +31,33 @@ import java.util.UUID;
 public class PartidaRoscoServiceImpl implements PartidaRoscoService {
     private static final int DURACION_SEGUNDOS = 120;
     private static final int PUNTOS_CORRECTA = 100;
-    private static final int PUNTOS_CON_PISTA = 50;
-    private static final List<String> LETRAS_ROSCO = List.of(
-            "A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
-            "L", "M", "N", "Ñ", "O", "P", "Q", "R", "S", "T",
-            "U", "V", "X", "Y", "Z");
-
     private final PartidaRoscoRepository repository;
     private final Clock clock;
+    private final RoscoWordsApiClient wordsApiClient;
 
-    public PartidaRoscoServiceImpl(PartidaRoscoRepository repository, Clock clock) {
+    public PartidaRoscoServiceImpl(
+            PartidaRoscoRepository repository,
+            Clock clock,
+            RoscoWordsApiClient wordsApiClient) {
         this.repository = repository;
         this.clock = clock;
+        this.wordsApiClient = wordsApiClient;
     }
 
     @Override
-    public PartidaRosco iniciar(IniciarPartidaRoscoRequest request) {
-        validarAlfabeto(request);
+    public PartidaRosco iniciar() {
+        List<RoscoWord> palabras = wordsApiClient.obtenerPalabras();
+        validarPalabras(palabras);
         Instant ahora = clock.instant();
         PartidaRoscoEntity partida = new PartidaRoscoEntity(
                 UUID.randomUUID().toString(), ahora, EstadoPartida.EN_PROGRESO);
 
-        for (int i = 0; i < LETRAS_ROSCO.size(); i++) {
-            var entrada = request.letras().get(i);
+        for (int i = 0; i < palabras.size(); i++) {
+            RoscoWord entrada = palabras.get(i);
             partida.addLetra(new LetraRoscoEntity(
-                    entrada.letra().strip().toUpperCase(Locale.ROOT),
-                    entrada.definicion().strip(),
-                    entrada.palabra().strip(),
-                    entrada.prefijo(),
+                    normalizarInicial(entrada.word()),
+                    entrada.definition(),
+                    entrada.word(),
                     i == 0 ? EstadoLetra.ACTUAL : EstadoLetra.PENDIENTE,
                     i));
         }
@@ -79,21 +77,18 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         PartidaRoscoEntity partida = buscar(request.idPartida());
         asegurarEnProgreso(partida);
         LetraRoscoEntity letra = validarLetraActual(partida, request.letra());
-        if (request.conPista() != letra.isPistaUsada()) {
-            throw new InvalidDataException("El indicador conPista no coincide con la pista solicitada");
-        }
 
-        boolean correcta = normalizar(request.respuesta()).equals(normalizar(letra.getRespuestaCorrecta()));
+        boolean correcta = normalizar(request.respuesta()).equals(normalizar(letra.getPalabra()));
         EstadoLetra estado = correcta ? EstadoLetra.ACERTADA : EstadoLetra.ERRADA;
         letra.setEstado(estado);
-        int puntos = correcta ? (letra.isPistaUsada() ? PUNTOS_CON_PISTA : PUNTOS_CORRECTA) : 0;
+        int puntos = correcta ? PUNTOS_CORRECTA : 0;
         partida.setPuntaje(partida.getPuntaje() + puntos);
         avanzar(partida, partida.getIndiceActual());
         repository.save(partida);
 
         return new ResultadoValidacionResponse(
                 correcta,
-                letra.getRespuestaCorrecta(),
+                letra.getPalabra(),
                 puntos,
                 partida.getPuntaje(),
                 estado,
@@ -112,27 +107,6 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
     }
 
     @Override
-    public PistaReveladaResponse pedirPista(SolicitarPistaRequest request) {
-        PartidaRoscoEntity partida = buscar(request.idPartida());
-        asegurarEnProgreso(partida);
-        LetraRoscoEntity letra = validarLetraActual(partida, request.letra());
-        if (letra.isPistaUsada()) {
-            throw new InvalidDataException("Ya se solicitó una pista para esta respuesta");
-        }
-
-        String respuesta = letra.getRespuestaCorrecta();
-        int posicion = primerIndiceRevelable(respuesta);
-        if (posicion < 0) {
-            throw new InvalidDataException("No hay letras disponibles para revelar");
-        }
-        letra.setPistaUsada(true);
-        letra.setPosicionPista(posicion);
-        repository.save(partida);
-        String revelada = new String(Character.toChars(respuesta.codePointAt(respuesta.offsetByCodePoints(0, posicion))));
-        return new PistaReveladaResponse(revelada, posicion, List.of(revelada), PUNTOS_CON_PISTA);
-    }
-
-    @Override
     public PartidaRosco finalizar(String idPartida) {
         PartidaRoscoEntity partida = buscar(idPartida);
         actualizarTiempo(partida);
@@ -142,17 +116,23 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         return toDto(repository.save(partida), clock.instant());
     }
 
-    private void validarAlfabeto(IniciarPartidaRoscoRequest request) {
-        if (request == null || request.letras() == null || request.letras().size() != LETRAS_ROSCO.size()) {
-            throw new InvalidDataException("El rosco debe contener exactamente 25 letras");
+    private void validarPalabras(List<RoscoWord> palabras) {
+        if (palabras == null || palabras.isEmpty()) {
+            throw new UpstreamServiceException("La API de palabras del rosco devolvió una lista vacía");
         }
-        List<String> proporcionadas = request.letras().stream()
-                .map(entrada -> entrada == null || entrada.letra() == null
-                        ? ""
-                        : entrada.letra().strip().toUpperCase(Locale.ROOT))
-                .toList();
-        if (!proporcionadas.equals(LETRAS_ROSCO)) {
-            throw new InvalidDataException("Las letras deben respetar el alfabeto canónico del rosco");
+        for (RoscoWord palabra : palabras) {
+            if (palabra == null
+                    || palabra.word() == null || palabra.word().isBlank()
+                    || palabra.definition() == null || palabra.definition().isBlank()
+                    || palabra.word().codePointCount(0, palabra.word().length()) > 255
+                    || palabra.definition().length() > 1000) {
+                throw new UpstreamServiceException("La API de palabras del rosco devolvió una entrada inválida");
+            }
+            try {
+                normalizarInicial(palabra.word());
+            } catch (IllegalArgumentException ex) {
+                throw new UpstreamServiceException("La API de palabras del rosco devolvió una entrada inválida", ex);
+            }
         }
     }
 
@@ -171,7 +151,8 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
 
     private void actualizarTiempo(PartidaRoscoEntity partida) {
         if (partida.getEstadoPartida() == EstadoPartida.EN_PROGRESO
-                && Duration.between(partida.getIniciadaEn(), clock.instant()).compareTo(Duration.ofSeconds(DURACION_SEGUNDOS)) >= 0) {
+                && Duration.between(partida.getIniciadaEn(), clock.instant())
+                        .compareTo(Duration.ofSeconds(DURACION_SEGUNDOS)) >= 0) {
             partida.setEstadoPartida(EstadoPartida.TIEMPO_AGOTADO);
             partida.setIndiceActual(-1);
         }
@@ -215,14 +196,33 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         return -1;
     }
 
-    private int primerIndiceRevelable(String respuesta) {
-        for (int i = 0; i < respuesta.codePointCount(0, respuesta.length()); i++) {
-            int offset = respuesta.offsetByCodePoints(0, i);
-            if (!Character.isWhitespace(respuesta.codePointAt(offset))) {
-                return i;
-            }
+    private String normalizarInicial(String texto) {
+        String palabra = texto.strip();
+        if (palabra.isEmpty()) {
+            throw new IllegalArgumentException("La palabra no tiene inicial");
         }
-        return -1;
+        int fin = Character.charCount(palabra.codePointAt(0));
+        while (fin < palabra.length()) {
+            int siguiente = palabra.codePointAt(fin);
+            int tipo = Character.getType(siguiente);
+            if (tipo != Character.NON_SPACING_MARK
+                    && tipo != Character.COMBINING_SPACING_MARK
+                    && tipo != Character.ENCLOSING_MARK) {
+                break;
+            }
+            fin += Character.charCount(siguiente);
+        }
+        String inicial = Normalizer.normalize(palabra.substring(0, fin), Normalizer.Form.NFC)
+                .toUpperCase(Locale.ROOT);
+        if (inicial.equals("Ñ")) {
+            return inicial;
+        }
+        String normalizada = Normalizer.normalize(inicial, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        if (normalizada.codePointCount(0, normalizada.length()) != 1
+                || !Character.isLetter(normalizada.codePointAt(0))) {
+            throw new IllegalArgumentException("La palabra no comienza con una inicial válida");
+        }
+        return normalizada;
     }
 
     private String normalizar(String texto) {
@@ -240,24 +240,11 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         }
 
         List<LetraRosco> letras = partida.getLetras().stream()
-                .map(letra -> {
-                    List<String> letrasPista = new ArrayList<>(java.util.Collections.nCopies(letra.getLongitud(), null));
-                    if (letra.getPosicionPista() != null) {
-                        String respuesta = letra.getRespuestaCorrecta();
-                        int offset = respuesta.offsetByCodePoints(0, letra.getPosicionPista());
-                        letrasPista.set(letra.getPosicionPista(),
-                                new String(Character.toChars(respuesta.codePointAt(offset))));
-                    }
-                    return new LetraRosco(
-                            letra.getLetra(),
-                            letra.getEstado(),
-                            letra.getDefinicion(),
-                            letra.getLongitud(),
-                            letra.getPrefijo(),
-                            letrasPista,
-                            letra.isPistaUsada(),
-                            letra.isPistaUsada() ? PUNTOS_CON_PISTA : PUNTOS_CORRECTA);
-                })
+                .map(letra -> new LetraRosco(
+                        letra.getLetra(),
+                        letra.getEstado(),
+                        letra.getDefinicion(),
+                        letra.getLongitud()))
                 .toList();
         return new PartidaRosco(
                 partida.getIdPartida(),
