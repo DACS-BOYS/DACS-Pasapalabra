@@ -5,7 +5,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import com.dacs.conector.service.TriviaService;
-import com.dacs.dtosComp.dto.TriviaDto;
 
 @RestController
 @RequestMapping("/api/trivia")
@@ -16,9 +15,9 @@ public class TriviaController {
     public TriviaController(TriviaService triviaService) {
         this.triviaService = triviaService;
     }
-    
+
     @GetMapping
-    public TriviaDto getTrivia(
+    public String getTrivia(
             @RequestParam int amount,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String difficulty,
