@@ -1,10 +1,7 @@
 package com.dacs.conector.service;
 
-import java.util.List;
-import com.dacs.dtosComp.dto.PalabraDto;
-
 public interface RandomWordService {
-    PalabraDto obtenerPalabra();
+    String obtenerPalabra();
 
-    List<String> obtenerPalabras(int amount);
+    String obtenerPalabras();
 }

@@ -1,12 +1,9 @@
 package com.dacs.conector.service;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.Comparator;
 
 import org.springframework.util.StringUtils;
@@ -24,9 +21,8 @@ public class RandomWordServiceImp implements RandomWordService {
 
     private final ApiRandomWordClient apiRandomWordClient;
     private final ObjectMapper objectMapper;
-    private final Map<Character, List<PalabraDto>> poolPorLetra = new ConcurrentHashMap<>();
-    private static final int minAmount = 1;
-    private static final int maxAmount = 26;
+    private final Map<Character, PalabraDto> poolPorLetra = new ConcurrentHashMap<>();
+    private static final int MAX_LETRAS = 26;
     private static final int REFRESH_ATTEMPTS = 2;
 
     public RandomWordServiceImp(ApiRandomWordClient apiRandomWordClient, ObjectMapper objectMapper) {
@@ -34,8 +30,7 @@ public class RandomWordServiceImp implements RandomWordService {
         this.objectMapper = objectMapper;
     }
 
-    @Override
-    public PalabraDto obtenerPalabra() {
+    private PalabraDto obtenerPalabraDto() {
         PalabraDto palabraComp = apiRandomWordClient.getPalabra();
         if (palabraComp == null) {
             throw new ConectorException(ErrorEnum.ERROR_API);
@@ -43,59 +38,41 @@ public class RandomWordServiceImp implements RandomWordService {
         return palabraComp;
     }
 
+    @Override
+    public String obtenerPalabra() {
+        PalabraDto palabraComp = obtenerPalabraDto();
+        return convertirJson(palabraComp);
+    }
+
     @Scheduled(fixedDelay = 10000)
     public void recolectarPalabraEnBackground() {
+        if (poolPorLetra.size() >= MAX_LETRAS) {
+            return;
+        }
         intentarNutrirPoolDesdeApi(1);
     }
 
     @Override
-    public List<String> obtenerPalabras(int amount) {
+    public String obtenerPalabras() {
 
-        // Validamos que amount esté entre 1 y 26 (definidos arriba), uno por letra
-        if (amount < minAmount) {
-            amount = minAmount;
-        }
-        if (amount > maxAmount) {
-            amount = maxAmount;
+        if (poolPorLetra.size() < MAX_LETRAS) {
+            intentarNutrirPoolDesdeApi(REFRESH_ATTEMPTS);
         }
 
-        int intentos = (poolPorLetra.size() < amount) ? (amount - poolPorLetra.size() + 3) : REFRESH_ATTEMPTS;
-
-        // Traemos palabras de la API
-        intentarNutrirPoolDesdeApi(intentos);
         if (poolPorLetra.isEmpty()) {
             throw new ConectorException(ErrorEnum.ERROR_API);
         }
 
-        // Sorteamos las letras que van a salir en esta partida
-        List<Character> letrasDisponibles = new ArrayList<>(poolPorLetra.keySet());
-        Collections.shuffle(letrasDisponibles);
-
-        // De cada letra, sacamos una palabra al azar de su cajón
-        int limite = Math.min(amount, letrasDisponibles.size());
-        List<PalabraDto> seleccionadas = new ArrayList<>(limite);
-
-        for (int i = 0; i < limite; i++) {
-            Character letra = letrasDisponibles.get(i);
-            List<PalabraDto> palabrasDeLetra = poolPorLetra.get(letra);
-            if (palabrasDeLetra != null && !palabrasDeLetra.isEmpty()) {
-                int randomIdx = ThreadLocalRandom.current().nextInt(palabrasDeLetra.size());
-                seleccionadas.add(palabrasDeLetra.get(randomIdx));
-            }
-        }
+        List<PalabraDto> seleccionadas = new ArrayList<>(poolPorLetra.values());
+        poolPorLetra.clear();
 
         seleccionadas.sort(Comparator.comparing(p -> p.getWord().toUpperCase()));
-        List<String> palabrasJson = new ArrayList<>(seleccionadas.size());
-        for (PalabraDto palabraDto : seleccionadas) {
-            palabrasJson.add(convertirJson(palabraDto));
-        }
-
-        return palabrasJson;
+        return convertirJson(seleccionadas);
     }
 
-    private String convertirJson(PalabraDto palabraDto) {
+    private String convertirJson(Object data) {
         try {
-            return objectMapper.writeValueAsString(palabraDto);
+            return objectMapper.writeValueAsString(data);
         } catch (JsonProcessingException e) {
             throw new ConectorException(ErrorEnum.ERROR_API);
         }
@@ -103,13 +80,15 @@ public class RandomWordServiceImp implements RandomWordService {
 
     private void intentarNutrirPoolDesdeApi(int intentos) {
         for (int i = 0; i < intentos; i++) {
-            try {
-                PalabraDto nuevaPalabra = obtenerPalabra();
-                agregarAlPool(nuevaPalabra);
-            } catch (Exception ex) {
-                // Si obtenerPalabra() lanza excepción o la API da 429, cortamos y usamos el
-                // pool
+            if (poolPorLetra.size() >= MAX_LETRAS) {
                 break;
+            }
+            try {
+                PalabraDto nuevaPalabra = obtenerPalabraDto();
+                agregarAlPool(nuevaPalabra);
+            }
+            catch (Exception e) {
+                
             }
         }
     }
@@ -123,13 +102,7 @@ public class RandomWordServiceImp implements RandomWordService {
         if (inicial < 'A' || inicial > 'Z') {
             return;
         }
-        poolPorLetra.computeIfAbsent(inicial, k -> new CopyOnWriteArrayList<>());
-        List<PalabraDto> listaLetra = poolPorLetra.get(inicial);
-        boolean yaExiste = listaLetra.stream()
-                .anyMatch(p -> p.getWord().equalsIgnoreCase(wordTrimmed));
-        if (!yaExiste) {
-            listaLetra.add(palabraDto);
-        }
+        poolPorLetra.putIfAbsent(inicial, palabraDto);
     }
 
 }
