@@ -29,6 +29,14 @@ public class RoscoWordsApiClient {
     }
 
     public List<RoscoWord> obtenerPalabras() {
+        return obtenerPalabras("palabras");
+    }
+
+    public List<RoscoWord> obtenerPalabrasReducidas() {
+        return obtenerPalabras("palabras reducidas");
+    }
+
+    private List<RoscoWord> obtenerPalabras(String tipoConsulta) {
         if (apiUrl == null || apiUrl.isBlank()) {
             throw new UpstreamServiceException(CONFIGURATION_ERROR);
         }
@@ -45,7 +53,7 @@ public class RoscoWordsApiClient {
             }
             return response.getBody();
         } catch (RestClientException | IllegalArgumentException ex) {
-            throw new UpstreamServiceException(UPSTREAM_ERROR, ex);
+            throw new UpstreamServiceException(UPSTREAM_ERROR + ": " + tipoConsulta, ex);
         }
     }
 }

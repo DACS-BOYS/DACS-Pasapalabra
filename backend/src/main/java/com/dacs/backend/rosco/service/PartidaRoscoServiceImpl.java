@@ -9,10 +9,13 @@ import com.dacs.backend.rosco.dto.LetraRosco;
 import com.dacs.backend.rosco.dto.PasarLetraRequest;
 import com.dacs.backend.rosco.dto.PartidaRosco;
 import com.dacs.backend.rosco.dto.ResultadoValidacionResponse;
+import com.dacs.backend.rosco.dto.PistaReveladaResponse;
+import com.dacs.backend.rosco.dto.SolicitarPistaRequest;
 import com.dacs.backend.rosco.dto.ValidarRespuestaRequest;
 import com.dacs.backend.rosco.model.EstadoLetra;
 import com.dacs.backend.rosco.model.EstadoPartida;
 import com.dacs.backend.rosco.model.LetraRoscoEntity;
+import com.dacs.backend.rosco.model.ModalidadRosco;
 import com.dacs.backend.rosco.model.PartidaRoscoEntity;
 import com.dacs.backend.rosco.repository.PartidaRoscoRepository;
 import org.springframework.stereotype.Service;
@@ -22,18 +25,27 @@ import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 
 @Service
 @Transactional(noRollbackFor = InvalidDataException.class)
 public class PartidaRoscoServiceImpl implements PartidaRoscoService {
-    private static final int DURACION_SEGUNDOS = 120;
+    private static final int SEGUNDOS_POR_LETRA = 6;
+    private static final int PISTAS_MAXIMAS = 3;
     private static final int PUNTOS_CORRECTA = 100;
+    private static final int PUNTOS_CON_PISTA = 50;
     private final PartidaRoscoRepository repository;
     private final Clock clock;
     private final RoscoWordsApiClient wordsApiClient;
+    private final Map<String, List<RoscoWord>> palabrasDiarias = new ConcurrentHashMap<>();
+    private final Random random = new Random();
 
     public PartidaRoscoServiceImpl(
             PartidaRoscoRepository repository,
@@ -45,12 +57,21 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
     }
 
     @Override
-    public PartidaRosco iniciar() {
-        List<RoscoWord> palabras = wordsApiClient.obtenerPalabras();
-        validarPalabras(palabras);
+    public PartidaRosco iniciar(ModalidadRosco modalidad) {
+        if (modalidad == null) {
+            modalidad = ModalidadRosco.COMPLETO;
+        }
+        ModalidadRosco modalidadFinal = modalidad;
         Instant ahora = clock.instant();
+        String claveDiaria = modalidadFinal.name() + ":" + LocalDate.ofInstant(ahora, ZoneId.of("America/Argentina/Buenos_Aires"));
+        List<RoscoWord> palabras = palabrasDiarias.computeIfAbsent(claveDiaria, ignored ->
+                modalidadFinal == ModalidadRosco.REDUCIDO
+                        ? prepararReducido(wordsApiClient.obtenerPalabrasReducidas())
+                        : wordsApiClient.obtenerPalabras());
+        validarPalabras(palabras);
         PartidaRoscoEntity partida = new PartidaRoscoEntity(
                 UUID.randomUUID().toString(), ahora, EstadoPartida.EN_PROGRESO);
+        partida.setModalidad(modalidadFinal);
 
         for (int i = 0; i < palabras.size(); i++) {
             RoscoWord entrada = palabras.get(i);
@@ -77,11 +98,17 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         PartidaRoscoEntity partida = buscar(request.idPartida());
         asegurarEnProgreso(partida);
         LetraRoscoEntity letra = validarLetraActual(partida, request.letra());
+        partida.setIntentos(partida.getIntentos() + 1);
 
         boolean correcta = normalizar(request.respuesta()).equals(normalizar(letra.getPalabra()));
         EstadoLetra estado = correcta ? EstadoLetra.ACERTADA : EstadoLetra.ERRADA;
         letra.setEstado(estado);
-        int puntos = correcta ? PUNTOS_CORRECTA : 0;
+        if (correcta) {
+            partida.setPalabrasCorrectas(partida.getPalabrasCorrectas() + 1);
+        } else {
+            partida.setPalabrasIncorrectas(partida.getPalabrasIncorrectas() + 1);
+        }
+        int puntos = correcta ? (letra.isPistaUsada() ? PUNTOS_CON_PISTA : PUNTOS_CORRECTA) : 0;
         partida.setPuntaje(partida.getPuntaje() + puntos);
         avanzar(partida, partida.getIndiceActual());
         repository.save(partida);
@@ -100,10 +127,53 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         PartidaRoscoEntity partida = buscar(request.idPartida());
         asegurarEnProgreso(partida);
         LetraRoscoEntity letra = validarLetraActual(partida, request.letra());
+        partida.setIntentos(partida.getIntentos() + 1);
         letra.setEstado(EstadoLetra.PASADA);
         letra.setVecesPasada(letra.getVecesPasada() + 1);
         avanzar(partida, partida.getIndiceActual());
         return toDto(repository.save(partida), clock.instant());
+    }
+
+    @Override
+    public PistaReveladaResponse pedirPista(SolicitarPistaRequest request) {
+        PartidaRoscoEntity partida = buscar(request.idPartida());
+        asegurarEnProgreso(partida);
+        LetraRoscoEntity letra = validarLetraActual(partida, request.letra());
+        if (partida.getPistasUsadas() >= PISTAS_MAXIMAS) {
+            throw new InvalidDataException("Se alcanzó el máximo de tres pistas por partida");
+        }
+        if (letra.isPistaUsada()) {
+            throw new InvalidDataException("La letra actual ya tiene una pista activa");
+        }
+
+        List<String> letrasReveladas = new java.util.ArrayList<>(
+                java.util.Collections.nCopies(letra.getLongitud(), null));
+        if (letra.getPosicionPista() != null && letra.getLetraPista() != null) {
+            letrasReveladas.set(letra.getPosicionPista(), letra.getLetraPista());
+        }
+
+        List<Integer> disponibles = new java.util.ArrayList<>();
+        for (int i = 0; i < letrasReveladas.size(); i++) {
+            if (letrasReveladas.get(i) == null) {
+                disponibles.add(i);
+            }
+        }
+        int posicion = disponibles.get(random.nextInt(disponibles.size()));
+        String[] caracteres = letra.getPalabra().split("");
+        String letraPista = caracteres[posicion];
+
+        letra.setPistaUsada(true);
+        letra.setPosicionPista(posicion);
+        letra.setLetraPista(letraPista);
+        partida.setPistasUsadas(partida.getPistasUsadas() + 1);
+        letrasReveladas.set(posicion, letraPista);
+
+        repository.save(partida);
+        return new PistaReveladaResponse(
+                letraPista,
+                posicion,
+                letrasReveladas,
+                PUNTOS_CON_PISTA);
     }
 
     @Override
@@ -112,8 +182,34 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         actualizarTiempo(partida);
         if (partida.getEstadoPartida() == EstadoPartida.EN_PROGRESO) {
             partida.setEstadoPartida(EstadoPartida.FINALIZADA);
+            partida.setTiempoAcumuladoSegundos(calcularTiempoAcumulado(partida));
         }
         return toDto(repository.save(partida), clock.instant());
+    }
+
+    @Override
+    public void limpiarCacheRosco() {
+        palabrasDiarias.clear();
+    }
+
+    private long calcularTiempoAcumulado(PartidaRoscoEntity partida) {
+        if (partida.getEstadoPartida() == EstadoPartida.COMPLETADA) {
+            long transcurrido = Duration.between(partida.getIniciadaEn(), clock.instant()).getSeconds();
+            return Math.min(transcurrido, duracionPartida(partida));
+        }
+        return duracionPartida(partida);
+    }
+
+    private int duracionPartida(PartidaRoscoEntity partida) {
+        return partida.getLetras().size() * SEGUNDOS_POR_LETRA;
+    }
+
+    private List<RoscoWord> prepararReducido(List<RoscoWord> palabras) {
+        validarPalabras(palabras);
+        int cantidad = Math.max(1, (palabras.size() + 1) / 2);
+        java.util.ArrayList<RoscoWord> reducidas = new java.util.ArrayList<>(palabras);
+        java.util.Collections.shuffle(reducidas);
+        return List.copyOf(reducidas.subList(0, Math.min(cantidad, reducidas.size())));
     }
 
     private void validarPalabras(List<RoscoWord> palabras) {
@@ -152,9 +248,10 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
     private void actualizarTiempo(PartidaRoscoEntity partida) {
         if (partida.getEstadoPartida() == EstadoPartida.EN_PROGRESO
                 && Duration.between(partida.getIniciadaEn(), clock.instant())
-                        .compareTo(Duration.ofSeconds(DURACION_SEGUNDOS)) >= 0) {
+                        .compareTo(Duration.ofSeconds(duracionPartida(partida))) >= 0) {
             partida.setEstadoPartida(EstadoPartida.TIEMPO_AGOTADO);
             partida.setIndiceActual(-1);
+            partida.setTiempoAcumuladoSegundos(duracionPartida(partida));
         }
     }
 
@@ -178,6 +275,7 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         if (siguiente < 0) {
             partida.setEstadoPartida(EstadoPartida.COMPLETADA);
             partida.setIndiceActual(-1);
+            partida.setTiempoAcumuladoSegundos(calcularTiempoAcumulado(partida));
             return;
         }
         partida.setIndiceActual(siguiente);
@@ -235,7 +333,7 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         int segundosRestantes = 0;
         if (partida.getEstadoPartida() == EstadoPartida.EN_PROGRESO) {
             long nanosTranscurridos = Math.max(0, Duration.between(partida.getIniciadaEn(), ahora).toNanos());
-            long nanosRestantes = Math.max(0, Duration.ofSeconds(DURACION_SEGUNDOS).toNanos() - nanosTranscurridos);
+            long nanosRestantes = Math.max(0, Duration.ofSeconds(duracionPartida(partida)).toNanos() - nanosTranscurridos);
             segundosRestantes = (int) ((nanosRestantes + 999_999_999L) / 1_000_000_000L);
         }
 
@@ -244,7 +342,10 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
                         letra.getLetra(),
                         letra.getEstado(),
                         letra.getDefinicion(),
-                        letra.getLongitud()))
+                        letra.getLongitud(),
+                        null,
+                        null,
+                        null))
                 .toList();
         return new PartidaRosco(
                 partida.getIdPartida(),

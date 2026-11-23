@@ -3,6 +3,9 @@ package com.dacs.backend.rosco.controller;
 import com.dacs.backend.rosco.dto.PasarLetraRequest;
 import com.dacs.backend.rosco.dto.PartidaRosco;
 import com.dacs.backend.rosco.dto.ResultadoValidacionResponse;
+import com.dacs.backend.rosco.dto.PistaReveladaResponse;
+import com.dacs.backend.rosco.dto.SolicitarPistaRequest;
+import com.dacs.backend.rosco.model.ModalidadRosco;
 import com.dacs.backend.rosco.dto.ValidarRespuestaRequest;
 import com.dacs.backend.rosco.service.PartidaRoscoService;
 import jakarta.validation.Valid;
@@ -12,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -27,8 +31,9 @@ public class PartidaRoscoController {
     }
 
     @PostMapping
-    public ResponseEntity<PartidaRosco> iniciar() {
-        PartidaRosco partida = service.iniciar();
+    public ResponseEntity<PartidaRosco> iniciar(
+            @RequestParam(name = "modalidad", defaultValue = "COMPLETO") ModalidadRosco modalidad) {
+        PartidaRosco partida = service.iniciar(modalidad);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{idPartida}")
                 .buildAndExpand(partida.idPartida())
@@ -50,6 +55,12 @@ public class PartidaRoscoController {
     @PostMapping("/pasar")
     public ResponseEntity<PartidaRosco> pasar(@Valid @RequestBody PasarLetraRequest request) {
         return ResponseEntity.ok(service.pasar(request));
+    }
+
+    @PostMapping("/pistas")
+    public ResponseEntity<PistaReveladaResponse> pedirPista(
+            @Valid @RequestBody SolicitarPistaRequest request) {
+        return ResponseEntity.ok(service.pedirPista(request));
     }
 
     @PostMapping("/{idPartida}/finalizar")

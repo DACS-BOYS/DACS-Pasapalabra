@@ -45,6 +45,15 @@ public class LetraRoscoEntity {
     @Column(nullable = false)
     private int orden;
 
+    @Column(name = "pista_usada", nullable = false)
+    private boolean pistaUsada;
+
+    @Column(name = "posicion_pista")
+    private Integer posicionPista;
+
+    @Column(name = "letra_pista", length = 1)
+    private String letraPista;
+
     protected LetraRoscoEntity() {
     }
 
@@ -96,5 +105,29 @@ public class LetraRoscoEntity {
 
     public void setVecesPasada(int vecesPasada) {
         this.vecesPasada = vecesPasada;
+    }
+
+    public boolean isPistaUsada() {
+        return pistaUsada;
+    }
+
+    public void setPistaUsada(boolean pistaUsada) {
+        this.pistaUsada = pistaUsada;
+    }
+
+    public Integer getPosicionPista() {
+        return posicionPista;
+    }
+
+    public void setPosicionPista(Integer posicionPista) {
+        this.posicionPista = posicionPista;
+    }
+
+    public String getLetraPista() {
+        return letraPista;
+    }
+
+    public void setLetraPista(String letraPista) {
+        this.letraPista = letraPista;
     }
 }

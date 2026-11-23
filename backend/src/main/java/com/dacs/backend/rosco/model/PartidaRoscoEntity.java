@@ -34,6 +34,25 @@ public class PartidaRoscoEntity {
     @Column(name = "estado_partida", nullable = false, length = 24)
     private EstadoPartida estadoPartida;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "modalidad", nullable = false, length = 16)
+    private ModalidadRosco modalidad;
+
+    @Column(name = "pistas_usadas", nullable = false)
+    private int pistasUsadas;
+
+    @Column(name = "intentos", nullable = false)
+    private int intentos;
+
+    @Column(name = "palabras_correctas", nullable = false)
+    private int palabrasCorrectas;
+
+    @Column(name = "palabras_incorrectas", nullable = false)
+    private int palabrasIncorrectas;
+
+    @Column(name = "tiempo_acumulado_segundos", nullable = false)
+    private long tiempoAcumuladoSegundos;
+
     @OneToMany(mappedBy = "partida", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("orden ASC")
     private List<LetraRoscoEntity> letras = new ArrayList<>();
@@ -45,6 +64,7 @@ public class PartidaRoscoEntity {
         this.idPartida = idPartida;
         this.iniciadaEn = iniciadaEn;
         this.estadoPartida = estadoPartida;
+        this.modalidad = ModalidadRosco.COMPLETO;
     }
 
     public void addLetra(LetraRoscoEntity letra) {
@@ -86,6 +106,54 @@ public class PartidaRoscoEntity {
 
     public void setEstadoPartida(EstadoPartida estadoPartida) {
         this.estadoPartida = estadoPartida;
+    }
+
+    public ModalidadRosco getModalidad() {
+        return modalidad;
+    }
+
+    public void setModalidad(ModalidadRosco modalidad) {
+        this.modalidad = modalidad;
+    }
+
+    public int getPistasUsadas() {
+        return pistasUsadas;
+    }
+
+    public void setPistasUsadas(int pistasUsadas) {
+        this.pistasUsadas = pistasUsadas;
+    }
+
+    public int getIntentos() {
+        return intentos;
+    }
+
+    public void setIntentos(int intentos) {
+        this.intentos = intentos;
+    }
+
+    public int getPalabrasCorrectas() {
+        return palabrasCorrectas;
+    }
+
+    public void setPalabrasCorrectas(int palabrasCorrectas) {
+        this.palabrasCorrectas = palabrasCorrectas;
+    }
+
+    public int getPalabrasIncorrectas() {
+        return palabrasIncorrectas;
+    }
+
+    public void setPalabrasIncorrectas(int palabrasIncorrectas) {
+        this.palabrasIncorrectas = palabrasIncorrectas;
+    }
+
+    public long getTiempoAcumuladoSegundos() {
+        return tiempoAcumuladoSegundos;
+    }
+
+    public void setTiempoAcumuladoSegundos(long tiempoAcumuladoSegundos) {
+        this.tiempoAcumuladoSegundos = tiempoAcumuladoSegundos;
     }
 
     public List<LetraRoscoEntity> getLetras() {

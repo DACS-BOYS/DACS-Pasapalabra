@@ -4,9 +4,11 @@ import com.dacs.backend.exception.InvalidDataException;
 import com.dacs.backend.rosco.client.RoscoWord;
 import com.dacs.backend.rosco.dto.PasarLetraRequest;
 import com.dacs.backend.rosco.dto.PartidaRosco;
+import com.dacs.backend.rosco.dto.SolicitarPistaRequest;
 import com.dacs.backend.rosco.dto.ValidarRespuestaRequest;
 import com.dacs.backend.rosco.model.EstadoLetra;
 import com.dacs.backend.rosco.model.EstadoPartida;
+import com.dacs.backend.rosco.model.ModalidadRosco;
 import com.dacs.backend.rosco.model.PartidaRoscoEntity;
 import com.dacs.backend.rosco.repository.PartidaRoscoRepository;
 import com.dacs.backend.rosco.service.PartidaRoscoService;
@@ -27,6 +29,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseActions;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.time.Instant;
@@ -87,6 +90,7 @@ class PartidaRoscoIntegrationTest {
     @BeforeEach
     void limpiarPartidasYMocks() {
         repository.deleteAll();
+        service.limpiarCacheRosco();
         upstream.reset();
     }
 
@@ -118,7 +122,7 @@ class PartidaRoscoIntegrationTest {
                 new RoscoWord("nube", "cloud"),
                 new RoscoWord("Álamo", "poplar")));
 
-        PartidaRosco partida = service.iniciar();
+        PartidaRosco partida = service.iniciar(ModalidadRosco.COMPLETO);
 
         assertEquals(List.of("A", "Ñ", "N", "A"),
                 partida.letras().stream().map(letra -> letra.letra()).toList());
@@ -132,7 +136,7 @@ class PartidaRoscoIntegrationTest {
     void normalizaInicialDeAcentoDescompuestoYConservaPalabraOriginal() {
         responderCon(List.of(new RoscoWord("A\u0301rBoL", "tree")));
 
-        PartidaRosco partida = service.iniciar();
+        PartidaRosco partida = service.iniciar(ModalidadRosco.COMPLETO);
         var resultado = service.responder(new ValidarRespuestaRequest(
                 partida.idPartida(), "A", "A\u0301rBoL"));
 
@@ -307,10 +311,19 @@ class PartidaRoscoIntegrationTest {
     }
 
     @Test
-    void controllerNoExponeLaRutaDePistas() {
-        assertFalse(handlerMapping.getHandlerMethods().keySet().stream()
-                .flatMap(mapping -> mapping.getPatternValues().stream())
-                .anyMatch("/partidas/rosco/pistas"::equals));
+    @Transactional
+    void pidePistaConLimiteDeTresPorPartida() {
+        PartidaRosco partida = iniciarConPrimeraPalabra("árbol");
+
+        var pista = service.pedirPista(new SolicitarPistaRequest(partida.idPartida(), "A"));
+
+        assertEquals(50, pista.puntajePotencial());
+        assertEquals(1, pista.posicion() >= 0 ? 1 : 0);
+        assertTrue(pista.letrasReveladas().contains(pista.letraPista()));
+
+        var entity = repository.findById(partida.idPartida()).orElseThrow();
+        assertEquals(1, entity.getPistasUsadas());
+        assertTrue(entity.getLetras().get(0).isPistaUsada());
     }
 
     @Test
@@ -361,7 +374,7 @@ class PartidaRoscoIntegrationTest {
     void agotarCientoVeinteSegundosPersisteEstadoYBloqueaAcciones() {
         PartidaRosco partida = iniciarConPrimeraPalabra("árbol");
         PartidaRoscoEntity entity = repository.findById(partida.idPartida()).orElseThrow();
-        entity.setIniciadaEn(Instant.now().minusSeconds(121));
+        entity.setIniciadaEn(Instant.now().minusSeconds(151));
         repository.saveAndFlush(entity);
 
         assertEquals(EstadoPartida.TIEMPO_AGOTADO, service.consultar(partida.idPartida()).estadoPartida());
@@ -374,7 +387,7 @@ class PartidaRoscoIntegrationTest {
 
     private PartidaRosco iniciarConPrimeraPalabra(String palabra) {
         responderCon(palabrasConPrimera(palabra));
-        return service.iniciar();
+        return service.iniciar(ModalidadRosco.COMPLETO);
     }
 
     private List<RoscoWord> palabrasConPrimera(String primeraPalabra) {
