@@ -42,11 +42,13 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers(
                                 "/bff/api/admin/**",
-                                "/api/admin/**"
+                                "/api/admin/**",
+                                "/admin/**"
                         ).hasRole("ADMIN")
                         .requestMatchers(
                                 "/bff/api/**",
-                                "/api/**"
+                                "/api/**",
+                                "/auth/**"
                         ).authenticated()
                         .anyRequest().authenticated()
                 )

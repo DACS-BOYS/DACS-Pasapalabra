@@ -6,6 +6,7 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
   test.beforeAll(async ({ browser }) => {
     // Contexto único para mantener la sesión activa a lo largo de todo el flujo
     const context = await browser.newContext({
+      locale: 'es-AR',
       ignoreHTTPSErrors: true,
       viewport: { width: 1280, height: 720 },
     });
@@ -64,7 +65,7 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     await expect(page.locator('#password')).toBeVisible();
 
     // 3. Completar credenciales de jugador1
-    await page.fill('#username', 'jugador1');
+    await page.fill('#username', 'jugador1@pasapalabra.bet');
     await page.fill('#password', 'jugador1');
     await page.click('#kc-login');
 
@@ -74,14 +75,14 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     // 5. Verificar barra superior en estado autenticado
     const userSessionBar = page.getByTestId('user-session-bar');
     await expect(userSessionBar).toBeVisible();
-    await expect(page.getByTestId('navbar-username')).toHaveText('jugador1');
+    await expect(page.getByTestId('navbar-username')).toHaveText('jugador1@pasapalabra.bet');
     await expect(page.getByTestId('navbar-role')).toContainText('JUGADOR');
     await expect(page.getByTestId('logout-btn')).toBeVisible();
 
     const navbarAvatar = page.getByTestId('navbar-avatar');
     await expect(navbarAvatar).toBeVisible();
     const navAvatarSrc = await navbarAvatar.getAttribute('src');
-    expect(navAvatarSrc).toContain('https://robohash.dark-gaming.com/jugador1');
+    expect(navAvatarSrc).toContain('https://robohash.dark-gaming.com/jugador1%40pasapalabra.bet');
 
     // 6. Verificar que la vista cambió a Dashboard de Jugador
     await expect(page.getByTestId('dashboard-section')).toBeVisible();
@@ -91,9 +92,9 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     const profileAvatar = page.getByTestId('profile-avatar-img');
     await expect(profileAvatar).toBeVisible();
     const avatarSrc = await profileAvatar.getAttribute('src');
-    expect(avatarSrc).toContain('https://robohash.dark-gaming.com/jugador1?set=set1');
+    expect(avatarSrc).toContain('https://robohash.dark-gaming.com/jugador1%40pasapalabra.bet?set=set1');
 
-    await expect(page.getByTestId('profile-username')).toHaveText('jugador1');
+    await expect(page.getByTestId('profile-username')).toHaveText('jugador1@pasapalabra.bet');
     await expect(page.getByTestId('profile-role')).toHaveText('JUGADOR REGISTRADO');
 
     // 8. Estadísticas del jugador

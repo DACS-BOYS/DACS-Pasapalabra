@@ -38,6 +38,10 @@ export class NavbarComponent {
   }
 
   public logout(): void {
-    this.keycloakService.logout();
+    const redirectUri =
+      typeof window !== 'undefined' && window.location?.origin
+        ? `${window.location.origin}/`
+        : undefined;
+    this.keycloakService.logout(redirectUri);
   }
 }

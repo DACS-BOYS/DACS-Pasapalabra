@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping({"/bff/api", "/api"})
+@RequestMapping({"/bff/api", "/api", ""})
 @RequiredArgsConstructor
 public class AuthController {
 

@@ -139,6 +139,33 @@ describe('NavbarComponent', () => {
     expect(keycloakServiceMock.logout).toHaveBeenCalled();
   });
 
+  it('al cerrar sesión: debe enviar explícitamente redirectUri terminando en /', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    currentUserSignal.set({
+      idUsuario: 'uuid-1',
+      username: 'gamer_retro',
+      avatarUrl: 'https://robohash.dark-gaming.com/gamer_retro?set=set1',
+      avatarSet: 'set1',
+      roles: ['ROLE_USER'],
+      stats: {
+        partidasJugadas: 10,
+        partidasGanadas: 6,
+        puntajeAcumulado: 800,
+      },
+    });
+    fixture.detectChanges();
+
+    const logoutBtn = fixture.nativeElement.querySelector('[data-testid="logout-btn"]');
+    expect(logoutBtn).toBeTruthy();
+    logoutBtn.click();
+
+    expect(keycloakServiceMock.logout).toHaveBeenCalledTimes(1);
+    const redirectUriArg = keycloakServiceMock.logout.mock.calls[0][0] as string;
+    expect(redirectUriArg).toBeDefined();
+    expect(redirectUriArg.endsWith('/')).toBe(true);
+    expect(redirectUriArg).toBe(`${window.location.origin}/`);
+  });
+
   it('en estado autenticado con rol ROLE_ADMIN: debe mostrar el enlace PANEL ADMIN', () => {
     keycloakServiceMock.isLoggedIn.mockReturnValue(true);
     currentUserSignal.set({

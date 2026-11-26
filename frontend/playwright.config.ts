@@ -18,6 +18,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: process.env['PLAYWRIGHT_BASE_URL'] || 'https://pasapalabra.bet',
+    locale: 'es-AR',
     ignoreHTTPSErrors: true, // Acepta certificados SSL locales (pasapalabra.bet)
     headless: process.env['HEADLESS'] === 'true', // Por defecto FALSE (headed para ver el navegador)
     screenshot: 'only-on-failure',

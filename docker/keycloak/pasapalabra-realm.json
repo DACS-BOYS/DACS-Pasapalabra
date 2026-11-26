@@ -27,14 +27,16 @@
   "oauth2DevicePollingInterval" : 5,
   "enabled" : true,
   "sslRequired" : "external",
-  "registrationAllowed" : false,
-  "registrationEmailAsUsername" : false,
-  "rememberMe" : false,
-  "verifyEmail" : false,
+  "registrationAllowed" : true,
+  "registrationEmailAsUsername" : true,
+  "rememberMe" : true,
+  "verifyEmail" : true,
   "loginWithEmailAllowed" : true,
   "duplicateEmailsAllowed" : false,
-  "resetPasswordAllowed" : false,
+  "resetPasswordAllowed" : true,
   "editUsernameAllowed" : false,
+  "loginTheme" : "pasapalabra-arcade",
+  "emailTheme" : "pasapalabra-arcade",
   "bruteForceProtected" : false,
   "permanentLockout" : false,
   "maxTemporaryLockouts" : 0,
@@ -61,7 +63,7 @@
       "description" : "${role_default-roles}",
       "composite" : true,
       "composites" : {
-        "realm" : [ "offline_access", "uma_authorization" ],
+        "realm" : [ "offline_access", "uma_authorization", "ROLE_USER" ],
         "client" : {
           "account" : [ "manage-account", "view-profile" ]
         }
@@ -627,6 +629,7 @@
     "protocol" : "openid-connect",
     "attributes" : {
       "realm_client" : "false",
+      "post.logout.redirect.uris" : "+",
       "pkce.code.challenge.method" : "S256"
     },
     "authenticationFlowBindingOverrides" : { },
@@ -1354,7 +1357,15 @@
     "contentSecurityPolicy" : "frame-src 'self'; frame-ancestors 'self'; object-src 'none';",
     "strictTransportSecurity" : "max-age=31536000; includeSubDomains"
   },
-  "smtpServer" : { },
+  "smtpServer" : {
+    "host" : "mailpit",
+    "port" : "1025",
+    "from" : "noreply@pasapalabra.bet",
+    "fromDisplayName" : "Pasapalabra.bet Arcade",
+    "ssl" : "false",
+    "starttls" : "false",
+    "auth" : "false"
+  },
   "eventsEnabled" : false,
   "eventsListeners" : [ "jboss-logging" ],
   "enabledEventTypes" : [ ],
@@ -1493,7 +1504,9 @@
       }
     } ]
   },
-  "internationalizationEnabled" : false,
+  "internationalizationEnabled" : true,
+  "supportedLocales" : [ "es" ],
+  "defaultLocale" : "es",
   "authenticationFlows" : [ {
     "id" : "0b5ccb45-2b2b-4bc2-b259-e6b7f9fd372e",
     "alias" : "Account verification options",
