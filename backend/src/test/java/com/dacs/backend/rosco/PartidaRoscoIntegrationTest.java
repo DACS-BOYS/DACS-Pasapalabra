@@ -133,6 +133,24 @@ class PartidaRoscoIntegrationTest {
     }
 
     @Test
+    void modalidadReducidaGeneraUnSubconjuntoValidoMenorQueElRoscoCompleto() {
+        List<RoscoWord> palabrasOriginales = palabrasConPrimera("árbol");
+        responderCon(palabrasOriginales);
+
+        PartidaRosco partida = service.iniciar(ModalidadRosco.REDUCIDO);
+
+        assertEquals(13, partida.letras().size());
+        assertTrue(partida.letras().size() < LETRAS.size());
+        assertEquals(
+                partida.letras().size(),
+                partida.letras().stream().map(letra -> letra.letra()).distinct().count());
+        assertTrue(partida.letras().stream().allMatch(letra -> LETRAS.contains(letra.letra())));
+        assertTrue(partida.letras().stream().allMatch(letra -> palabrasOriginales.stream()
+                .anyMatch(palabra -> palabra.definition().equals("Definición de " + letra.letra()))));
+        upstream.verify();
+    }
+
+    @Test
     void normalizaInicialDeAcentoDescompuestoYConservaPalabraOriginal() {
         responderCon(List.of(new RoscoWord("A\u0301rBoL", "tree")));
 
@@ -324,6 +342,40 @@ class PartidaRoscoIntegrationTest {
         var entity = repository.findById(partida.idPartida()).orElseThrow();
         assertEquals(1, entity.getPistasUsadas());
         assertTrue(entity.getLetras().get(0).isPistaUsada());
+    }
+
+    @Test
+    void cuartaPistaDevuelve400YConservaElLimiteDeTres() throws Exception {
+        PartidaRosco partida = iniciarConPrimeraPalabra("árbol");
+
+        for (int i = 0; i < 3; i++) {
+            PartidaRosco estado = service.consultar(partida.idPartida());
+            String letraActual = estado.letras().get(estado.indiceActual()).letra();
+            String solicitud = objectMapper.writeValueAsString(Map.of(
+                    "idPartida", partida.idPartida(),
+                    "letra", letraActual));
+
+            mockMvc.perform(post("/partidas/rosco/pistas")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(solicitud))
+                    .andExpect(status().isOk());
+            service.pasar(new PasarLetraRequest(partida.idPartida(), letraActual));
+        }
+
+        PartidaRosco estado = service.consultar(partida.idPartida());
+        String cuartaLetra = estado.letras().get(estado.indiceActual()).letra();
+        String cuartaSolicitud = objectMapper.writeValueAsString(Map.of(
+                "idPartida", partida.idPartida(),
+                "letra", cuartaLetra));
+
+        mockMvc.perform(post("/partidas/rosco/pistas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cuartaSolicitud))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Se alcanzó el máximo de tres pistas por partida"));
+
+        PartidaRoscoEntity entity = repository.findById(partida.idPartida()).orElseThrow();
+        assertEquals(3, entity.getPistasUsadas());
     }
 
     @Test

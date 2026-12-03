@@ -1,7 +1,14 @@
 import { test, expect, Page } from '@playwright/test';
 import { BANCO_PREGUNTAS_TRIVIA } from '../src/app/core/services/trivia.service';
 
+const e2eUsername = process.env['PLAYWRIGHT_E2E_USERNAME'];
+const e2ePassword = process.env['PLAYWRIGHT_E2E_PASSWORD'];
+
 test.describe.serial('Pantalla de Trivia - Suite E2E Completa Franky Dark Arcade (DG-31)', () => {
+  test.skip(
+    !process.env['PLAYWRIGHT_BASE_URL'] || !e2eUsername || !e2ePassword,
+    'La suite integrada requiere URL y credenciales de Keycloak provistas por entorno.',
+  );
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
@@ -25,10 +32,10 @@ test.describe.serial('Pantalla de Trivia - Suite E2E Completa Franky Dark Arcade
     if (await kioskLoginBtn.isVisible()) {
       await kioskLoginBtn.click();
       await page.waitForURL(/.*\/auth\/realms\/pasapalabra\/protocol\/openid-connect\/auth.*/);
-      await page.fill('#username', 'jugador1');
-      await page.fill('#password', 'jugador1');
+      await page.fill('#username', e2eUsername!);
+      await page.fill('#password', e2ePassword!);
       await page.click('#kc-login');
-      await page.waitForURL('https://pasapalabra.bet/');
+      await page.waitForURL((url) => url.pathname === '/');
     }
 
     // 3. Confirmar que estamos en el dashboard con la tarjeta de Trivia visible
@@ -216,7 +223,7 @@ test.describe.serial('Pantalla de Trivia - Suite E2E Completa Franky Dark Arcade
     await volverLobbyBtn.click();
 
     // 5. Confirmar retorno exitoso al Lobby
-    await page.waitForURL('https://pasapalabra.bet/');
+    await page.waitForURL((url) => url.pathname === '/');
     await expect(page.getByTestId('dashboard-section')).toBeVisible();
   });
 });

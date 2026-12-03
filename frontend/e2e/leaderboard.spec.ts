@@ -1,6 +1,12 @@
 import { test, expect, Page } from '@playwright/test';
 
 test.describe.serial('Leaderboard & Resumen de Partida - Suite E2E Franky Dark Arcade (DG-36)', () => {
+  test.skip(
+    !process.env['PLAYWRIGHT_BASE_URL']
+      || !process.env['PLAYWRIGHT_E2E_USERNAME']
+      || !process.env['PLAYWRIGHT_E2E_PASSWORD'],
+    'La suite integrada requiere URL y credenciales de Keycloak provistas por entorno.',
+  );
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
@@ -136,7 +142,8 @@ test.describe.serial('Leaderboard & Resumen de Partida - Suite E2E Franky Dark A
     await expect(currentUserCard).toBeVisible();
 
     await expect(currentUserCard.locator('.rank-number')).toContainText('#7');
-    await expect(currentUserCard.locator('.user-alias')).toContainText('jugador1');
+    await expect(currentUserCard.locator('.user-alias'))
+      .toContainText(process.env['PLAYWRIGHT_E2E_USERNAME']!);
     await expect(currentUserCard.locator('.score-big-number')).toContainText('1540');
 
     const avatar = currentUserCard.locator('.user-avatar-img');
@@ -151,7 +158,7 @@ test.describe.serial('Leaderboard & Resumen de Partida - Suite E2E Franky Dark A
     await expect(backLobbyBtn).toBeVisible();
     await backLobbyBtn.click();
 
-    await page.waitForURL('https://pasapalabra.bet/');
+    await page.waitForURL((url) => url.pathname === '/');
 
     // 2. Volver a Ranking desde Navbar
     const navbarRankingLink = page.getByTestId('navbar-ranking-link');

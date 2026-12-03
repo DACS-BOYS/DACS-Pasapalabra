@@ -121,9 +121,10 @@ export interface UserProfile {
 - **Método HTTP:** `POST`
 - **Ruta BFF:** `/bff/api/game/rosco/start`
 - **Ruta Gateway (Nginx):** `/api/game/rosco/start`
+- **Query param:** `modalidad=COMPLETO` (predeterminada) o `modalidad=REDUCIDO`.
 - **Seguridad:** Requiere cabecera `Authorization: Bearer <JWT>`
 - **Códigos de Respuesta:**
-  - `200 OK`: Partida creada con las 25 letras, definiciones y longitudes (respuestas ofuscadas).
+  - `200 OK`: Partida creada con definiciones y longitudes, sin exponer respuestas; COMPLETO incluye el rosco entero y REDUCIDO un subconjunto.
   - `401 Unauthorized`: Token ausente o inválido.
 
 #### DTO Simétrico (Spring Boot Java 21):
@@ -138,7 +139,10 @@ public record LetraRoscoDto(
     String estado, // PENDIENTE, ACTUAL, ACERTADA, ERRADA, PASADA
     String definicion,
     int longitud,
-    String prefijo // EMPIEZA_CON, CONTIENE
+    String prefijo, // EMPIEZA_CON, CONTIENE; default: EMPIEZA_CON
+    List<String> letrasPista,
+    Boolean pistaUsada,
+    Integer puntosPotenciales
 ) {}
 
 public record PartidaRoscoDto(
@@ -164,6 +168,9 @@ export interface LetraRosco {
   definicion: string;
   longitud: number;
   prefijo: PrefijoLetra;
+  letrasPista?: (string | null)[];
+  pistaUsada?: boolean;
+  puntosPotenciales?: number;
 }
 
 export interface PartidaRosco {
@@ -175,6 +182,8 @@ export interface PartidaRosco {
   estadoPartida: EstadoPartida;
 }
 ```
+
+El BFF normaliza `FINALIZADA` a `COMPLETADA` y usa `EMPIEZA_CON` cuando el Backend no envía prefijo.
 
 #### Ejemplo de Carga JSON (Payload 200 OK):
 
@@ -232,7 +241,6 @@ public record ValidarRespuestaDto(
 
 public record ResultadoValidacionDto(
     boolean esCorrecta,
-    String palabraSolucion,
     int puntosOtorgados,
     int nuevoPuntaje,
     String nuevoEstado, // ACERTADA, ERRADA
@@ -252,7 +260,6 @@ export interface ValidarRespuestaRequest {
 
 export interface ResultadoValidacionResponse {
   esCorrecta: boolean;
-  palabraSolucion?: string;
   puntosOtorgados: number;
   nuevoPuntaje: number;
   nuevoEstado: 'ACERTADA' | 'ERRADA';
@@ -282,7 +289,7 @@ public record SolicitarPistaDto(
 public record PistaReveladaDto(
     String letraPista,
     int posicion,
-    List<String> letrasReveladas, // Ej: ["A", "_", "C", "_"]
+    List<String> letrasReveladas, // Ej: ["A", null, "C", null]
     int puntajePotencial // Reducido al 50% (50 pts)
 ) {}
 ```
@@ -298,12 +305,20 @@ export interface SolicitarPistaRequest {
 export interface PistaReveladaResponse {
   letraPista: string;
   posicion: number;
-  letrasReveladas: string[];
+  letrasReveladas: (string | null)[];
   puntajePotencial: number;
 }
 ```
 
-### 2.4. Contrato interno Backend: Iniciar partida Rosco (DG-24)
+### 2.4. Consultar, pasar y finalizar una partida de Rosco
+
+- `GET /api/game/rosco/{idPartida}` devuelve el DTO `PartidaRoscoDto` para sincronizar estado y puntaje.
+- `POST /api/game/rosco/pass` recibe `{ "idPartida": string, "letra": string }` y devuelve el DTO actualizado de la partida.
+- `POST /api/game/rosco/{idPartida}/finish` finaliza una partida y devuelve el DTO actualizado. Si el Backend devuelve estado `FINALIZADA`, el BFF lo presenta como `COMPLETADA`.
+
+El resultado de `POST /api/game/rosco/validate` no expone `palabraSolucion`; la solución nunca forma parte del estado público del Frontend.
+
+### 2.5. Contrato interno Backend: Iniciar partida Rosco (DG-24)
 
 Este endpoint es interno del microservicio Backend y no modifica el contrato público del BFF ni el modelo de Frontend.
 

@@ -9,7 +9,7 @@
     "test": "ng test --watch=false",
     "test:watch": "ng test",
     "test:e2e": "playwright test",
-    "test:e2e:headless": "HEADLESS=true playwright test",
+    "test:e2e:headless": "node -e \"process.env.HEADLESS='true'; const result=require('child_process').spawnSync(process.execPath,[require.resolve('@playwright/test/cli'),'test'],{stdio:'inherit',env:process.env}); process.exit(result.status ?? 1);\"",
     "test:e2e:ui": "playwright test --ui"
   },
   "private": true,

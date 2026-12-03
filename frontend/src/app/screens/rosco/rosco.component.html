@@ -29,6 +29,19 @@
         <span class="stat-number">{{ partida()?.puntaje ?? 0 }}</span>
         <span class="stat-unit">PTS</span>
       </div>
+
+      <label class="modalidad-selector">
+        <span>MODO:</span>
+        <select
+          data-testid="modalidad-rosco"
+          [value]="modalidad()"
+          [disabled]="operacionEnCurso()"
+          (change)="seleccionarModalidad($any($event.target).value)"
+        >
+          <option value="COMPLETO">COMPLETO</option>
+          <option value="REDUCIDO">REDUCIDO</option>
+        </select>
+      </label>
     </header>
 
     <!-- Tablero Principal del Rosco Circular -->
@@ -71,6 +84,15 @@
           </div>
 
           <div class="crt-screen-body">
+            @if (error()) {
+              <p class="rosco-error" role="alert" data-testid="rosco-error">{{ error() }}</p>
+            }
+            @if (modoRespaldo()) {
+              <p class="rosco-error" role="status" data-testid="rosco-fallback">Modo local de respaldo: el servicio de rondas no está disponible.</p>
+            }
+            @if (operacionEnCurso() && !partida()) {
+              <p class="rosco-loading" role="status">GENERANDO RONDA...</p>
+            }
             <!-- Temporizador Digital Retro -->
             <div class="timer-box">
               <span class="timer-label">TIEMPO RESTANTE</span>
@@ -138,8 +160,8 @@
                   name="respuesta"
                   autofocus
                   autocomplete="off"
-                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO'"
-                  [attr.disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' ? '' : null"
+                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || operacionEnCurso()"
+                  [attr.disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || operacionEnCurso() ? '' : null"
                   (keydown.enter)="$event.preventDefault(); enviarRespuesta()"
                 />
               </div>
@@ -149,7 +171,7 @@
                   type="button"
                   class="arcade-btn arcade-btn-secondary pasapalabra-btn"
                   (click)="pasarPalabra()"
-                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO'"
+                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || operacionEnCurso()"
                   data-testid="pasapalabra-btn"
                 >
                   PASAPALABRA
@@ -159,7 +181,7 @@
                   type="button"
                   class="arcade-btn arcade-btn-cyan pista-btn"
                   (click)="pedirPista()"
-                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || letraActual()?.pistaUsada"
+                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || letraActual()?.pistaUsada || operacionEnCurso()"
                   data-testid="pista-btn"
                 >
                   PEDIR PISTA
@@ -168,7 +190,7 @@
                 <button
                   type="submit"
                   class="arcade-btn arcade-btn-primary enviar-btn"
-                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO'"
+                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || operacionEnCurso()"
                   data-testid="enviar-btn"
                 >
                   ENVIAR

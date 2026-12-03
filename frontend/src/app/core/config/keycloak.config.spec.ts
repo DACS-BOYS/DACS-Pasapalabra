@@ -12,6 +12,7 @@ describe('Keycloak Config', () => {
 
   it('should have keycloakInitOptions with PKCE S256 and check-sso', () => {
     expect(keycloakInitOptions.onLoad).toBe('check-sso');
+    expect(keycloakInitOptions.silentCheckSsoRedirectUri).toContain('/silent-check-sso.html');
     expect(keycloakInitOptions.checkLoginIframe).toBe(false);
     expect(keycloakInitOptions.pkceMethod).toBe('S256');
   });

@@ -9,6 +9,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class RoscoServiceImplTest {
@@ -38,5 +39,23 @@ class RoscoServiceImplTest {
 
         assertEquals("COMPLETADA", result.estadoPartida());
         assertEquals("EMPIEZA_CON", result.letras().getFirst().prefijo());
+    }
+
+    @Test
+    void shouldForwardReducedModalityToBackendUnchanged() {
+        when(backendRoscoClient.iniciar("REDUCIDO")).thenReturn(
+                new BackendRoscoClient.BackendPartidaRoscoDto(
+                        "partida-reducida",
+                        0,
+                        120,
+                        List.of(),
+                        0,
+                        "EN_PROGRESO"));
+
+        var result = service.iniciar("REDUCIDO");
+
+        verify(backendRoscoClient).iniciar("REDUCIDO");
+        assertEquals("partida-reducida", result.idPartida());
+        assertEquals("EN_PROGRESO", result.estadoPartida());
     }
 }

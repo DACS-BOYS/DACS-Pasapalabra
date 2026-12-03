@@ -1,23 +1,27 @@
 package com.dacs.bff.controller;
 
 import com.dacs.bff.dto.rosco.PartidaRoscoDto;
+import com.dacs.bff.dto.rosco.PasarLetraDto;
+import com.dacs.bff.dto.rosco.PistaReveladaDto;
 import com.dacs.bff.dto.rosco.ResultadoValidacionDto;
+import com.dacs.bff.dto.rosco.SolicitarPistaDto;
 import com.dacs.bff.service.RoscoService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,10 +36,10 @@ class RoscoControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private JwtDecoder jwtDecoder;
 
-    @MockBean
+    @MockitoBean
     private RoscoService roscoService;
 
     @Test
@@ -57,6 +61,21 @@ class RoscoControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.idPartida").value("partida-1"))
                 .andExpect(jsonPath("$.estadoPartida").value("EN_PROGRESO"));
+    }
+
+    @Test
+    @DisplayName("Iniciar Rosco conserva modalidad REDUCIDO a través del BFF")
+    void shouldPassReducedModalityToServiceThroughApiRoute() throws Exception {
+        when(roscoService.iniciar("REDUCIDO")).thenReturn(partida());
+
+        mockMvc.perform(post("/bff/api/game/rosco/start")
+                        .param("modalidad", "REDUCIDO")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idPartida").value("partida-1"));
+
+        verify(roscoService).iniciar("REDUCIDO");
     }
 
     @Test
@@ -86,7 +105,7 @@ class RoscoControllerTest {
     @DisplayName("Validar respuesta con JWT retorna el resultado")
     void shouldReturnValidationResult() throws Exception {
         when(roscoService.responder(any())).thenReturn(
-                new ResultadoValidacionDto(true, "ARCADE", 100, 100, "ACERTADA", false));
+                new ResultadoValidacionDto(true, 100, 100, "ACERTADA", false));
 
         mockMvc.perform(post("/bff/api/game/rosco/validate")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
@@ -95,7 +114,113 @@ class RoscoControllerTest {
                         .accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.esCorrecta").value(true))
+                .andExpect(jsonPath("$.palabraSolucion").doesNotExist())
                 .andExpect(jsonPath("$.nuevoEstado").value("ACERTADA"));
+    }
+
+    @Test
+    @DisplayName("Pasar letra envía el DTO correcto y retorna partida en ruta /api")
+    void shouldPassLetterThroughApiRoute() throws Exception {
+        when(roscoService.pasar(new PasarLetraDto("partida-1", "A"))).thenReturn(partida());
+
+        mockMvc.perform(post("/bff/api/game/rosco/pass")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idPartida\":\"partida-1\",\"letra\":\"A\"}")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idPartida").value("partida-1"))
+                .andExpect(jsonPath("$.estadoPartida").value("EN_PROGRESO"));
+
+        verify(roscoService).pasar(new PasarLetraDto("partida-1", "A"));
+    }
+
+    @Test
+    @DisplayName("Pasar letra funciona en la ruta sin /api")
+    void shouldPassLetterThroughGatewayRewriteRoute() throws Exception {
+        when(roscoService.pasar(new PasarLetraDto("partida-1", "B"))).thenReturn(partida());
+
+        mockMvc.perform(post("/bff/game/rosco/pass")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idPartida\":\"partida-1\",\"letra\":\"B\"}")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idPartida").value("partida-1"));
+
+        verify(roscoService).pasar(new PasarLetraDto("partida-1", "B"));
+    }
+
+    @Test
+    @DisplayName("Pedir pista envía el DTO correcto y retorna los campos de la pista")
+    void shouldRequestHintThroughApiRoute() throws Exception {
+        when(roscoService.pedirPista(new SolicitarPistaDto("partida-1", "C")))
+                .thenReturn(new PistaReveladaDto("A", 0, List.of("A", "_", "_"), 50));
+
+        mockMvc.perform(post("/bff/api/game/rosco/hint")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idPartida\":\"partida-1\",\"letra\":\"C\"}")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.letraPista").value("A"))
+                .andExpect(jsonPath("$.posicion").value(0))
+                .andExpect(jsonPath("$.letrasReveladas[0]").value("A"))
+                .andExpect(jsonPath("$.puntajePotencial").value(50));
+
+        verify(roscoService).pedirPista(new SolicitarPistaDto("partida-1", "C"));
+    }
+
+    @Test
+    @DisplayName("Pedir pista funciona en la ruta sin /api")
+    void shouldRequestHintThroughGatewayRewriteRoute() throws Exception {
+        when(roscoService.pedirPista(new SolicitarPistaDto("partida-1", "D")))
+                .thenReturn(new PistaReveladaDto("R", 2, List.of("_", "_", "R"), 25));
+
+        mockMvc.perform(post("/bff/game/rosco/hint")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idPartida\":\"partida-1\",\"letra\":\"D\"}")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.letraPista").value("R"))
+                .andExpect(jsonPath("$.posicion").value(2))
+                .andExpect(jsonPath("$.puntajePotencial").value(25));
+
+        verify(roscoService).pedirPista(new SolicitarPistaDto("partida-1", "D"));
+    }
+
+    @Test
+    @DisplayName("Finalizar Rosco invoca al servicio y retorna partida por ruta /api")
+    void shouldFinishRoscoThroughApiRoute() throws Exception {
+        when(roscoService.finalizar("partida-1")).thenReturn(
+                new PartidaRoscoDto("partida-1", 250, 0, List.of(), 26, "COMPLETADA"));
+
+        mockMvc.perform(post("/bff/api/game/rosco/partida-1/finish")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idPartida").value("partida-1"))
+                .andExpect(jsonPath("$.puntaje").value(250))
+                .andExpect(jsonPath("$.estadoPartida").value("COMPLETADA"));
+
+        verify(roscoService).finalizar("partida-1");
+    }
+
+    @Test
+    @DisplayName("Finalizar Rosco funciona en la ruta sin /api")
+    void shouldFinishRoscoThroughGatewayRewriteRoute() throws Exception {
+        when(roscoService.finalizar("partida-1")).thenReturn(
+                new PartidaRoscoDto("partida-1", 250, 0, List.of(), 26, "COMPLETADA"));
+
+        mockMvc.perform(post("/bff/game/rosco/partida-1/finish")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idPartida").value("partida-1"))
+                .andExpect(jsonPath("$.estadoPartida").value("COMPLETADA"));
+
+        verify(roscoService).finalizar("partida-1");
     }
 
     private PartidaRoscoDto partida() {

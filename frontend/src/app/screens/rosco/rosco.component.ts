@@ -10,7 +10,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { RoscoService } from '../../core/services/rosco.service';
+import { ModalidadRosco, RoscoService } from '../../core/services/rosco.service';
 import { RankingService } from '../../core/services/ranking.service';
 import { GameSummaryComponent } from '../../components/game-summary/game-summary.component';
 import { LetraRosco } from '../../core/models/rosco.model';
@@ -41,6 +41,10 @@ export class RoscoComponent implements OnInit, OnDestroy {
   public readonly tiempoRestante = this.roscoService.tiempoRestante;
   public readonly letraActual = this.roscoService.letraActual;
   public readonly casillasPalabra = this.roscoService.casillasActuales;
+  public readonly modalidad = this.roscoService.modalidad;
+  public readonly operacionEnCurso = this.roscoService.operacionEnCurso;
+  public readonly modoRespaldo = this.roscoService.modoRespaldo;
+  public readonly error = this.roscoService.error;
 
   public textoRespuesta: string = '';
 
@@ -117,6 +121,11 @@ export class RoscoComponent implements OnInit, OnDestroy {
     this.enfocarInput();
   }
 
+  public seleccionarModalidad(modalidad: ModalidadRosco): void {
+    this.textoRespuesta = '';
+    this.roscoService.seleccionarModalidad(modalidad);
+  }
+
   public responderAcierto(): void {
     this.roscoService.responder(true);
     this.textoRespuesta = '';
@@ -130,18 +139,18 @@ export class RoscoComponent implements OnInit, OnDestroy {
   }
 
   public reiniciarJuego(): void {
-    this.roscoService.iniciarPartida(120);
+    this.roscoService.reiniciarPartida();
     this.textoRespuesta = '';
     this.enfocarInput();
   }
 
   public volverAlLobby(): void {
-    this.roscoService.detenerTemporizador();
+    this.roscoService.finalizarPartida();
     this.router.navigate(['/']);
   }
 
   public verRanking(): void {
-    this.roscoService.detenerTemporizador();
+    this.roscoService.finalizarPartida();
     this.router.navigate(['/ranking']);
   }
 

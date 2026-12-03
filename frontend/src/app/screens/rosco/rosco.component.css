@@ -657,3 +657,23 @@
     padding: 0.4rem 0.2rem;
   }
 }
+.modalidad-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--marquee-orange, #faa21f);
+  font-weight: 700;
+}
+
+.modalidad-selector select {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--marquee-orange, #faa21f);
+  border-radius: 0.25rem;
+  background: #10101a;
+  color: inherit;
+  font: inherit;
+}
+
+.rosco-error {
+  color: #ff6b6b;
+}

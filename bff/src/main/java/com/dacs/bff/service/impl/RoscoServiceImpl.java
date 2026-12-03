@@ -32,7 +32,6 @@ public class RoscoServiceImpl implements RoscoService {
                         request.idPartida(), request.letra(), request.respuesta()));
         return new ResultadoValidacionDto(
                 backendResponse.esCorrecta(),
-                backendResponse.palabraSolucion(),
                 backendResponse.puntosOtorgados(),
                 backendResponse.nuevoPuntaje(),
                 backendResponse.nuevoEstado(),

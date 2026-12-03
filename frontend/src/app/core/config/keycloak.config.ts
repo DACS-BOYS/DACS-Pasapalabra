@@ -9,6 +9,7 @@ export const keycloakConfig: KeycloakConfig = {
 
 export const keycloakInitOptions: KeycloakInitOptions = {
   onLoad: 'check-sso',
+  silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html`,
   checkLoginIframe: false,
   pkceMethod: 'S256',
 };

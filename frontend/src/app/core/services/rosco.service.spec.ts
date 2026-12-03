@@ -2,14 +2,21 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import { RoscoService } from './rosco.service';
 import { LETRAS_ROSCO } from '../models/rosco.model';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { of, throwError } from 'rxjs';
 
 describe('RoscoService', () => {
   let service: RoscoService;
+  let httpMock: { post: ReturnType<typeof vi.fn>; get: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     vi.useFakeTimers();
+    httpMock = {
+      post: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 404 }))),
+      get: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 404 }))),
+    };
     TestBed.configureTestingModule({
-      providers: [RoscoService],
+      providers: [RoscoService, { provide: HttpClient, useValue: httpMock }],
     });
     service = TestBed.inject(RoscoService);
   });
@@ -27,8 +34,127 @@ describe('RoscoService', () => {
     expect(service.letraActual()).toBeNull();
   });
 
+  it('inicia con el BFF y valida enviando conPista; nunca conserva la solución recibida', () => {
+    const partidaServidor = {
+      idPartida: 'servidor-1',
+      puntaje: 0,
+      tiempoRestante: 120,
+      indiceActual: 0,
+      estadoPartida: 'EN_PROGRESO' as const,
+      letras: [{
+        letra: 'A',
+        estado: 'ACTUAL' as const,
+        definicion: 'Definición remota',
+        longitud: 6,
+        letrasPista: [null, null, null, null, null, null],
+        pistaUsada: true,
+        puntosPotenciales: 50,
+        palabra: 'SECRETA',
+      }],
+    };
+    const partidaValidada = {
+      ...partidaServidor,
+      puntaje: 50,
+      letras: [{ ...partidaServidor.letras[0], estado: 'ACERTADA' as const }],
+      estadoPartida: 'COMPLETADA' as const,
+    };
+    httpMock.post.mockReturnValueOnce(of(partidaServidor));
+    httpMock.post.mockReturnValueOnce(of({
+      esCorrecta: true,
+      puntosOtorgados: 50,
+      nuevoPuntaje: 50,
+      nuevoEstado: 'ACERTADA',
+      partidaFinalizada: true,
+    }));
+    httpMock.get.mockReturnValueOnce(of(partidaValidada));
+
+    service.iniciarPartida(120, 'REDUCIDO');
+    expect(httpMock.post).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining('/game/rosco/start?modalidad=REDUCIDO'),
+      {},
+    );
+    expect(service.partida()?.idPartida).toBe('servidor-1');
+    expect(service.letraActual()).not.toHaveProperty('palabra');
+    expect(service.letraActual()?.prefijo).toBe('EMPIEZA_CON');
+
+    service.enviarRespuesta('remota');
+    expect(httpMock.post).toHaveBeenNthCalledWith(2, expect.stringContaining('/game/rosco/validate'), {
+      idPartida: 'servidor-1',
+      letra: 'A',
+      respuesta: 'remota',
+      conPista: true,
+    });
+    expect(httpMock.get).toHaveBeenCalledWith(expect.stringContaining('/game/rosco/servidor-1'));
+    expect(service.partida()?.puntaje).toBe(50);
+    expect(service.partida()?.estadoPartida).toBe('COMPLETADA');
+    expect(service.letraActual()).not.toHaveProperty('palabra');
+  });
+
+  it('envía pasar, pista y finalización al BFF y reinicia con la modalidad seleccionada', () => {
+    const partidaInicial = {
+      idPartida: 'servidor-2',
+      puntaje: 0,
+      tiempoRestante: 120,
+      indiceActual: 0,
+      estadoPartida: 'EN_PROGRESO' as const,
+      letras: [
+        { letra: 'A', estado: 'ACTUAL' as const, definicion: 'A', longitud: 4, prefijo: 'EMPIEZA_CON' as const },
+        { letra: 'B', estado: 'PENDIENTE' as const, definicion: 'B', longitud: 3, prefijo: 'EMPIEZA_CON' as const },
+      ],
+    };
+    const partidaTrasPasar = {
+      ...partidaInicial,
+      indiceActual: 1,
+      letras: [
+        { ...partidaInicial.letras[0], estado: 'PASADA' as const },
+        { ...partidaInicial.letras[1], estado: 'ACTUAL' as const },
+      ],
+    };
+    const partidaFinalizada = { ...partidaTrasPasar, estadoPartida: 'COMPLETADA' as const };
+    httpMock.post
+      .mockReturnValueOnce(of(partidaInicial))
+      .mockReturnValueOnce(of(partidaTrasPasar))
+      .mockReturnValueOnce(of({
+        letraPista: 'B',
+        posicion: 0,
+        letrasReveladas: ['B', null, null],
+        puntajePotencial: 50,
+      }))
+      .mockReturnValueOnce(of(partidaFinalizada))
+      .mockReturnValueOnce(of({ ...partidaInicial, idPartida: 'servidor-3' }));
+
+    service.iniciarPartida();
+    service.pasarPalabra();
+    expect(httpMock.post).toHaveBeenNthCalledWith(2, expect.stringContaining('/game/rosco/pass'), {
+      idPartida: 'servidor-2',
+      letra: 'A',
+    });
+    expect(service.letraActual()?.letra).toBe('B');
+
+    service.pedirPista();
+    expect(httpMock.post).toHaveBeenNthCalledWith(3, expect.stringContaining('/game/rosco/hint'), {
+      idPartida: 'servidor-2',
+      letra: 'B',
+    });
+    expect(service.casillasActuales()).toEqual(['B', '_', '_']);
+    service.finalizarPartida();
+    expect(httpMock.post).toHaveBeenNthCalledWith(4, expect.stringContaining('/servidor-2/finish'), {});
+    expect(service.tiempoRestante()).toBe(120);
+
+    service.seleccionarModalidad('REDUCIDO');
+    expect(httpMock.post).toHaveBeenNthCalledWith(
+      5,
+      expect.stringContaining('/game/rosco/start?modalidad=REDUCIDO'),
+      {},
+    );
+    expect(service.modalidad()).toBe('REDUCIDO');
+    expect(service.partida()?.idPartida).toBe('servidor-3');
+  });
+
   it('iniciarPartida debe inicializar la partida con 25 letras y la primera como ACTUAL', () => {
     service.iniciarPartida(120);
+    expect(service.modoRespaldo()).toBe(true);
 
     const partida = service.partida();
     expect(partida).not.toBeNull();
@@ -55,6 +181,47 @@ describe('RoscoService', () => {
 
     // El computed letraActual debe devolver la letra A
     expect(service.letraActual()?.letra).toBe('A');
+  });
+
+  it('solo activa el banco local cuando el endpoint no está disponible, no ante errores de autenticación', () => {
+    httpMock.post.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 401 })));
+
+    service.iniciarPartida();
+
+    expect(service.partida()).toBeNull();
+    expect(service.modoRespaldo()).toBe(false);
+    expect(service.error()).toContain('No se pudo iniciar');
+  });
+
+  it('finaliza en el BFF al agotarse el temporizador y conserva TIEMPO_AGOTADO localmente', () => {
+    const partidaServidor = {
+      idPartida: 'servidor-tiempo',
+      puntaje: 0,
+      tiempoRestante: 1,
+      indiceActual: 0,
+      estadoPartida: 'EN_PROGRESO' as const,
+      letras: [{
+        letra: 'A',
+        estado: 'ACTUAL' as const,
+        definicion: 'Definición',
+        longitud: 1,
+        prefijo: 'EMPIEZA_CON' as const,
+      }],
+    };
+    httpMock.post
+      .mockReturnValueOnce(of(partidaServidor))
+      .mockReturnValueOnce(of({ ...partidaServidor, estadoPartida: 'COMPLETADA' as const }));
+
+    service.iniciarPartida(1);
+    vi.advanceTimersByTime(1000);
+
+    expect(httpMock.post).toHaveBeenNthCalledWith(
+      2,
+      expect.stringContaining('/servidor-tiempo/finish'),
+      {},
+    );
+    expect(service.partida()?.estadoPartida).toBe('TIEMPO_AGOTADO');
+    expect(service.tiempoRestante()).toBe(0);
   });
 
   it('debe decrementar el temporizador cada segundo', () => {

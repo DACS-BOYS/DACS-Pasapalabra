@@ -1,6 +1,13 @@
 import { test, expect, Page } from '@playwright/test';
 
+const e2eUsername = process.env['PLAYWRIGHT_E2E_USERNAME'];
+const e2ePassword = process.env['PLAYWRIGHT_E2E_PASSWORD'];
+
 test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloak SSO', () => {
+  test.skip(
+    !process.env['PLAYWRIGHT_BASE_URL'] || !e2eUsername || !e2ePassword,
+    'La suite integrada requiere URL y credenciales de Keycloak provistas por entorno.',
+  );
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
@@ -63,25 +70,25 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     await expect(page.locator('#username')).toBeVisible();
     await expect(page.locator('#password')).toBeVisible();
 
-    // 3. Completar credenciales de jugador1
-    await page.fill('#username', 'jugador1');
-    await page.fill('#password', 'jugador1');
+    // 3. Completar credenciales provistas por el entorno E2E
+    await page.fill('#username', e2eUsername!);
+    await page.fill('#password', e2ePassword!);
     await page.click('#kc-login');
 
     // 4. Esperar redirección de vuelta a la app autenticada
-    await page.waitForURL('https://pasapalabra.bet/');
+    await page.waitForURL((url) => url.pathname === '/');
 
     // 5. Verificar barra superior en estado autenticado
     const userSessionBar = page.getByTestId('user-session-bar');
     await expect(userSessionBar).toBeVisible();
-    await expect(page.getByTestId('navbar-username')).toHaveText('jugador1');
+    await expect(page.getByTestId('navbar-username')).toHaveText(e2eUsername!);
     await expect(page.getByTestId('navbar-role')).toContainText('JUGADOR');
     await expect(page.getByTestId('logout-btn')).toBeVisible();
 
     const navbarAvatar = page.getByTestId('navbar-avatar');
     await expect(navbarAvatar).toBeVisible();
     const navAvatarSrc = await navbarAvatar.getAttribute('src');
-    expect(navAvatarSrc).toContain('https://robohash.dark-gaming.com/jugador1');
+    expect(navAvatarSrc).toContain(`https://robohash.dark-gaming.com/${e2eUsername}`);
 
     // 6. Verificar que la vista cambió a Dashboard de Jugador
     await expect(page.getByTestId('dashboard-section')).toBeVisible();
@@ -91,9 +98,9 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     const profileAvatar = page.getByTestId('profile-avatar-img');
     await expect(profileAvatar).toBeVisible();
     const avatarSrc = await profileAvatar.getAttribute('src');
-    expect(avatarSrc).toContain('https://robohash.dark-gaming.com/jugador1?set=set1');
+    expect(avatarSrc).toContain(`https://robohash.dark-gaming.com/${e2eUsername}?set=set1`);
 
-    await expect(page.getByTestId('profile-username')).toHaveText('jugador1');
+    await expect(page.getByTestId('profile-username')).toHaveText(e2eUsername!);
     await expect(page.getByTestId('profile-role')).toHaveText('JUGADOR REGISTRADO');
 
     // 8. Estadísticas del jugador
@@ -170,7 +177,7 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     // Al navegar a la pantalla de Trivia, volver al lobby usando volver-lobby-btn
     if (await volverLobbyBtn.isVisible()) {
       await volverLobbyBtn.click();
-      await page.waitForURL('https://pasapalabra.bet/');
+      await page.waitForURL((url) => url.pathname === '/');
     }
   });
 

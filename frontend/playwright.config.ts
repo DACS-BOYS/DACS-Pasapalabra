@@ -17,7 +17,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: process.env['PLAYWRIGHT_BASE_URL'] || 'https://pasapalabra.bet',
+    baseURL: process.env['PLAYWRIGHT_BASE_URL'] || 'http://127.0.0.1:4200',
     ignoreHTTPSErrors: true, // Acepta certificados SSL locales (pasapalabra.bet)
     headless: process.env['HEADLESS'] === 'true', // Por defecto FALSE (headed para ver el navegador)
     screenshot: 'only-on-failure',
@@ -36,4 +36,10 @@ export default defineConfig({
       },
     },
   ],
+  webServer: {
+    command: 'pnpm run start --host 127.0.0.1 --port 4200',
+    url: 'http://127.0.0.1:4200',
+    reuseExistingServer: !process.env['CI'],
+    timeout: 120_000,
+  },
 });

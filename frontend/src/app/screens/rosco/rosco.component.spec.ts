@@ -5,11 +5,14 @@ import { RoscoComponent } from './rosco.component';
 import { RoscoService } from '../../core/services/rosco.service';
 import { LETRAS_ROSCO } from '../../core/models/rosco.model';
 import { RankingService } from '../../core/services/ranking.service';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { throwError } from 'rxjs';
 
 describe('RoscoComponent', () => {
   let component: RoscoComponent;
   let fixture: ComponentFixture<RoscoComponent>;
   let roscoService: RoscoService;
+  let httpMock: { post: ReturnType<typeof vi.fn>; get: ReturnType<typeof vi.fn> };
   let routerMock: { navigate: ReturnType<typeof vi.fn> };
 
   beforeEach(async () => {
@@ -17,11 +20,16 @@ describe('RoscoComponent', () => {
     routerMock = {
       navigate: vi.fn(),
     };
+    httpMock = {
+      post: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 404 }))),
+      get: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 404 }))),
+    };
 
     await TestBed.configureTestingModule({
       imports: [RoscoComponent],
       providers: [
         RoscoService,
+        { provide: HttpClient, useValue: httpMock },
         { provide: Router, useValue: routerMock },
         {
           provide: RankingService,
@@ -118,6 +126,23 @@ describe('RoscoComponent', () => {
 
     volverBtn?.click();
     expect(routerMock.navigate).toHaveBeenCalledWith(['/']);
+  });
+
+  it('debe permitir seleccionar modalidad reducida y solicitar una nueva ronda', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const selector = compiled.querySelector<HTMLSelectElement>('[data-testid="modalidad-rosco"]');
+    expect(selector).not.toBeNull();
+
+    selector!.value = 'REDUCIDO';
+    selector!.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    expect(roscoService.modalidad()).toBe('REDUCIDO');
+    expect(roscoService.partida()?.estadoPartida).toBe('EN_PROGRESO');
+    expect(httpMock.post).toHaveBeenCalledWith(
+      expect.stringContaining('/game/rosco/start?modalidad=REDUCIDO'),
+      {},
+    );
   });
 
   it('debe pasar palabra y actualizar la letra activa a la siguiente al pulsar pasapalabra-btn', () => {
