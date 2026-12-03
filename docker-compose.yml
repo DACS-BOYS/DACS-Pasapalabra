@@ -69,10 +69,35 @@ services:
       DB_NAME: dacs_db
       DB_USER: dacs_user
       DB_PASS: dacs2026
+      ROSCO_WORDS_API_URL: ${ROSCO_WORDS_API_URL:-http://rosco-words-mock:9002/api/palabra/lista}
     ports:
       - "9003:9003"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
+      rosco-words-mock:
+        condition: service_healthy
+    profiles:
+      - app
+      - full
+
+  rosco-words-mock:
+    image: python:3.12-alpine
+    container_name: dacs-rosco-words-mock
+    command: ["python", "-u", "/app/server.py"]
+    volumes:
+      - ./mock/rosco-words/server.py:/app/server.py:ro
+    ports:
+      - "9002:9002"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9002/api/palabra/lista', timeout=2).read()"
+      interval: 5s
+      timeout: 3s
+      retries: 10
     profiles:
       - app
       - full

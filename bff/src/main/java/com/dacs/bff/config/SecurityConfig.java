@@ -48,6 +48,14 @@ public class SecurityConfig {
                                 "/bff/api/**",
                                 "/api/**"
                         ).authenticated()
+                        .requestMatchers(
+                                "/bff/game/**",
+                                "/game/**",
+                                "/bff/player/**",
+                                "/player/**",
+                                "/bff/ranking/**",
+                                "/ranking/**"
+                        ).authenticated()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

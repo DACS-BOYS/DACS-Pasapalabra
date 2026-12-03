@@ -303,8 +303,52 @@ export interface PistaReveladaResponse {
 }
 ```
 
----
+### 2.4. Contrato interno Backend: Iniciar partida Rosco (DG-24)
 
+Este endpoint es interno del microservicio Backend y no modifica el contrato público del BFF ni el modelo de Frontend.
+
+- **Método HTTP:** `POST`
+- **Ruta Backend:** `/backend/partidas/rosco` (puerto `9003`)
+- **Body:** No requiere body.
+- **Autenticación:** No requiere autenticación.
+- **Respuesta `201 Created`:** El DTO `PartidaRosco` existente, con `Location` apuntando a la partida creada. Las palabras de respuesta no se exponen.
+- **Error `502 Bad Gateway`:** URL upstream ausente, falla HTTP/de red, lista vacía o datos upstream inválidos. En estos casos no se persiste una partida.
+
+El Backend consulta mediante HTTP GET la URL completa configurada con `ROSCO_WORDS_API_URL`. En Compose, el hostname del mock es `rosco-words-mock` y su endpoint es `/api/palabra/lista` en el puerto `9002`. La respuesta es un array JSON directo, sin autenticación:
+
+```json
+[
+  { "word": "árbol", "definition": "A perennial woody plant" },
+  { "word": "Ñandú", "definition": "A large flightless bird" }
+]
+```
+
+Cada elemento crea un turno en el mismo orden de la respuesta, sin exigir 25 elementos, cobertura del alfabeto ni iniciales únicas. `word` y `definition` se conservan; las definiciones pueden estar en inglés. La letra se deriva de la inicial de `word`, normalizada a mayúscula y sin diacríticos, excepto que `Ñ` se mantiene distinta de `N`.
+
+#### Mock local para desarrollo
+
+Compose incluye `rosco-words-mock`, un servidor Python sin dependencias externas que sirve una lista de palabras de ejemplo en `http://rosco-words-mock:9002/api/palabra/lista` dentro de la red de Docker. El Backend usa esa URL por defecto y espera a que el mock y PostgreSQL estén saludables. `ROSCO_WORDS_API_URL` puede sobrescribirse para conectar el Backend a otro servicio; su valor debe ser una URL accesible desde el contenedor del Backend, no `localhost`.
+
+Para iniciar sólo el Backend, PostgreSQL y el mock con el perfil `app`:
+
+```sh
+docker compose --profile app up -d postgres rosco-words-mock backend
+docker compose --profile app ps postgres rosco-words-mock backend
+```
+
+Desde el host, verificar la lista y luego iniciar una partida sin body:
+
+```sh
+curl.exe -i http://localhost:9002/api/palabra/lista
+curl.exe -i -X POST http://localhost:9003/backend/partidas/rosco
+```
+
+El primer GET debe responder `200 OK` con un array JSON. El POST al Backend debe responder `201 Created` con la partida creada; las palabras de respuesta no se exponen.
+
+Nota de verificación de DG-24: el contrato indica que el POST no lleva body, pero la implementación actual del controlador del Backend exige `IniciarPartidaRoscoRequest` como body y responde `500` si se omite. La alineación del controlador no forma parte del alcance de este cambio.
+
+
+---
 
 ## 3. Módulo: Modo Trivia Clásica (OpenTDB - HU 4 / DG-30)
 

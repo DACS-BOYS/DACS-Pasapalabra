@@ -19,7 +19,7 @@ docker compose up -d postgres keycloak pgadmin
 ```
 
 Accesos:
-- PostgreSQL 16: `localhost:5432` (base: `dacs_db`, usuario: `dacs_user`, pass: `dacs2025`)
+- PostgreSQL 16: `localhost:5432` (base: `dacs_db`, usuario: `dacs_user`, pass: `dacs2026`)
 - pgAdmin 4: `http://localhost:5050` (correo: `admin@pasapalabra.bet`, pass: `admin`)
 - Keycloak SSO: `http://localhost:8080/auth` (admin: `temp_admin`, pass: `admin`, realm: `pasapalabra`)
 
