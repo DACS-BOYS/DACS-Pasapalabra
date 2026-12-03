@@ -12,8 +12,6 @@ import { ResumenPartida } from '../../core/models/ranking.model';
 export class GameSummaryComponent {
   public readonly resumen = input<ResumenPartida | null>(null);
   public readonly titulo = input<string>('RESUMEN DE PARTIDA');
-  public readonly legacyReplayTestId = input<string>('');
-  public readonly legacyLobbyTestId = input<string>('');
 
   public readonly reiniciar = output<void>();
   public readonly irAlLobby = output<void>();

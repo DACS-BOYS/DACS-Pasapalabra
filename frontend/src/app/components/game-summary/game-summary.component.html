@@ -1,10 +1,10 @@
 <div class="game-summary-card" data-testid="game-summary-card">
-  <!-- Encabezado CRT Retro Franky's Dark Arcade -->
-  <div class="crt-screen-header">
-    <span class="crt-dot crt-red"></span>
-    <span class="crt-dot crt-yellow"></span>
-    <span class="crt-dot crt-green"></span>
-    <span class="crt-station-label">ARCADE TERMINAL • GAME OVER</span>
+  <!-- Encabezado Terminal Franky's Dark Arcade -->
+  <div class="terminal-header">
+    <div class="terminal-status-group">
+      <span class="live-indicator" aria-hidden="true"></span>
+      <span class="terminal-station-label">ARCADE TERMINAL • GAME OVER</span>
+    </div>
   </div>
 
   <div class="summary-body">
@@ -24,24 +24,28 @@
           [class.rango-novato]="info.rangoAlcanzado === 'NOVATO'"
           data-testid="summary-rango-badge"
         >
-          ★ {{ info.rangoAlcanzado }} ★
+          <svg
+            class="arcade-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+          <span>{{ info.rangoAlcanzado }}</span>
         </span>
       </div>
 
-      <!-- Score Display Grande #faa21f -->
+      <!-- Score Display Único #faa21f -->
       <div class="summary-score-box">
         <span class="score-label">PUNTAJE FINAL</span>
-        <div class="score-value-row">
-          <span
-            class="score-number"
-            data-testid="summary-final-score"
-            data-testid-alt="trivia-final-score"
-          >
-            {{ info.puntajeFinal }}
-          </span>
-          <span class="score-unit" data-testid="trivia-final-score">
-            {{ info.puntajeFinal }} <small>PTS</small>
-          </span>
+        <div class="score-value-row" data-testid="summary-final-score">
+          <span class="score-number tabular-nums">{{ info.puntajeFinal }}</span>
+          <small class="score-unit">PTS</small>
         </div>
       </div>
 
@@ -53,92 +57,97 @@
       >
         <div class="stat-pill stat-pill-green" data-testid="stat-aciertos">
           <span class="stat-pill-label">ACIERTOS</span>
-          <span class="stat-pill-number">{{ info.aciertos }}</span>
+          <span class="stat-pill-number tabular-nums">{{ info.aciertos }}</span>
         </div>
 
         <div class="stat-pill stat-pill-red" data-testid="stat-errores">
           <span class="stat-pill-label">ERRORES</span>
-          <span class="stat-pill-number">{{ info.errores }}</span>
+          <span class="stat-pill-number tabular-nums">{{ info.errores }}</span>
         </div>
 
         <div class="stat-pill stat-pill-cyan" data-testid="stat-precision">
           <span class="stat-pill-label">PRECISIÓN</span>
-          <span class="stat-pill-number">{{ info.precision }}%</span>
+          <span class="stat-pill-number tabular-nums">{{ info.precision }}%</span>
         </div>
 
         <div class="stat-pill stat-pill-yellow" data-testid="stat-tiempo">
           <span class="stat-pill-label">TIEMPO</span>
-          <span class="stat-pill-number">{{ info.tiempoSegundos }}s</span>
+          <span class="stat-pill-number tabular-nums">{{ info.tiempoSegundos }}s</span>
         </div>
-      </div>
-
-      <!-- Contenedor visible de resumen compatible con tests previos -->
-      <div class="trivia-stats-resumen-banner" data-testid="trivia-stats-resumen">
-        <span class="compat-tag">RESUMEN:</span>
-        <span>{{ info.aciertos }}/{{ info.totalPreguntas }} ACIERTOS</span>
-        <span>•</span>
-        <span>{{ info.errores }} ERRORES</span>
       </div>
     }
 
     <!-- Botones de Acción Arcade -->
     <div class="summary-actions-container">
-      <div class="primary-actions-row">
-        <button
-          type="button"
-          class="arcade-btn arcade-btn-orange action-btn replay-btn"
-          (click)="onReiniciar()"
-          data-testid="summary-replay-btn"
+      <button
+        type="button"
+        class="arcade-btn arcade-btn-orange action-btn replay-btn"
+        (click)="onReiniciar()"
+        data-testid="summary-replay-btn"
+      >
+        <svg
+          class="arcade-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
         >
-          <span class="btn-icon">🪙</span>
-          <span>JUGAR DE NUEVO</span>
-        </button>
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>JUGAR DE NUEVO</span>
+      </button>
 
-        <button
-          type="button"
-          class="arcade-btn arcade-btn-yellow action-btn ranking-btn"
-          (click)="onVerRanking()"
-          data-testid="summary-ranking-btn"
+      <button
+        type="button"
+        class="arcade-btn arcade-btn-yellow action-btn ranking-btn"
+        (click)="onVerRanking()"
+        data-testid="summary-ranking-btn"
+      >
+        <svg
+          class="arcade-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
         >
-          <span class="btn-icon">🏆</span>
-          <span>VER TABLA DE POSICIONES</span>
-        </button>
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+          <path d="M4 22h16" />
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+        </svg>
+        <span>VER TABLA DE POSICIONES</span>
+      </button>
 
-        <button
-          type="button"
-          class="arcade-btn arcade-btn-secondary action-btn lobby-btn"
-          (click)="onIrAlLobby()"
-          data-testid="summary-lobby-btn"
+      <button
+        type="button"
+        class="arcade-btn arcade-btn-secondary action-btn lobby-btn"
+        (click)="onIrAlLobby()"
+        data-testid="summary-lobby-btn"
+      >
+        <svg
+          class="arcade-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
         >
-          <span class="btn-icon">🏠</span>
-          <span>IR AL LOBBY</span>
-        </button>
-      </div>
-
-      @if (legacyReplayTestId() || legacyLobbyTestId()) {
-        <div class="legacy-actions-row">
-          @if (legacyReplayTestId()) {
-            <button
-              type="button"
-              class="arcade-btn arcade-btn-subtle legacy-action-btn"
-              (click)="onReiniciar()"
-              [attr.data-testid]="legacyReplayTestId()"
-            >
-              <span>JUGAR OTRA VEZ</span>
-            </button>
-          }
-          @if (legacyLobbyTestId()) {
-            <button
-              type="button"
-              class="arcade-btn arcade-btn-subtle legacy-action-btn"
-              (click)="onIrAlLobby()"
-              [attr.data-testid]="legacyLobbyTestId()"
-            >
-              <span>VOLVER AL LOBBY</span>
-            </button>
-          }
-        </div>
-      }
+          <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+          <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        </svg>
+        <span>IR AL LOBBY</span>
+      </button>
     </div>
   </div>
 </div>

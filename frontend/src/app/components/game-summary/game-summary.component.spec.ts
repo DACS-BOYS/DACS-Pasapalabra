@@ -48,7 +48,8 @@ describe('GameSummaryComponent', () => {
     expect(rangoBadge?.classList.contains('rango-legendario')).toBe(true);
 
     const score = compiled.querySelector('[data-testid="summary-final-score"]');
-    expect(score?.textContent?.trim()).toBe('1750');
+    expect(score?.textContent).toContain('1750');
+    expect(score?.textContent).toContain('PTS');
   });
 
   it('debe mostrar las 4 pills de estadísticas (aciertos, errores, precisión, tiempo)', () => {
@@ -104,25 +105,5 @@ describe('GameSummaryComponent', () => {
     lobbyBtn?.click();
 
     expect(emitido).toBe(true);
-  });
-
-  it('debe soportar botones retrocompatibles si se configuran legacy testids', () => {
-    componentRef.setInput('legacyReplayTestId', 'reiniciar-trivia-btn');
-    componentRef.setInput('legacyLobbyTestId', 'modal-volver-lobby-btn');
-    fixture.detectChanges();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const legacyReplay = compiled.querySelector<HTMLButtonElement>('[data-testid="reiniciar-trivia-btn"]');
-    const legacyLobby = compiled.querySelector<HTMLButtonElement>('[data-testid="modal-volver-lobby-btn"]');
-
-    expect(legacyReplay).not.toBeNull();
-    expect(legacyLobby).not.toBeNull();
-
-    let replayEmitido = false;
-    component.reiniciar.subscribe(() => {
-      replayEmitido = true;
-    });
-    legacyReplay?.click();
-    expect(replayEmitido).toBe(true);
   });
 });

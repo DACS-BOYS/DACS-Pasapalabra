@@ -1,16 +1,4 @@
 <div class="rosco-viewport">
-  <!-- Ticker Marquee Superior Retro Arcade -->
-  <aside class="rosco-marquee" aria-label="Ticker informativo arcade">
-    <div class="marquee-track">
-      <span class="marquee-item">★ MODO ROSCO ARCADE ★</span>
-      <span class="marquee-item">25 LETRAS DE LA A A LA Z</span>
-      <span class="marquee-item">TEMPORADA 2026</span>
-      <span class="marquee-item">RESPONDE ANTES DE QUE EL RELOJ LLEGUE A CERO</span>
-      <span class="marquee-item">★ MODO ROSCO ARCADE ★</span>
-      <span class="marquee-item">25 LETRAS DE LA A A LA Z</span>
-    </div>
-  </aside>
-
   <div class="rosco-layout-container">
     <!-- Panel Superior de Estado y Navegación -->
     <header class="rosco-top-bar">
@@ -20,178 +8,222 @@
         (click)="volverAlLobby()"
         data-testid="volver-lobby-btn"
       >
-        <span class="arrow-icon">◀</span>
+        <svg
+          class="arcade-icon arrow-svg-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m15 18-6-6 6-6" />
+        </svg>
         <span>VOLVER AL LOBBY</span>
       </button>
 
       <div class="header-stats-badge">
-        <span class="stat-tag">SCORE:</span>
-        <span class="stat-number">{{ partida()?.puntaje ?? 0 }}</span>
+        <span class="stat-tag">SCORE</span>
+        <span class="stat-number tabular-nums">{{ partida()?.puntaje ?? 0 }}</span>
         <span class="stat-unit">PTS</span>
       </div>
     </header>
 
-    <!-- Tablero Principal del Rosco Circular -->
+    <!-- Arena Principal 2 Columnas (Desktop/Laptop) / Apilado (Mobile) -->
     <main class="rosco-arena">
-      <div class="rosco-wheel-container">
-        <!-- 25 Fichas / Nodos Circulares alrededor del perímetro -->
-        <div class="letras-ring" aria-label="Ruleta circular de letras">
-          @for (nodo of letrasPosicionadas(); track nodo.letra.letra) {
-            <div
-              class="letra-nodo"
-              [class.letra-pendiente]="nodo.letra.estado === 'PENDIENTE'"
-              [class.letra-actual]="nodo.letra.estado === 'ACTUAL'"
-              [class.letra-activa]="nodo.letra.estado === 'ACTUAL'"
-              [class.letra-acertada]="nodo.letra.estado === 'ACERTADA'"
-              [class.letra-errada]="nodo.letra.estado === 'ERRADA'"
-              [class.letra-pasada]="nodo.letra.estado === 'PASADA'"
-              [attr.data-testid]="'letra-nodo-' + nodo.letra.letra"
-              [attr.data-letra]="nodo.letra.letra"
-              [style.top]="nodo.topStyle"
-              [style.left]="nodo.leftStyle"
-            >
-              @if (nodo.letra.estado === 'ACTUAL') {
-                <span class="letra-activa-glow" data-testid="letra-activa">
-                  {{ nodo.letra.letra }}
-                </span>
-              } @else {
-                <span class="letra-char">{{ nodo.letra.letra }}</span>
-              }
-            </div>
-          }
-        </div>
-
-        <!-- Display Central Arcade / Kiosk CRT -->
-        <section class="kiosk-crt-display" aria-label="Visor central de juego">
-          <div class="crt-screen-header">
-            <span class="crt-dot crt-red"></span>
-            <span class="crt-dot crt-yellow"></span>
-            <span class="crt-dot crt-green"></span>
-            <span class="crt-station-label">ROSCO TERMINAL #01</span>
+      <!-- Columna Izquierda: Rueda Pura del Rosco -->
+      <section class="rosco-wheel-section" aria-label="Rueda del Rosco">
+        <div class="rosco-wheel-container">
+          <!-- 25 Fichas / Nodos Circulares alrededor del perímetro -->
+          <div class="letras-ring" aria-label="Ruleta circular de letras">
+            @for (nodo of letrasPosicionadas(); track nodo.letra.letra) {
+              <div
+                class="letra-nodo"
+                [class.letra-pendiente]="nodo.letra.estado === 'PENDIENTE'"
+                [class.letra-actual]="nodo.letra.estado === 'ACTUAL'"
+                [class.letra-activa]="nodo.letra.estado === 'ACTUAL'"
+                [class.letra-acertada]="nodo.letra.estado === 'ACERTADA'"
+                [class.letra-errada]="nodo.letra.estado === 'ERRADA'"
+                [class.letra-pasada]="nodo.letra.estado === 'PASADA'"
+                [attr.data-testid]="'letra-nodo-' + nodo.letra.letra"
+                [attr.data-letra]="nodo.letra.letra"
+                [style.top]="nodo.topStyle"
+                [style.left]="nodo.leftStyle"
+              >
+                @if (nodo.letra.estado === 'ACTUAL') {
+                  <span class="letra-activa-glow" data-testid="letra-activa">
+                    {{ nodo.letra.letra }}
+                  </span>
+                } @else {
+                  <span class="letra-char">{{ nodo.letra.letra }}</span>
+                }
+              </div>
+            }
           </div>
 
-          <div class="crt-screen-body">
-            <!-- Temporizador Digital Retro -->
-            <div class="timer-box">
-              <span class="timer-label">TIEMPO RESTANTE</span>
-              <div class="timer-display-frame">
-                <span class="timer-number" data-testid="rosco-timer">
+          <!-- Medalla Central Compacta dentro del Anillo (Sin tapar ninguna letra) -->
+          <div class="rosco-center-hub" aria-label="Estado actual de la ronda">
+            <div
+              class="hub-timer-wrapper"
+              [class.timer-warning]="tiempoRestante() <= 30 && tiempoRestante() > 10"
+              [class.timer-danger]="tiempoRestante() <= 10"
+            >
+              <span class="hub-timer-label">TIEMPO</span>
+              <div class="hub-timer-row">
+                <span class="timer-number tabular-nums" data-testid="rosco-timer">
                   {{ tiempoRestante() }}
                 </span>
-                <span class="timer-unit">SEG</span>
+                <span class="timer-unit">s</span>
               </div>
             </div>
 
-            <!-- Indicador de Letra Actual y Prefijo -->
-            <div class="letra-indicador-card" data-testid="letra-indicador">
-              <span class="indicador-letra-grande">{{ letraActual()?.letra ?? '-' }}</span>
-              <div class="indicador-prefijo-wrapper">
-                <span class="indicador-tag">PREFIJO</span>
-                <span class="indicador-prefijo-texto">
-                  {{ letraActual()?.prefijo === 'EMPIEZA_CON' ? 'EMPIEZA CON' : 'CONTIENE LA' }}
-                  <strong>{{ letraActual()?.letra }}</strong>
-                </span>
-              </div>
+            <div class="hub-active-letter" aria-hidden="true">
+              {{ letraActual()?.letra ?? '-' }}
             </div>
 
-            <!-- Tarjeta con la Definición Textual -->
-            <div class="definicion-card">
-              <p class="definicion-texto" data-testid="definicion-texto">
-                {{ letraActual()?.definicion ?? 'Esperando inicio de ronda...' }}
-              </p>
+            <div class="hub-mini-stats" aria-label="Resumen de letras">
+              <span class="mini-stat mini-stat-ok tabular-nums" title="Aciertos">
+                <span class="mini-dot dot-ok"></span>
+                {{ aciertosCount() }}
+              </span>
+              <span class="mini-stat mini-stat-err tabular-nums" title="Errores">
+                <span class="mini-dot dot-err"></span>
+                {{ erroresCount() }}
+              </span>
+              <span class="mini-stat mini-stat-pend tabular-nums" title="Pendientes">
+                <span class="mini-dot dot-pend"></span>
+                {{ pendientesCount() }}
+              </span>
             </div>
+          </div>
+        </div>
+      </section>
 
-            <!-- Visor de Longitud de Palabra Oculta con Casillas Pixel -->
-            <div class="palabra-visor-section">
-              <span class="visor-label">LONGITUD OCULTA:</span>
-              <div class="palabra-casillas" data-testid="palabra-casillas">
-                @for (casilla of casillasPalabra(); track $index) {
-                  <span
-                    class="pixel-slot"
-                    [class.pixel-revelado]="casilla !== '_'"
-                    data-testid="pixel-slot"
-                  >{{ casilla }}</span>
-                }
-                <span class="longitud-counter">{{ letraActual()?.longitud ?? 0 }} LETRAS</span>
-              </div>
+      <!-- Columna Derecha: Consola de Definición y Respuesta -->
+      <section class="rosco-console-panel" aria-label="Consola de definición y respuesta">
+        <div class="console-header">
+          <div class="console-title-group">
+            <span class="live-indicator" aria-hidden="true"></span>
+            <span class="terminal-station-label">ROSCO TERMINAL #01</span>
+          </div>
+          <span class="console-mode-tag">25 LETRAS</span>
+        </div>
+
+        <div class="console-body">
+          <!-- Indicador de Letra Actual y Prefijo -->
+          <div class="letra-indicador-card" data-testid="letra-indicador">
+            <span class="indicador-letra-grande">{{ letraActual()?.letra ?? '-' }}</span>
+            <div class="indicador-prefijo-wrapper">
+              <span class="indicador-tag">PISTA DE POSICIÓN</span>
+              <span class="indicador-prefijo-texto">
+                {{ letraActual()?.prefijo === 'EMPIEZA_CON' ? 'EMPIEZA CON' : 'CONTIENE LA' }}
+                <strong>{{ letraActual()?.letra }}</strong>
+              </span>
             </div>
+          </div>
 
-            <!-- Indicador Visual del Valor de la Ronda -->
-            <div class="valor-ronda-banner" data-testid="valor-ronda">
-              <span class="valor-label">VALOR:</span>
-              <span class="valor-pts">{{ letraActual()?.puntosPotenciales ?? 100 }} PTS</span>
+          <!-- Tarjeta con la Definición Textual -->
+          <div class="definicion-card">
+            <p class="definicion-texto" data-testid="definicion-texto">
+              {{ letraActual()?.definicion ?? 'Esperando inicio de ronda...' }}
+            </p>
+          </div>
+
+          <!-- Visor de Longitud de Palabra Oculta con Casillas Pixel -->
+          <div class="palabra-visor-section">
+            <div class="visor-header-row">
+              <span class="visor-label">PALABRA OCULTA</span>
+              <span class="longitud-counter tabular-nums">{{ letraActual()?.longitud ?? 0 }} LETRAS</span>
+            </div>
+            <div class="palabra-casillas" data-testid="palabra-casillas">
+              @for (casilla of casillasPalabra(); track $index) {
+                <span
+                  class="pixel-slot"
+                  [class.pixel-revelado]="casilla !== '_'"
+                  data-testid="pixel-slot"
+                >{{ casilla }}</span>
+              }
+              <span class="sr-only">{{ letraActual()?.longitud ?? 0 }} LETRAS</span>
+            </div>
+          </div>
+
+          <!-- Indicador Visual del Valor de la Ronda -->
+          <div class="valor-ronda-banner" data-testid="valor-ronda">
+            <span class="valor-label">VALOR DE LA RONDA</span>
+            <div class="valor-right">
+              <span class="valor-pts tabular-nums">{{ letraActual()?.puntosPotenciales ?? 100 }} PTS</span>
               @if (letraActual()?.pistaUsada) {
                 <span class="pista-aviso" data-testid="pista-aviso">(CON PISTA)</span>
               }
             </div>
-
-            <!-- Formulario Reactivo para Respuesta y Botones de Acción Arcade -->
-            <form class="respuesta-form" (submit)="$event.preventDefault(); enviarRespuesta()">
-              <div class="input-action-wrapper">
-                <input
-                  #respuestaInput
-                  type="text"
-                  class="arcade-input respuesta-input"
-                  data-testid="respuesta-input"
-                  placeholder="ESCRIBE TU RESPUESTA..."
-                  [(ngModel)]="textoRespuesta"
-                  name="respuesta"
-                  autofocus
-                  autocomplete="off"
-                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO'"
-                  [attr.disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' ? '' : null"
-                  (keydown.enter)="$event.preventDefault(); enviarRespuesta()"
-                />
-              </div>
-
-              <div class="arcade-action-controls">
-                <button
-                  type="button"
-                  class="arcade-btn arcade-btn-secondary pasapalabra-btn"
-                  (click)="pasarPalabra()"
-                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO'"
-                  data-testid="pasapalabra-btn"
-                >
-                  PASAPALABRA
-                </button>
-
-                <button
-                  type="button"
-                  class="arcade-btn arcade-btn-cyan pista-btn"
-                  (click)="pedirPista()"
-                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || letraActual()?.pistaUsada"
-                  data-testid="pista-btn"
-                >
-                  PEDIR PISTA
-                </button>
-
-                <button
-                  type="submit"
-                  class="arcade-btn arcade-btn-primary enviar-btn"
-                  [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO'"
-                  data-testid="enviar-btn"
-                >
-                  ENVIAR
-                </button>
-              </div>
-            </form>
-
-            <!-- Pantalla Modal de Fin de Partida / Tiempo Agotado -->
-            @if (partida()?.estadoPartida === 'TIEMPO_AGOTADO' || partida()?.estadoPartida === 'COMPLETADA') {
-              <div class="game-over-overlay" data-testid="game-over-overlay">
-                <app-game-summary
-                  [resumen]="resumenPartida()"
-                  [titulo]="partida()?.estadoPartida === 'TIEMPO_AGOTADO' ? 'TIME\'S UP!' : '¡ROSCO COMPLETADO!'"
-                  [legacyReplayTestId]="'reiniciar-btn'"
-                  (reiniciar)="reiniciarJuego()"
-                  (irAlLobby)="volverAlLobby()"
-                  (verRanking)="verRanking()"
-                />
-              </div>
-            }
           </div>
-        </section>
-      </div>
+
+          <!-- Formulario Reactivo para Respuesta y Botones de Acción Arcade -->
+          <form class="respuesta-form" (submit)="$event.preventDefault(); enviarRespuesta()">
+            <div class="input-action-wrapper">
+              <input
+                #respuestaInput
+                type="text"
+                class="arcade-input respuesta-input"
+                data-testid="respuesta-input"
+                placeholder="ESCRIBE TU RESPUESTA..."
+                [(ngModel)]="textoRespuesta"
+                name="respuesta"
+                autofocus
+                autocomplete="off"
+                [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO'"
+                [attr.disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' ? '' : null"
+                (keydown.enter)="$event.preventDefault(); enviarRespuesta()"
+              />
+            </div>
+
+            <div class="arcade-action-controls">
+              <button
+                type="button"
+                class="arcade-btn pasapalabra-btn"
+                (click)="pasarPalabra()"
+                [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO'"
+                data-testid="pasapalabra-btn"
+              >
+                PASAPALABRA
+              </button>
+
+              <button
+                type="button"
+                class="arcade-btn pista-btn"
+                (click)="pedirPista()"
+                [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || letraActual()?.pistaUsada"
+                data-testid="pista-btn"
+              >
+                PEDIR PISTA
+              </button>
+
+              <button
+                type="submit"
+                class="arcade-btn enviar-btn"
+                [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO'"
+                data-testid="enviar-btn"
+              >
+                ENVIAR
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
     </main>
+
+    <!-- Pantalla Modal de Fin de Partida / Tiempo Agotado -->
+    @if (partida()?.estadoPartida === 'TIEMPO_AGOTADO' || partida()?.estadoPartida === 'COMPLETADA') {
+      <div class="game-over-overlay" data-testid="game-over-overlay">
+        <app-game-summary
+          [resumen]="resumenPartida()"
+          [titulo]="partida()?.estadoPartida === 'TIEMPO_AGOTADO' ? 'TIME\'S UP!' : '¡ROSCO COMPLETADO!'"
+          (reiniciar)="reiniciarJuego()"
+          (irAlLobby)="volverAlLobby()"
+          (verRanking)="verRanking()"
+        />
+      </div>
+    }
   </div>
 </div>
