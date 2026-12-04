@@ -4,28 +4,18 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { UserService } from './user.service';
 import { KeycloakService } from './keycloak.service';
-import { UserProfile } from '../models/user.model';
+import { PlayerProfileResponse } from '../models/player-profile-response.model';
 
 describe('UserService', () => {
   let service: UserService;
   let httpMock: HttpTestingController;
   let keycloakServiceMock: {
     isLoggedIn: ReturnType<typeof vi.fn>;
-    getUserProfile: ReturnType<typeof vi.fn>;
-    getUsername: ReturnType<typeof vi.fn>;
-    getUserRoles: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     keycloakServiceMock = {
       isLoggedIn: vi.fn().mockReturnValue(true),
-      getUserProfile: vi.fn().mockResolvedValue({
-        id: 'user-uuid-123',
-        username: 'franky',
-        email: 'franky@arcade.bet',
-      }),
-      getUsername: vi.fn().mockReturnValue('franky'),
-      getUserRoles: vi.fn().mockReturnValue(['ROLE_USER']),
     };
 
     TestBed.configureTestingModule({
@@ -83,40 +73,25 @@ describe('UserService', () => {
     expect(service.currentUser()).toBeNull();
   });
 
-  it('debe cargar datos mock resilientes si el endpoint remoto devuelve error HTTP', async () => {
+  it('debe propagar 404 y no crear un perfil ficticio cuando las estadísticas no existen', async () => {
     keycloakServiceMock.isLoggedIn.mockReturnValue(true);
 
     const profilePromise = service.loadUserProfile();
-
-    // Permitir resolución de la promesa async de getUserProfile()
-    await Promise.resolve();
-
     const req = httpMock.expectOne('/api/player/profile');
     expect(req.request.method).toBe('GET');
-    req.flush('Error de servidor', { status: 500, statusText: 'Server Error' });
+    req.flush({ message: 'profile absent' }, { status: 404, statusText: 'Not Found' });
 
-    const result = await profilePromise;
-
-    expect(result).not.toBeNull();
-    expect(result?.username).toBe('franky');
-    expect(result?.email).toBe('franky@arcade.bet');
-    expect(result?.avatarSet).toBe('set1');
-    expect(result?.avatarUrl).toContain('https://robohash.dark-gaming.com/franky?set=set1');
-    expect(result?.stats.partidasJugadas).toBe(14);
-    expect(result?.stats.partidasGanadas).toBe(9);
-    expect(result?.stats.puntajeAcumulado).toBe(1540);
-    expect(service.currentUser()).toEqual(result);
+    await expect(profilePromise).rejects.toMatchObject({ status: 404 });
+    expect(service.currentUser()).toBeNull();
   });
 
   it('debe cargar perfil desde el backend exitosamente si está disponible', async () => {
     keycloakServiceMock.isLoggedIn.mockReturnValue(true);
 
-    const mockBackendResponse: UserProfile = {
-      idUsuario: 'remote-id-999',
+    const mockBackendResponse: PlayerProfileResponse = {
+      idUsuario: 'keycloak-subject-999',
       username: 'franky-pro',
       email: 'franky-pro@arcade.bet',
-      avatarUrl: 'https://robohash.dark-gaming.com/franky-pro?set=set1',
-      avatarSet: 'set1',
       roles: ['ROLE_USER', 'ROLE_ADMIN'],
       stats: {
         partidasJugadas: 30,
@@ -128,9 +103,6 @@ describe('UserService', () => {
     };
 
     const profilePromise = service.loadUserProfile();
-
-    await Promise.resolve();
-
     const req = httpMock.expectOne('/api/player/profile');
     expect(req.request.method).toBe('GET');
     req.flush(mockBackendResponse);
@@ -138,8 +110,11 @@ describe('UserService', () => {
     const result = await profilePromise;
 
     expect(result).not.toBeNull();
+    expect(result?.idUsuario).toBe('keycloak-subject-999');
     expect(result?.username).toBe('franky-pro');
+    expect(result?.roles).toEqual(['ROLE_USER', 'ROLE_ADMIN']);
     expect(result?.stats.puntajeAcumulado).toBe(4200);
+    expect(result?.avatarUrl).toBe('https://robohash.dark-gaming.com/franky-pro?set=set1');
     expect(service.currentUser()).toEqual(result);
   });
 
@@ -147,9 +122,17 @@ describe('UserService', () => {
     keycloakServiceMock.isLoggedIn.mockReturnValue(true);
 
     const profilePromise = service.loadUserProfile();
-    await Promise.resolve();
     const req = httpMock.expectOne('/api/player/profile');
-    req.flush({}, { status: 404, statusText: 'Not Found' });
+    req.flush({
+      idUsuario: 'keycloak-subject-1',
+      username: 'franky',
+      roles: ['ROLE_USER'],
+      stats: {
+        partidasJugadas: 14,
+        partidasGanadas: 9,
+        puntajeAcumulado: 1540,
+      },
+    } satisfies PlayerProfileResponse);
     await profilePromise;
 
     expect(service.currentAvatarSet()).toBe('set1');
@@ -160,5 +143,14 @@ describe('UserService', () => {
     expect(service.currentAvatarSet()).toBe('set3');
     expect(service.currentUser()?.avatarSet).toBe('set3');
     expect(service.currentUser()?.avatarUrl).toBe('https://robohash.dark-gaming.com/franky?set=set3');
+  });
+
+  it('debe propagar otros errores HTTP sin sustituirlos por datos de ejemplo', async () => {
+    const profilePromise = service.loadUserProfile();
+    const req = httpMock.expectOne('/api/player/profile');
+    req.flush('upstream unavailable', { status: 502, statusText: 'Bad Gateway' });
+
+    await expect(profilePromise).rejects.toMatchObject({ status: 502 });
+    expect(service.currentUser()).toBeNull();
   });
 });

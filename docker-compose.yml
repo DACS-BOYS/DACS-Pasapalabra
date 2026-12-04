@@ -86,6 +86,8 @@ services:
       DB_USER: dacs_user
       DB_PASS: dacs2026
       ROSCO_WORDS_API_URL: ${ROSCO_WORDS_API_URL:-http://rosco-words-mock:9002/api/palabra/lista}
+      KEYCLOAK_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/pasapalabra/protocol/openid-connect/certs
     ports:
       - "9003:9003"
     depends_on:

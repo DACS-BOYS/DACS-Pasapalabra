@@ -64,7 +64,17 @@
         </div>
       </div>
     </section>
-  } @else {
+  } @else if (isProfileLoading() && !user()) {
+    <section class="arcade-card profile-state-card" role="status" aria-live="polite" data-testid="profile-loading">
+      <h1 class="card-title">CARGANDO PERFIL</h1>
+      <p>Estamos obteniendo tus estadísticas guardadas.</p>
+    </section>
+  } @else if (profileLoadError()) {
+    <section class="arcade-card profile-state-card" role="alert" data-testid="profile-error">
+      <h1 class="card-title">PERFIL NO DISPONIBLE</h1>
+      <p>{{ profileLoadError() }}</p>
+    </section>
+  } @else if (user()) {
     <!-- Estado Autenticado: Dashboard Arcade -->
     <div class="arcade-dashboard" data-testid="dashboard-section">
       <!-- Tarjeta de Perfil Arcade -->

@@ -17,6 +17,7 @@ describe('App', () => {
 
   let userServiceMock: {
     currentUser: ReturnType<typeof signal>;
+    profileLoadState: ReturnType<typeof signal>;
   };
 
   beforeEach(async () => {
@@ -30,6 +31,7 @@ describe('App', () => {
 
     userServiceMock = {
       currentUser: signal(null),
+      profileLoadState: signal('idle'),
     };
 
     await TestBed.configureTestingModule({

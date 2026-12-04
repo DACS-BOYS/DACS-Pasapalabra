@@ -9,7 +9,7 @@ Este documento define los contratos formales simétricos entre el Frontend (Angu
 - **Tickets Asociados:**
   - Frontend: `DG-17` (Desarrollado en Angular)
   - BFF: `DG-18` (Spring Boot Java 21)
-  - Conector: `DG-19` (Cliente OpenFeign a RoboHash)
+  - `DG-19` (Conector RoboHash) queda fuera del alcance: el avatar se genera en el navegador.
   - QA: `DG-20` (Validación funcional Gherkin)
 
 ### 1.1. Endpoint BFF: Obtener Perfil del Jugador Autenticado
@@ -21,7 +21,11 @@ Este documento define los contratos formales simétricos entre el Frontend (Angu
 - **Códigos de Respuesta:**
   - `200 OK`: Perfil y estadísticas obtenidos exitosamente.
   - `401 Unauthorized`: Petición anónima o token JWT expirado/inválido.
-  - `404 Not Found`: Usuario no registrado en base de datos.
+  - `403 Forbidden`: JWT válido sin `ROLE_USER` ni `ROLE_ADMIN`.
+  - `404 Not Found`: No existe una fila de estadísticas para el `sub` del JWT.
+  - `502 Bad Gateway`: Error de conectividad o error 5xx del backend.
+
+El BFF deriva `idUsuario` de `sub`, `username` de `preferred_username`, `email` de `email` y `roles` de las authorities JWT. No acepta una identidad del cliente. Reenvía el JWT entrante como `Authorization: Bearer ...` a `GET /backend/player-profiles/{idUsuario}/stats`. El endpoint del backend valida el JWT incluso cuando se accede directamente al puerto 9003 y sólo permite que el claim `sub` coincida exactamente con `{idUsuario}`: token ausente o inválido devuelve 401 y un `sub` distinto devuelve 403. El backend obtiene estadísticas únicamente de una fila preexistente y devuelve 404 si no existe. Las rutas Rosco conservan su política de acceso existente.
 
 #### DTO Simétrico (Spring Boot Java 21):
 
@@ -30,7 +34,7 @@ package com.dacs.bff.dto;
 
 import java.util.List;
 
-public record UserStatsDto(
+public record UserStats(
     int partidasJugadas,
     int partidasGanadas,
     int puntajeAcumulado,
@@ -38,12 +42,10 @@ public record UserStatsDto(
     Integer posicionRankingGlobal
 ) {}
 
-public record UserProfileDto(
+public record PlayerProfileResponse(
     String idUsuario,
     String username,
-    String email,
-    String avatarUrl,
-    String avatarSet,
+    String email, // opcional; se omite si no está presente en el JWT
     List<String> roles,
     UserStatsDto stats
 ) {}
@@ -62,14 +64,18 @@ export interface UserStats {
   posicionRankingGlobal?: number;
 }
 
-export interface UserProfile {
+export interface PlayerProfileResponse {
   idUsuario: string;
   username: string;
   email?: string;
-  avatarUrl: string;
-  avatarSet: AvatarSet;
   roles: string[];
   stats: UserStats;
+}
+
+// Estado de presentación local; no es parte del transporte HTTP.
+export interface UserProfile extends PlayerProfileResponse {
+  avatarUrl: string;
+  avatarSet: AvatarSet;
 }
 ```
 
@@ -80,8 +86,6 @@ export interface UserProfile {
   "idUsuario": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
   "username": "jugador1",
   "email": "jugador1@pasapalabra.bet",
-  "avatarUrl": "https://robohash.dark-gaming.com/jugador1?set=set1",
-  "avatarSet": "set1",
   "roles": [
     "ROLE_USER"
   ],
@@ -94,6 +98,8 @@ export interface UserProfile {
   }
 }
 ```
+
+Las filas de estadísticas se provisionan fuera de este endpoint. No se crean perfiles ni estadísticas mock automáticamente. Las partidas Rosco existentes no están asociadas a usuarios, por lo que las estadísticas no se actualizan automáticamente y su integración queda fuera de esta HU. El frontend genera `avatarUrl` con `https://robohash.dark-gaming.com/{encodeURIComponent(username)}?set={set}`; tanto `avatarUrl` como `avatarSet` son estado de presentación local y nunca se envían al BFF.
 
 ### 1.2. Sets de Avatar Soportados (RoboHash)
 

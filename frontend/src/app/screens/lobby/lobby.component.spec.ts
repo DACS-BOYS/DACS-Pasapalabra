@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal, WritableSignal } from '@angular/core';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { provideRouter } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { LobbyComponent } from './lobby.component';
 import { KeycloakService } from '../../core/services/keycloak.service';
 import { UserService } from '../../core/services/user.service';
@@ -131,6 +132,24 @@ describe('LobbyComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="stat-winrate"]').textContent).toContain('64%');
     expect(fixture.nativeElement.querySelector('[data-testid="stat-puntos"]').textContent).toContain('1540');
     expect(fixture.nativeElement.querySelector('[data-testid="stat-ranking"]').textContent).toContain('#3');
+  });
+
+  it('debe mostrar un error accesible y no un perfil ficticio cuando el backend responde 404', async () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    userServiceMock.loadUserProfile.mockRejectedValue(
+      new HttpErrorResponse({ status: 404, statusText: 'Not Found' })
+    );
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const error = fixture.nativeElement.querySelector('[data-testid="profile-error"]');
+    expect(error).toBeTruthy();
+    expect(error.getAttribute('role')).toBe('alert');
+    expect(error.textContent).toContain('todavía no está registrado');
+    expect(fixture.nativeElement.querySelector('[data-testid="stats-grid"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="profile-avatar-img"]')).toBeNull();
   });
 
   it('debe marcar el botón del set activo y llamar a changeAvatarSet al cambiar de set', () => {

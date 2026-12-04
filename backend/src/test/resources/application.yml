@@ -6,6 +6,12 @@ server:
 spring:
   application:
     name: dacs-backend-test
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://pasapalabra.bet/auth/realms/pasapalabra
+          jwk-set-uri: http://localhost:8080/auth/realms/pasapalabra/protocol/openid-connect/certs
   datasource:
     url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     driver-class-name: org.h2.Driver

@@ -19,6 +19,25 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
       viewport: { width: 1280, height: 720 },
     });
     page = await context.newPage();
+    await page.route('**/api/player/profile', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          idUsuario: 'e2e-keycloak-subject',
+          username: e2eUsername ?? 'e2e-player',
+          email: 'e2e-player@example.test',
+          roles: ['ROLE_USER'],
+          stats: {
+            partidasJugadas: 14,
+            partidasGanadas: 9,
+            puntajeAcumulado: 1540,
+            posicionRankingSemanal: 3,
+            posicionRankingGlobal: 12,
+          },
+        }),
+      });
+    });
   });
 
   test.afterAll(async () => {

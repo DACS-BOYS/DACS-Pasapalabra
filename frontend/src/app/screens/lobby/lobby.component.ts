@@ -5,6 +5,7 @@ import { KeycloakService } from '../../core/services/keycloak.service';
 import { UserService } from '../../core/services/user.service';
 import { AvatarOption, AvatarSet } from '../../core/models/user.model';
 import { applyAvatarFallback, getAvatarInitials } from '../../core/utils/avatar-fallback';
+import { HttpErrorResponse } from '@angular/common/http';
 
 export interface HighScoreEntry {
   posicion: number;
@@ -27,11 +28,13 @@ export class LobbyComponent implements OnInit {
   public readonly user = this.userService.currentUser;
   public readonly currentAvatarSet = this.userService.currentAvatarSet;
   public readonly avatarOptions: AvatarOption[] = this.userService.getAvatarOptions();
+  public readonly isProfileLoading = signal(false);
+  public readonly profileLoadError = signal<string | null>(null);
   private readonly loadedAvatars = signal<Record<string, boolean>>({});
 
-  public readonly isLoggedIn = computed(() => {
+  public isLoggedIn(): boolean {
     return !!this.user() || this.keycloakService.isLoggedIn();
-  });
+  }
 
   public readonly winRate = computed(() => {
     const stats = this.user()?.stats;
@@ -64,7 +67,19 @@ export class LobbyComponent implements OnInit {
   ];
 
   public async ngOnInit(): Promise<void> {
-    await this.userService.loadUserProfile();
+    this.isProfileLoading.set(true);
+    this.profileLoadError.set(null);
+    try {
+      await this.userService.loadUserProfile();
+    } catch (error) {
+      this.profileLoadError.set(
+        error instanceof HttpErrorResponse && error.status === 404
+          ? 'Tu perfil estadístico todavía no está registrado. Contacta al equipo para solicitar su habilitación.'
+          : 'No se pudo cargar tu perfil. Intenta nuevamente más tarde.'
+      );
+    } finally {
+      this.isProfileLoading.set(false);
+    }
   }
 
   public selectAvatarSet(set: AvatarSet): void {

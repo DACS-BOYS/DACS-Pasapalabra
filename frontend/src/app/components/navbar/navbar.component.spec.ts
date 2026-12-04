@@ -11,6 +11,7 @@ describe('NavbarComponent', () => {
   let component: NavbarComponent;
   let fixture: ComponentFixture<NavbarComponent>;
   let currentUserSignal: WritableSignal<UserProfile | null>;
+  let profileLoadStateSignal: WritableSignal<'idle' | 'loading' | 'loaded' | 'error'>;
 
   let keycloakServiceMock: {
     isLoggedIn: ReturnType<typeof vi.fn>;
@@ -22,10 +23,12 @@ describe('NavbarComponent', () => {
 
   let userServiceMock: {
     currentUser: WritableSignal<UserProfile | null>;
+    profileLoadState: WritableSignal<'idle' | 'loading' | 'loaded' | 'error'>;
   };
 
   beforeEach(async () => {
     currentUserSignal = signal<UserProfile | null>(null);
+    profileLoadStateSignal = signal<'idle' | 'loading' | 'loaded' | 'error'>('idle');
 
     keycloakServiceMock = {
       isLoggedIn: vi.fn().mockReturnValue(false),
@@ -37,6 +40,7 @@ describe('NavbarComponent', () => {
 
     userServiceMock = {
       currentUser: currentUserSignal,
+      profileLoadState: profileLoadStateSignal,
     };
 
     await TestBed.configureTestingModule({
@@ -137,6 +141,18 @@ describe('NavbarComponent', () => {
     expect(logoutBtn).toBeTruthy();
     logoutBtn.click();
     expect(keycloakServiceMock.logout).toHaveBeenCalled();
+  });
+
+  it('no debe inventar nombre ni avatar si falla la carga del perfil', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    profileLoadStateSignal.set('error');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="navbar-username"]').textContent)
+      .toContain('PERFIL NO DISPONIBLE');
+    expect(fixture.nativeElement.querySelector('[data-testid="navbar-avatar"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="navbar-avatar-unavailable"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="logout-btn"]')).toBeTruthy();
   });
 
   it('al cerrar sesión: debe enviar explícitamente redirectUri terminando en /', () => {

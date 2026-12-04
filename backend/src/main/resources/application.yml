@@ -6,6 +6,12 @@ server:
 spring:
   application:
     name: dacs-backend
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:https://pasapalabra.bet/auth/realms/pasapalabra}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8080/auth/realms/pasapalabra/protocol/openid-connect/certs}
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:dacs_db}
     username: ${DB_USER:dacs_user}

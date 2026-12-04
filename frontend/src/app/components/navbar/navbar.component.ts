@@ -20,6 +20,7 @@ export class NavbarComponent {
   private readonly loadedAvatars = signal<Record<string, boolean>>({});
 
   public readonly isLoggedIn = computed(() => {
+    this.userService.profileLoadState();
     return !!this.user() || this.keycloakService.isLoggedIn();
   });
 
