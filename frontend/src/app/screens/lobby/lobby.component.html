@@ -4,10 +4,11 @@
     <section class="kiosk-container" data-testid="kiosk-section">
       <div class="kiosk-hero-card">
         <div class="arcade-screen-header">
-          <span class="crt-dot crt-red"></span>
-          <span class="crt-dot crt-yellow"></span>
-          <span class="crt-dot crt-green"></span>
-          <span class="arcade-screen-title">ARCADE STATION #01</span>
+          <div class="terminal-status-group">
+            <span class="live-indicator" aria-hidden="true"></span>
+            <span class="arcade-screen-title">ARCADE STATION #01</span>
+          </div>
+          <span class="terminal-season-tag">TEMPORADA 2026</span>
         </div>
 
         <div class="kiosk-content">
@@ -23,12 +24,12 @@
 
           <div class="kiosk-modes-preview">
             <div class="mode-preview-card">
-              <div class="mode-preview-badge">MODO 1</div>
+              <div class="mode-preview-badge">MODO 1 • 25 LETRAS</div>
               <h3 class="mode-preview-title">EL ROSCO</h3>
               <p class="mode-preview-desc">25 letras de la A a la Z. Responde antes de que el reloj llegue a cero.</p>
             </div>
             <div class="mode-preview-card">
-              <div class="mode-preview-badge">MODO 2</div>
+              <div class="mode-preview-badge">MODO 2 • 4 OPCIONES</div>
               <h3 class="mode-preview-title">TRIVIA CLÁSICA</h3>
               <p class="mode-preview-desc">Rondas rápidas con 4 opciones. Multiplica tu puntaje con rachas de aciertos.</p>
             </div>
@@ -41,7 +42,21 @@
               (click)="login()"
               data-testid="kiosk-login-btn"
             >
-              <span class="coin-icon">🪙</span>
+              <svg
+                class="arcade-icon coin-svg-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v10" />
+                <path d="M9.5 9.5h5" />
+                <path d="M9.5 14.5h5" />
+              </svg>
               <span>INSERT COIN / INICIAR SESIÓN</span>
             </button>
             <p class="kiosk-hint">AUTENTICACIÓN SEGURA MEDIANTE KEYCLOAK SSO</p>
@@ -55,24 +70,34 @@
       <!-- Tarjeta de Perfil Arcade -->
       <section class="arcade-card profile-card" data-testid="profile-card">
         <div class="card-header">
-          <h2 class="card-title">PERFIL DE JUGADOR</h2>
+          <div class="terminal-status-group">
+            <span class="live-indicator" aria-hidden="true"></span>
+            <h2 class="card-title">PERFIL DE JUGADOR</h2>
+          </div>
           <span class="arcade-badge arcade-badge-green">ONLINE</span>
         </div>
 
         <div class="profile-main-layout">
           <div class="avatar-column">
             <div class="arcade-avatar-frame">
+              @if (!isAvatarLoaded(user()?.avatarUrl)) {
+                <span class="avatar-initials-underlay avatar-initials-lg" aria-hidden="true">
+                  {{ getInitials(user()?.username) }}
+                </span>
+              }
               <img
                 [src]="user()?.avatarUrl"
                 [alt]="(user()?.username || 'Avatar') + ' avatar grande'"
                 class="avatar-large-img"
+                (load)="onAvatarLoad(user()?.avatarUrl)"
+                (error)="onAvatarError($event, user()?.username)"
                 data-testid="profile-avatar-img"
               />
             </div>
 
             <!-- Selector de Sets RoboHash -->
             <div class="avatar-set-selector">
-              <span class="selector-heading">SET DE AVATAR:</span>
+              <span class="selector-heading">SET DE AVATAR</span>
               <div class="selector-buttons" data-testid="avatar-set-buttons">
                 @for (opt of avatarOptions; track opt.id) {
                   <button
@@ -107,31 +132,31 @@
             <div class="stats-grid" data-testid="stats-grid">
               <div class="stat-box">
                 <span class="stat-label">PARTIDAS</span>
-                <span class="stat-value" data-testid="stat-partidas">
+                <span class="stat-value tabular-nums" data-testid="stat-partidas">
                   {{ user()?.stats?.partidasJugadas ?? 0 }}
                 </span>
               </div>
               <div class="stat-box">
                 <span class="stat-label">VICTORIAS</span>
-                <span class="stat-value text-green" data-testid="stat-victorias">
+                <span class="stat-value text-green tabular-nums" data-testid="stat-victorias">
                   {{ user()?.stats?.partidasGanadas ?? 0 }}
                 </span>
               </div>
               <div class="stat-box">
                 <span class="stat-label">WIN RATE</span>
-                <span class="stat-value text-orange" data-testid="stat-winrate">
+                <span class="stat-value text-orange tabular-nums" data-testid="stat-winrate">
                   {{ winRate() }}
                 </span>
               </div>
               <div class="stat-box">
                 <span class="stat-label">PUNTOS</span>
-                <span class="stat-value text-yellow" data-testid="stat-puntos">
+                <span class="stat-value text-yellow tabular-nums" data-testid="stat-puntos">
                   {{ user()?.stats?.puntajeAcumulado ?? 0 }}
                 </span>
               </div>
               <div class="stat-box stat-box-highlight">
                 <span class="stat-label">RANKING SEMANAL</span>
-                <span class="stat-value text-blue" data-testid="stat-ranking">
+                <span class="stat-value text-blue tabular-nums" data-testid="stat-ranking">
                   #{{ user()?.stats?.posicionRankingSemanal ?? '-' }}
                 </span>
               </div>
@@ -161,7 +186,22 @@
                 class="arcade-btn arcade-btn-primary full-width-btn"
                 data-testid="play-rosco-btn"
               >
-                JUGAR ROSCO
+                <svg
+                  class="arcade-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 3v2" />
+                  <path d="M12 19v2" />
+                </svg>
+                <span>JUGAR ROSCO</span>
               </button>
             </div>
           </article>
@@ -183,7 +223,21 @@
                 class="arcade-btn arcade-btn-secondary full-width-btn"
                 data-testid="play-trivia-btn"
               >
-                JUGAR TRIVIA
+                <svg
+                  class="arcade-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                  <path d="M12 17h.01" />
+                </svg>
+                <span>JUGAR TRIVIA</span>
               </button>
             </div>
           </article>
@@ -200,10 +254,15 @@
           <ol class="high-scores-list">
             @for (score of highScores; track score.posicion) {
               <li class="high-score-item" [class.leader-gold]="score.posicion === 1">
-                <span class="rank-badge">#{{ score.posicion }}</span>
-                <img [src]="score.avatarUrl" [alt]="score.username" class="rank-avatar" />
+                <span class="rank-badge tabular-nums">#{{ score.posicion }}</span>
+                <img
+                  [src]="score.avatarUrl"
+                  [alt]="score.username"
+                  class="rank-avatar"
+                  (error)="onAvatarError($event, score.username)"
+                />
                 <span class="rank-username">{{ score.username }}</span>
-                <span class="rank-points">{{ score.puntaje }} <small>PTS</small></span>
+                <span class="rank-points tabular-nums">{{ score.puntaje }} <small>PTS</small></span>
               </li>
             }
           </ol>

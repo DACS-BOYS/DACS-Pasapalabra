@@ -182,11 +182,17 @@ describe('TriviaComponent', () => {
     const title = compiled.querySelector('[data-testid="game-over-title"]');
     expect(title?.textContent).toContain('TRIVIA COMPLETADA');
 
-    const scoreEl = compiled.querySelector('[data-testid="trivia-final-score"]');
+    const scoreEl = compiled.querySelector('[data-testid="summary-final-score"]');
     expect(scoreEl?.textContent).toContain('PTS');
 
-    const reiniciarBtn = compiled.querySelector('[data-testid="reiniciar-trivia-btn"]');
+    const statsEl = compiled.querySelector('[data-testid="summary-stats"]');
+    expect(statsEl).not.toBeNull();
+
+    const reiniciarBtn = compiled.querySelector('[data-testid="summary-replay-btn"]');
     expect(reiniciarBtn).not.toBeNull();
+
+    const lobbyBtn = compiled.querySelector('[data-testid="summary-lobby-btn"]');
+    expect(lobbyBtn).not.toBeNull();
   });
 
   it('debe navegar al lobby al hacer clic en VOLVER AL LOBBY', () => {

@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, computed } from '@angular/core';
+import { Component, OnInit, inject, computed, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { RankingService } from '../../core/services/ranking.service';
@@ -7,6 +7,7 @@ import {
   PeriodoRanking,
   RankingEntry,
 } from '../../core/models/ranking.model';
+import { applyAvatarFallback, getAvatarInitials } from '../../core/utils/avatar-fallback';
 
 @Component({
   selector: 'app-leaderboard',
@@ -23,6 +24,7 @@ export class LeaderboardComponent implements OnInit {
   public readonly activeModo = this.rankingService.activeModo;
   public readonly leaderboard = this.rankingService.leaderboard;
   public readonly cargando = this.rankingService.cargando;
+  private readonly loadedAvatars = signal<Record<string, boolean>>({});
 
   public readonly top3 = computed<RankingEntry[]>(() => {
     return this.leaderboard()?.topJugadores.slice(0, 3) ?? [];
@@ -74,5 +76,24 @@ export class LeaderboardComponent implements OnInit {
 
   public volverAlLobby(): void {
     this.router.navigate(['/']);
+  }
+
+  public onAvatarLoad(url: string | undefined | null): void {
+    if (!url) {
+      return;
+    }
+    this.loadedAvatars.update((curr) => ({ ...curr, [url]: true }));
+  }
+
+  public isAvatarLoaded(url: string | undefined | null): boolean {
+    return !!url && !!this.loadedAvatars()[url];
+  }
+
+  public getInitials(username: string | undefined | null): string {
+    return getAvatarInitials(username);
+  }
+
+  public onAvatarError(event: Event, username: string | undefined | null): void {
+    applyAvatarFallback(event, username);
   }
 }

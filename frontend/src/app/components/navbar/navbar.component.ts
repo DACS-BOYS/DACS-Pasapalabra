@@ -1,8 +1,9 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { KeycloakService } from '../../core/services/keycloak.service';
 import { UserService } from '../../core/services/user.service';
+import { applyAvatarFallback, getAvatarInitials } from '../../core/utils/avatar-fallback';
 
 @Component({
   selector: 'app-navbar',
@@ -16,6 +17,7 @@ export class NavbarComponent {
   protected readonly userService = inject(UserService);
 
   public readonly user = this.userService.currentUser;
+  private readonly loadedAvatars = signal<Record<string, boolean>>({});
 
   public readonly isLoggedIn = computed(() => {
     return !!this.user() || this.keycloakService.isLoggedIn();
@@ -38,6 +40,29 @@ export class NavbarComponent {
   }
 
   public logout(): void {
-    this.keycloakService.logout();
+    const redirectUri =
+      typeof window !== 'undefined' && window.location?.origin
+        ? `${window.location.origin}/`
+        : undefined;
+    this.keycloakService.logout(redirectUri);
+  }
+
+  public onAvatarLoad(url: string | undefined | null): void {
+    if (!url) {
+      return;
+    }
+    this.loadedAvatars.update((curr) => ({ ...curr, [url]: true }));
+  }
+
+  public isAvatarLoaded(url: string | undefined | null): boolean {
+    return !!url && !!this.loadedAvatars()[url];
+  }
+
+  public getInitials(username: string | undefined | null): string {
+    return getAvatarInitials(username);
+  }
+
+  public onAvatarError(event: Event, username: string | undefined | null): void {
+    applyAvatarFallback(event, username);
   }
 }

@@ -35,6 +35,35 @@
   padding: 0;
 }
 
+::selection {
+  background-color: rgba(250, 162, 31, 0.35);
+  color: #ffffff;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-pixel);
+  border-radius: 4px;
+  border: 2px solid var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--marquee-orange);
+}
+
+:focus-visible {
+  outline: 2px solid var(--marquee-orange);
+  outline-offset: 2px;
+}
+
 html,
 body {
   width: 100%;
@@ -44,6 +73,8 @@ body {
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scrollbar-color: var(--border-pixel) var(--bg-canvas);
+  scrollbar-width: thin;
 }
 
 a {
@@ -55,7 +86,70 @@ button {
   font-family: inherit;
   cursor: pointer;
   border: none;
+}
+
+button:focus:not(:focus-visible) {
   outline: none;
+}
+
+/* Utilidades tipográficas */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Indicador LED único de terminal arcade (reemplazo limpio de botones Mac) */
+.live-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--arcade-green);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.85);
+  display: inline-block;
+  flex-shrink: 0;
+  animation: arcade-led-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes arcade-led-pulse {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.terminal-station-label {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.arcade-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.avatar-initials-underlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+  font-weight: 800;
+  color: var(--marquee-orange);
+  letter-spacing: 0.04em;
+  user-select: none;
+  pointer-events: none;
+  z-index: 1;
 }
 
 /* Clases utilitarias Franky's Dark Arcade */
@@ -66,23 +160,23 @@ button {
   gap: 0.5rem;
   padding: 0.75rem 1.25rem;
   border-radius: 6px;
-  font-family: var(--font-arcade);
-  font-size: 0.75rem;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   border: 1px solid var(--border-pixel);
   box-shadow: var(--btn-bevel);
-  transition: all 0.15s ease-in-out;
+  transition: transform 0.15s ease-in-out, filter 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
   user-select: none;
 }
 
-.arcade-btn:hover {
-  filter: brightness(1.1);
+.arcade-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
   transform: translateY(-1px);
 }
 
-.arcade-btn:active {
+.arcade-btn:active:not(:disabled) {
   box-shadow: var(--btn-bevel-active);
   transform: translateY(1px);
 }
@@ -93,7 +187,7 @@ button {
   border-color: #0b7d56;
 }
 
-.arcade-btn-primary:hover {
+.arcade-btn-primary:hover:not(:disabled) {
   background-color: var(--arcade-green-hover);
 }
 
@@ -112,10 +206,11 @@ button {
 .arcade-badge {
   display: inline-flex;
   align-items: center;
+  gap: 0.35rem;
   padding: 0.25rem 0.65rem;
   border-radius: 9999px;
-  font-family: var(--font-arcade);
-  font-size: 0.625rem;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;

@@ -107,4 +107,51 @@ class AuthControllerSecurityTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
     }
+
+    @Test
+    @DisplayName("Petición sin token a /auth/me (ruta Nginx reescrita /api/auth/me -> /bff/auth/me) retorna 401 Unauthorized")
+    void shouldReturnUnauthorizedWhenNoTokenOnRewrittenAuthMe() throws Exception {
+        mockMvc.perform(get("/auth/me")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Petición con JWT válido a /auth/me retorna 200 OK")
+    void shouldReturnOkWhenValidJwtOnRewrittenAuthMe() throws Exception {
+        mockMvc.perform(get("/auth/me")
+                        .with(jwt()
+                                .jwt(jwt -> jwt
+                                        .claim("preferred_username", "jugador1@pasapalabra.bet")
+                                        .claim("realm_access", Map.of("roles", List.of("ROLE_USER"))))
+                                .authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("jugador1@pasapalabra.bet"))
+                .andExpect(jsonPath("$.roles[0]").value("ROLE_USER"));
+    }
+
+    @Test
+    @DisplayName("Petición con ROLE_USER a /admin/status (ruta Nginx reescrita) retorna 403 Forbidden")
+    void shouldReturnForbiddenWhenRoleUserAccessesRewrittenAdminStatus() throws Exception {
+        mockMvc.perform(get("/admin/status")
+                        .with(jwt()
+                                .jwt(jwt -> jwt.claim("preferred_username", "jugador1@pasapalabra.bet"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Petición a ruta inexistente autenticada retorna 404 Not Found y no 500")
+    void shouldReturn404WhenRouteDoesNotExist() throws Exception {
+        mockMvc.perform(get("/ruta-inexistente-e2e")
+                        .with(jwt()
+                                .jwt(jwt -> jwt.claim("preferred_username", "jugador1@pasapalabra.bet"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.error").value("Not Found"));
+    }
 }

@@ -1,9 +1,10 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { KeycloakService } from '../../core/services/keycloak.service';
 import { UserService } from '../../core/services/user.service';
 import { AvatarOption, AvatarSet } from '../../core/models/user.model';
+import { applyAvatarFallback, getAvatarInitials } from '../../core/utils/avatar-fallback';
 
 export interface HighScoreEntry {
   posicion: number;
@@ -26,6 +27,7 @@ export class LobbyComponent implements OnInit {
   public readonly user = this.userService.currentUser;
   public readonly currentAvatarSet = this.userService.currentAvatarSet;
   public readonly avatarOptions: AvatarOption[] = this.userService.getAvatarOptions();
+  private readonly loadedAvatars = signal<Record<string, boolean>>({});
 
   public readonly isLoggedIn = computed(() => {
     return !!this.user() || this.keycloakService.isLoggedIn();
@@ -71,5 +73,24 @@ export class LobbyComponent implements OnInit {
 
   public login(): void {
     this.keycloakService.login();
+  }
+
+  public onAvatarLoad(url: string | undefined | null): void {
+    if (!url) {
+      return;
+    }
+    this.loadedAvatars.update((curr) => ({ ...curr, [url]: true }));
+  }
+
+  public isAvatarLoaded(url: string | undefined | null): boolean {
+    return !!url && !!this.loadedAvatars()[url];
+  }
+
+  public getInitials(username: string | undefined | null): string {
+    return getAvatarInitials(username);
+  }
+
+  public onAvatarError(event: Event, username: string | undefined | null): void {
+    applyAvatarFallback(event, username);
   }
 }

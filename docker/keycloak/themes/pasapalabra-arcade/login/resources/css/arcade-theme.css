@@ -1,0 +1,256 @@
+/* ==========================================================================
+   Franky's Dark Arcade Theme for Keycloak (extends keycloak.v2)
+   Palette:
+     - Background: #121214
+     - Card Surface: #1a1a22
+     - Border: #2e2e38
+     - Marquee Orange: #faa21f
+     - Arcade Green: #10b981
+     - Text Primary: #f4f4f5
+     - Text Muted: #a1a1aa
+   ========================================================================== */
+
+:root {
+  --arcade-bg: #121214;
+  --arcade-surface: #1a1a22;
+  --arcade-surface-alt: #24242f;
+  --arcade-border: #2e2e38;
+  --arcade-orange: #faa21f;
+  --arcade-orange-hover: #ffb84d;
+  --arcade-green: #10b981;
+  --arcade-text: #f4f4f5;
+  --arcade-text-muted: #a1a1aa;
+  --arcade-danger: #ef4444;
+
+  --keycloak-card-top-color: #faa21f;
+  --pf-v5-global--BackgroundColor--100: #1a1a22;
+  --pf-v5-global--BackgroundColor--200: #121214;
+  --pf-v5-global--Color--100: #f4f4f5;
+  --pf-v5-global--Color--200: #a1a1aa;
+  --pf-v5-global--BorderColor--100: #2e2e38;
+  --pf-v5-global--primary-color--100: #faa21f;
+  --pf-v5-global--primary-color--200: #ffb84d;
+  --pf-v5-global--link--Color: #faa21f;
+  --pf-v5-global--link--Color--hover: #10b981;
+}
+
+html.login-pf,
+html.login-pf body,
+body#keycloak-bg {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(250, 162, 31, 0.14) 0%, transparent 55%),
+    radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.08) 0%, transparent 45%),
+    #121214 !important;
+  color: #f4f4f5 !important;
+  min-height: 100vh;
+}
+
+.pf-v5-c-login {
+  background: transparent !important;
+}
+
+#kc-header-wrapper {
+  font-family: 'Orbitron', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: #faa21f !important;
+  text-shadow: 0 0 16px rgba(250, 162, 31, 0.4);
+  margin-bottom: 0.75rem;
+}
+
+.pf-v5-c-login__main {
+  background-color: #1a1a22 !important;
+  border: 1px solid #2e2e38 !important;
+  border-top: 4px solid #faa21f !important;
+  border-radius: 12px !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 24px rgba(250, 162, 31, 0.08) !important;
+  color: #f4f4f5 !important;
+}
+
+.pf-v5-c-login__main-header {
+  border-top: none !important;
+  border-bottom: 1px solid #2e2e38;
+  padding-bottom: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+#kc-page-title,
+.pf-v5-c-login__main-header .pf-v5-c-title {
+  color: #f4f4f5 !important;
+  font-weight: 700;
+  letter-spacing: 0.75px;
+}
+
+.pf-v5-c-form__label-text,
+.pf-v5-c-check__label,
+.pf-v5-c-helper-text__item-text,
+.pf-v5-c-login__main-footer-band-item {
+  color: #e4e4e7 !important;
+}
+
+.pf-v5-c-form__label-required {
+  color: #faa21f !important;
+}
+
+/* Inputs & Selects */
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: #121214;
+  --pf-v5-c-form-control--Color: #f4f4f5;
+  --pf-v5-c-form-control--before--BorderColor: #2e2e38;
+  --pf-v5-c-form-control--after--BorderBottomColor: #faa21f;
+  background-color: #121214 !important;
+  color: #f4f4f5 !important;
+  border: 1px solid #2e2e38 !important;
+  border-radius: 8px !important;
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after {
+  display: none !important;
+}
+
+.pf-v5-c-form-control:focus-within {
+  border-color: #faa21f !important;
+  box-shadow: 0 0 0 2px rgba(250, 162, 31, 0.25) !important;
+}
+
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select,
+input#username,
+input#password,
+input#password-new,
+input#password-confirm,
+input#email,
+input#firstName,
+input#lastName {
+  background-color: #121214 !important;
+  color: #f4f4f5 !important;
+  caret-color: #faa21f;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #f4f4f5 !important;
+  -webkit-box-shadow: 0 0 0 1000px #121214 inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Password visibility toggle */
+.pf-v5-c-button.pf-m-control {
+  background-color: #24242f !important;
+  color: #e4e4e7 !important;
+  border: 1px solid #2e2e38 !important;
+  border-radius: 0 8px 8px 0 !important;
+}
+
+.pf-v5-c-button.pf-m-control:hover {
+  color: #faa21f !important;
+  border-color: #faa21f !important;
+}
+
+/* Remember me checkbox */
+#rememberMe,
+.pf-v5-c-check__input {
+  accent-color: #faa21f;
+}
+
+/* Primary Action Button */
+#kc-login,
+#kc-submit,
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: #faa21f;
+  --pf-v5-c-button--m-primary--Color: #121214;
+  background-color: #faa21f !important;
+  color: #121214 !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.75px;
+  border: none !important;
+  border-radius: 8px !important;
+  padding: 0.75rem 1.25rem !important;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+#kc-login:hover,
+#kc-submit:hover,
+.pf-v5-c-button.pf-m-primary:hover {
+  background-color: #ffb84d !important;
+  color: #121214 !important;
+  box-shadow: 0 0 18px rgba(250, 162, 31, 0.45);
+}
+
+/* Secondary / Back Buttons */
+.pf-v5-c-button.pf-m-secondary {
+  background-color: transparent !important;
+  color: #10b981 !important;
+  border: 1px solid #10b981 !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+
+.pf-v5-c-button.pf-m-secondary:hover {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+  color: #34d399 !important;
+}
+
+/* Links (Forgot password, Register, Back to login) */
+.pf-v5-c-login__main a,
+#kc-registration a,
+#kc-form-options a {
+  color: #faa21f !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pf-v5-c-login__main a:hover,
+#kc-registration a:hover,
+#kc-form-options a:hover {
+  color: #10b981 !important;
+  text-decoration: underline;
+}
+
+/* Footer band inside card */
+.pf-v5-c-login__main-footer-band {
+  background-color: transparent !important;
+  border-top: 1px solid #2e2e38;
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+
+/* Alerts & Validation errors */
+.pf-v5-c-alert {
+  background-color: #24242f !important;
+  border: 1px solid #2e2e38 !important;
+  border-radius: 8px !important;
+  color: #f4f4f5 !important;
+}
+
+.pf-v5-c-alert.pf-m-danger {
+  border-left: 4px solid #ef4444 !important;
+}
+
+.pf-v5-c-alert.pf-m-success {
+  border-left: 4px solid #10b981 !important;
+}
+
+.pf-v5-c-alert.pf-m-info,
+.pf-v5-c-alert.pf-m-warning {
+  border-left: 4px solid #faa21f !important;
+}
+
+.pf-v5-c-alert__title,
+.pf-v5-c-alert__description {
+  color: #f4f4f5 !important;
+}
+
+.pf-v5-c-helper-text__item.pf-m-error .pf-v5-c-helper-text__item-text,
+.kc-feedback-text {
+  color: #fca5a5 !important;
+}
+
+/* Language switcher in header */
+#login-select-toggle {
+  background-color: #121214 !important;
+  color: #f4f4f5 !important;
+}

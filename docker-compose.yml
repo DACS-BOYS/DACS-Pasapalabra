@@ -31,6 +31,13 @@ services:
       postgres:
         condition: service_healthy
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: dacs-mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
   keycloak:
     image: quay.io/keycloak/keycloak:latest
     container_name: dacs-keycloak
@@ -43,14 +50,21 @@ services:
       KC_HOSTNAME_URL: https://pasapalabra.bet/auth
     volumes:
       - ./docker/keycloak/pasapalabra-realm.json:/opt/keycloak/data/import/pasapalabra-realm.json:ro
+      - ./docker/keycloak/themes:/opt/keycloak/themes:ro
     ports:
       - "8080:8080"
+    depends_on:
+      - mailpit
 
   bff:
-    build: ./bff
+    build:
+      context: .
+      dockerfile: bff/Dockerfile
     container_name: dacs-bff
     environment:
       MS_BACKEND_URL: http://backend:9003/backend
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/pasapalabra/protocol/openid-connect/certs
     ports:
       - "9001:9001"
     depends_on:
@@ -61,7 +75,9 @@ services:
       - full
 
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     container_name: dacs-backend
     environment:
       DB_HOST: postgres

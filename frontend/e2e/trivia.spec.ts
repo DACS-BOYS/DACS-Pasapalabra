@@ -206,19 +206,19 @@ test.describe.serial('Pantalla de Trivia - Suite E2E Completa Franky Dark Arcade
     await expect(gameOverTitle).toContainText('TRIVIA COMPLETADA');
 
     // 2. Puntaje final y resumen de estadísticas
-    const finalScore = page.getByTestId('trivia-final-score');
+    const finalScore = page.getByTestId('summary-final-score');
     await expect(finalScore).toBeVisible();
     await expect(finalScore).toContainText('PTS');
 
-    const statsResumen = page.getByTestId('trivia-stats-resumen');
+    const statsResumen = page.getByTestId('summary-stats');
     await expect(statsResumen).toBeVisible();
 
     // 3. Botón de reiniciar partida
-    const reiniciarBtn = page.getByTestId('reiniciar-trivia-btn');
+    const reiniciarBtn = page.getByTestId('summary-replay-btn');
     await expect(reiniciarBtn).toBeVisible();
 
     // 4. Botón de volver al Lobby
-    const volverLobbyBtn = page.getByTestId('modal-volver-lobby-btn');
+    const volverLobbyBtn = page.getByTestId('summary-lobby-btn');
     await expect(volverLobbyBtn).toBeVisible();
     await volverLobbyBtn.click();
 

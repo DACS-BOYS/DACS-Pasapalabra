@@ -5,23 +5,25 @@
   white-space: nowrap;
   background-color: var(--marquee-orange);
   color: #121214;
-  font-family: var(--font-arcade);
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 0.35rem 0;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.28rem 0;
   border-bottom: 1px solid var(--border-dark);
   user-select: none;
 }
 
 .marquee-track {
   display: inline-flex;
-  gap: 2rem;
-  animation: marquee-scroll 25s linear infinite;
+  align-items: center;
+  gap: 1.5rem;
+  animation: marquee-scroll 28s linear infinite;
 }
 
 .marquee-item {
   display: inline-block;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 @keyframes marquee-scroll {
@@ -38,7 +40,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.85rem 1.5rem;
+  gap: 0.75rem;
+  padding: 0.7rem 1.5rem;
   background-color: var(--bg-card);
   border-bottom: 1px solid var(--border-pixel);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
@@ -50,49 +53,57 @@
 .navbar-brand {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.15rem;
+  min-width: 0;
 }
 
 .arcade-nav-link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  font-family: var(--font-arcade);
-  font-size: 0.7rem;
+  gap: 0.45rem;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   color: #cbd5e1;
   text-decoration: none;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid #334155;
-  border-radius: 4px;
-  background: rgba(30, 41, 59, 0.6);
-  transition: all 0.2s ease;
+  white-space: nowrap;
+  padding: 0.42rem 0.75rem;
+  border: 1px solid var(--border-pixel);
+  border-radius: 6px;
+  background: var(--bg-card-alt);
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
 }
 
 .arcade-nav-link:hover {
-  color: #faa21f;
-  border-color: #faa21f;
-  box-shadow: 0 0 8px rgba(250, 162, 31, 0.4);
+  color: var(--marquee-orange);
+  border-color: var(--marquee-orange);
+  background: rgba(250, 162, 31, 0.1);
   transform: translateY(-1px);
 }
 
-.nav-icon {
-  font-size: 0.8rem;
+.nav-svg-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--marquee-orange);
 }
 
 .brand-link {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
   text-decoration: none;
+  flex-shrink: 0;
 }
 
 .brand-title {
   font-family: var(--font-arcade);
-  font-size: 1rem;
+  font-size: clamp(0.75rem, 2.2vw, 1rem);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--text-primary);
-  text-shadow: 0 0 8px rgba(250, 162, 31, 0.3);
+  text-shadow: 0 0 8px rgba(250, 162, 31, 0.25);
+  white-space: nowrap;
 }
 
 .brand-accent {
@@ -100,7 +111,7 @@
 }
 
 .brand-version {
-  font-size: 0.55rem;
+  font-size: 0.65rem;
   padding: 0.15rem 0.45rem;
 }
 
@@ -108,24 +119,25 @@
 .navbar-actions {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
+  flex-shrink: 0;
 }
 
 .user-session-bar {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.75rem;
 }
 
 .admin-badge-link {
   text-decoration: none;
-  font-size: 0.6rem;
+  font-size: 0.7rem;
   padding: 0.3rem 0.6rem;
-  transition: all 0.2s ease;
+  transition: filter 0.2s ease, transform 0.2s ease;
 }
 
 .admin-badge-link:hover {
-  filter: brightness(1.2);
+  filter: brightness(1.15);
   transform: translateY(-1px);
 }
 
@@ -137,33 +149,37 @@
 }
 
 .role-tag {
-  font-size: 0.55rem;
-  padding: 0.1rem 0.4rem;
+  font-size: 0.62rem;
+  padding: 0.1rem 0.45rem;
 }
 
 .username-display {
-  font-family: var(--font-sub);
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
   color: var(--text-primary);
-  letter-spacing: 0.04em;
-  line-height: 1;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
 }
 
 .avatar-ring {
-  width: 40px;
-  height: 40px;
+  position: relative;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   border: 2px solid var(--border-pixel);
-  background-color: var(--bg-card-alt);
+  background: radial-gradient(circle at 30% 30%, #2a2a38, #14141b);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 6px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  flex-shrink: 0;
 }
 
 .navbar-avatar-img {
+  position: relative;
+  z-index: 2;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -171,24 +187,54 @@
 
 .logout-button {
   padding: 0.45rem 0.85rem;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 .login-button {
-  padding: 0.55rem 1.1rem;
-  font-size: 0.7rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
 }
 
 @media (max-width: 640px) {
   .navbar-container {
-    padding: 0.65rem 1rem;
+    padding: 0.55rem 0.7rem;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .navbar-brand {
+    gap: 0.45rem;
   }
 
   .brand-title {
-    font-size: 0.85rem;
+    font-size: clamp(0.52rem, 2.3vw, 0.82rem);
+  }
+
+  .arcade-nav-link {
+    padding: 0.3rem 0.48rem;
+    font-size: 0.66rem;
+    gap: 0.3rem;
+  }
+
+  .login-button {
+    padding: 0.38rem 0.58rem;
+    font-size: 0.66rem;
+  }
+
+  .logout-button {
+    padding: 0.36rem 0.55rem;
+    font-size: 0.66rem;
   }
 
   .user-meta {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand-version {
     display: none;
   }
 }

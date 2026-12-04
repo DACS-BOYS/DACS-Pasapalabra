@@ -1,23 +1,10 @@
 <div class="leaderboard-viewport">
-  <!-- Ticker Marquee Arcade Superior -->
-  <aside class="leaderboard-marquee" aria-label="Ticker arcade leaderboard">
-    <div class="marquee-track">
-      <span class="marquee-item">★ SALÓN DE LA FAMA ARCADE ★</span>
-      <span class="marquee-item">TEMPORADA 2026</span>
-      <span class="marquee-item">COMPITE POR EL PUESTO #1 SEMANAL Y GLOBAL</span>
-      <span class="marquee-item">★ SALÓN DE LA FAMA ARCADE ★</span>
-      <span class="marquee-item">TEMPORADA 2026</span>
-    </div>
-  </aside>
-
   <div class="leaderboard-layout-container">
     <!-- Encabezado Principal Retro Arcade -->
     <header class="leaderboard-header">
-      <div class="header-crt-lights">
-        <span class="crt-dot crt-red"></span>
-        <span class="crt-dot crt-yellow"></span>
-        <span class="crt-dot crt-green"></span>
-        <span class="crt-label">ARCADE LEADERBOARD TERMINAL</span>
+      <div class="header-terminal-bar">
+        <span class="live-indicator" aria-hidden="true"></span>
+        <span class="terminal-station-label">ARCADE LEADERBOARD TERMINAL</span>
       </div>
 
       <h1 class="leaderboard-title">
@@ -39,7 +26,18 @@
           role="tab"
           [attr.aria-selected]="activePeriodo() === 'SEMANAL'"
         >
-          <span class="tab-icon">⚡</span>
+          <svg
+            class="arcade-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+          </svg>
           <span>RANKING SEMANAL</span>
         </button>
 
@@ -52,7 +50,20 @@
           role="tab"
           [attr.aria-selected]="activePeriodo() === 'GLOBAL'"
         >
-          <span class="tab-icon">🌐</span>
+          <svg
+            class="arcade-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+            <path d="M2 12h20" />
+          </svg>
           <span>RANKING GLOBAL</span>
         </button>
       </div>
@@ -97,14 +108,21 @@
       <section class="current-user-card" data-testid="current-user-rank" aria-label="Tu posición actual">
         <div class="user-rank-badge">
           <span class="rank-label">TU PUESTO</span>
-          <span class="rank-number">#{{ userRank.posicion }}</span>
+          <span class="rank-number tabular-nums">#{{ userRank.posicion }}</span>
         </div>
 
         <div class="user-avatar-frame">
+          @if (!isAvatarLoaded(userRank.avatarUrl)) {
+            <span class="avatar-initials-underlay" aria-hidden="true">
+              {{ getInitials(userRank.username) }}
+            </span>
+          }
           <img
             [src]="userRank.avatarUrl"
             [alt]="userRank.username + ' avatar'"
             class="user-avatar-img"
+            (load)="onAvatarLoad(userRank.avatarUrl)"
+            (error)="onAvatarError($event, userRank.username)"
           />
         </div>
 
@@ -112,13 +130,13 @@
           <span class="user-alias">{{ userRank.username }}</span>
           <div class="user-subtags">
             <span class="arcade-badge arcade-badge-orange">{{ userRank.modoJuego }}</span>
-            <span class="user-aciertos-tag">{{ userRank.aciertos }}/{{ userRank.totalPreguntas }} ACIERTOS</span>
+            <span class="user-aciertos-tag tabular-nums">{{ userRank.aciertos }}/{{ userRank.totalPreguntas }} ACIERTOS</span>
           </div>
         </div>
 
         <div class="user-score-col">
           <span class="score-small-label">PUNTAJE</span>
-          <span class="score-big-number">{{ userRank.puntaje }} <small>PTS</small></span>
+          <span class="score-big-number tabular-nums">{{ userRank.puntaje }} <small>PTS</small></span>
         </div>
       </section>
     }
@@ -129,70 +147,154 @@
         <!-- 2do Lugar (Plata) -->
         @if (segundoPuesto(); as p2) {
           <div class="podium-card podium-silver" data-testid="podium-2">
-            <div class="podium-rank-tag">
-              <span class="podium-medal">🥈</span>
+            <div class="podium-rank-tag tag-silver">
+              <svg
+                class="arcade-icon medal-icon-silver"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="8" r="6" />
+                <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+              </svg>
               <span class="podium-place">2º LUGAR</span>
             </div>
 
             <div class="podium-avatar-frame frame-silver">
-              <img [src]="p2.avatarUrl" [alt]="p2.username + ' avatar plata'" class="podium-avatar-img" />
+              @if (!isAvatarLoaded(p2.avatarUrl)) {
+                <span class="avatar-initials-underlay avatar-initials-md" aria-hidden="true">
+                  {{ getInitials(p2.username) }}
+                </span>
+              }
+              <img
+                [src]="p2.avatarUrl"
+                [alt]="p2.username + ' avatar plata'"
+                class="podium-avatar-img"
+                (load)="onAvatarLoad(p2.avatarUrl)"
+                (error)="onAvatarError($event, p2.username)"
+              />
             </div>
 
             <h3 class="podium-player-name">{{ p2.username }}</h3>
             <span class="arcade-badge badge-mode">{{ p2.modoJuego }}</span>
 
             <div class="podium-score-box box-silver">
-              <span class="podium-score-num">{{ p2.puntaje }}</span>
+              <span class="podium-score-num tabular-nums">{{ p2.puntaje }}</span>
               <span class="podium-score-unit">PTS</span>
             </div>
-            <span class="podium-stats-sub">{{ p2.aciertos }}/{{ p2.totalPreguntas }} aciertos</span>
+            <span class="podium-stats-sub tabular-nums">{{ p2.aciertos }}/{{ p2.totalPreguntas }} aciertos</span>
           </div>
         }
 
         <!-- 1er Lugar (Oro - Central más alto) -->
         @if (primerPuesto(); as p1) {
           <div class="podium-card podium-gold" data-testid="podium-1">
-            <div class="crown-banner">👑 CAMPEÓN 👑</div>
+            <div class="crown-banner">
+              <svg
+                class="arcade-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" />
+                <path d="M5 21h14" />
+              </svg>
+              <span>CAMPEÓN</span>
+            </div>
             <div class="podium-rank-tag tag-gold">
-              <span class="podium-medal">🥇</span>
+              <svg
+                class="arcade-icon medal-icon-gold"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="8" r="6" />
+                <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+              </svg>
               <span class="podium-place">1º LUGAR</span>
             </div>
 
             <div class="podium-avatar-frame frame-gold">
-              <img [src]="p1.avatarUrl" [alt]="p1.username + ' avatar oro'" class="podium-avatar-img" />
+              @if (!isAvatarLoaded(p1.avatarUrl)) {
+                <span class="avatar-initials-underlay avatar-initials-lg" aria-hidden="true">
+                  {{ getInitials(p1.username) }}
+                </span>
+              }
+              <img
+                [src]="p1.avatarUrl"
+                [alt]="p1.username + ' avatar oro'"
+                class="podium-avatar-img"
+                (load)="onAvatarLoad(p1.avatarUrl)"
+                (error)="onAvatarError($event, p1.username)"
+              />
             </div>
 
             <h3 class="podium-player-name name-gold">{{ p1.username }}</h3>
             <span class="arcade-badge badge-mode-gold">{{ p1.modoJuego }}</span>
 
             <div class="podium-score-box box-gold">
-              <span class="podium-score-num score-gold">{{ p1.puntaje }}</span>
+              <span class="podium-score-num score-gold tabular-nums">{{ p1.puntaje }}</span>
               <span class="podium-score-unit unit-gold">PTS</span>
             </div>
-            <span class="podium-stats-sub sub-gold">{{ p1.aciertos }}/{{ p1.totalPreguntas }} aciertos</span>
+            <span class="podium-stats-sub sub-gold tabular-nums">{{ p1.aciertos }}/{{ p1.totalPreguntas }} aciertos</span>
           </div>
         }
 
         <!-- 3er Lugar (Bronce) -->
         @if (tercerPuesto(); as p3) {
           <div class="podium-card podium-bronze" data-testid="podium-3">
-            <div class="podium-rank-tag">
-              <span class="podium-medal">🥉</span>
+            <div class="podium-rank-tag tag-bronze">
+              <svg
+                class="arcade-icon medal-icon-bronze"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="8" r="6" />
+                <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
+              </svg>
               <span class="podium-place">3º LUGAR</span>
             </div>
 
             <div class="podium-avatar-frame frame-bronze">
-              <img [src]="p3.avatarUrl" [alt]="p3.username + ' avatar bronce'" class="podium-avatar-img" />
+              @if (!isAvatarLoaded(p3.avatarUrl)) {
+                <span class="avatar-initials-underlay avatar-initials-md" aria-hidden="true">
+                  {{ getInitials(p3.username) }}
+                </span>
+              }
+              <img
+                [src]="p3.avatarUrl"
+                [alt]="p3.username + ' avatar bronce'"
+                class="podium-avatar-img"
+                (load)="onAvatarLoad(p3.avatarUrl)"
+                (error)="onAvatarError($event, p3.username)"
+              />
             </div>
 
             <h3 class="podium-player-name">{{ p3.username }}</h3>
             <span class="arcade-badge badge-mode">{{ p3.modoJuego }}</span>
 
             <div class="podium-score-box box-bronze">
-              <span class="podium-score-num">{{ p3.puntaje }}</span>
+              <span class="podium-score-num tabular-nums">{{ p3.puntaje }}</span>
               <span class="podium-score-unit">PTS</span>
             </div>
-            <span class="podium-stats-sub">{{ p3.aciertos }}/{{ p3.totalPreguntas }} aciertos</span>
+            <span class="podium-stats-sub tabular-nums">{{ p3.aciertos }}/{{ p3.totalPreguntas }} aciertos</span>
           </div>
         }
       </div>
@@ -216,17 +318,26 @@
             @for (item of rosterTop10(); track item.idUsuario; let i = $index) {
               <tr class="ranking-row" data-testid="ranking-row">
                 <td class="td-puesto">
-                  <span class="puesto-badge" [class.top-three]="item.posicion <= 3">
+                  <span class="puesto-badge tabular-nums" [class.top-three]="item.posicion <= 3">
                     #{{ item.posicion }}
                   </span>
                 </td>
                 <td class="td-jugador">
                   <div class="player-cell">
-                    <img
-                      [src]="item.avatarUrl"
-                      [alt]="item.username + ' avatar'"
-                      class="row-avatar-img"
-                    />
+                    <div class="row-avatar-frame">
+                      @if (!isAvatarLoaded(item.avatarUrl)) {
+                        <span class="avatar-initials-underlay avatar-initials-sm" aria-hidden="true">
+                          {{ getInitials(item.username) }}
+                        </span>
+                      }
+                      <img
+                        [src]="item.avatarUrl"
+                        [alt]="item.username + ' avatar'"
+                        class="row-avatar-img"
+                        (load)="onAvatarLoad(item.avatarUrl)"
+                        (error)="onAvatarError($event, item.username)"
+                      />
+                    </div>
                     <span class="player-alias">{{ item.username }}</span>
                   </div>
                 </td>
@@ -236,13 +347,13 @@
                   </span>
                 </td>
                 <td class="td-aciertos">
-                  <span class="aciertos-cell">{{ item.aciertos }}/{{ item.totalPreguntas }}</span>
+                  <span class="aciertos-cell tabular-nums">{{ item.aciertos }}/{{ item.totalPreguntas }}</span>
                 </td>
                 <td class="td-puntaje">
-                  <span class="score-cell">{{ item.puntaje }} <small>PTS</small></span>
+                  <span class="score-cell tabular-nums">{{ item.puntaje }} <small>PTS</small></span>
                 </td>
                 <td class="td-fecha">
-                  <span class="fecha-cell">{{ item.fechaRegistro | date:'dd/MM/yyyy' }}</span>
+                  <span class="fecha-cell tabular-nums">{{ item.fechaRegistro | date:'dd/MM/yyyy' }}</span>
                 </td>
               </tr>
             }
@@ -259,7 +370,21 @@
         (click)="jugarRosco()"
         data-testid="play-rosco-btn"
       >
-        <span class="action-icon">🎯</span>
+        <svg
+          class="arcade-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 3v2" />
+          <path d="M12 19v2" />
+        </svg>
         <span>JUGAR ROSCO</span>
       </button>
 
@@ -269,7 +394,20 @@
         (click)="jugarTrivia()"
         data-testid="play-trivia-btn"
       >
-        <span class="action-icon">❓</span>
+        <svg
+          class="arcade-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <path d="M12 17h.01" />
+        </svg>
         <span>JUGAR TRIVIA</span>
       </button>
 
@@ -279,7 +417,18 @@
         (click)="volverAlLobby()"
         data-testid="back-lobby-btn"
       >
-        <span class="action-icon">◀</span>
+        <svg
+          class="arcade-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m15 18-6-6 6-6" />
+        </svg>
         <span>VOLVER AL LOBBY</span>
       </button>
     </footer>

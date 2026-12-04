@@ -48,10 +48,30 @@ export class RoscoComponent implements OnInit, OnDestroy {
 
   public textoRespuesta: string = '';
 
+  public readonly aciertosCount = computed(() => {
+    const p = this.partida();
+    return p ? p.letras.filter((l) => l.estado === 'ACERTADA').length : 0;
+  });
+
+  public readonly erroresCount = computed(() => {
+    const p = this.partida();
+    return p ? p.letras.filter((l) => l.estado === 'ERRADA').length : 0;
+  });
+
+  public readonly pendientesCount = computed(() => {
+    const p = this.partida();
+    if (!p) {
+      return 0;
+    }
+    return p.letras.filter(
+      (l) => l.estado === 'PENDIENTE' || l.estado === 'PASADA' || l.estado === 'ACTUAL'
+    ).length;
+  });
+
   /**
    * Distribución circular matemática de las 25 letras alrededor del rosco.
    * La letra A (índice 0) se ubica en la posición superior (-90° / 12 o'clock),
-   * y las siguientes avanzan en sentido horario.
+   * y las siguientes avanzan en sentido horario en radio 43%.
    */
   public readonly letrasPosicionadas = computed<LetraPosicionada[]>(() => {
     const p = this.partida();
@@ -60,7 +80,7 @@ export class RoscoComponent implements OnInit, OnDestroy {
     }
 
     const total = p.letras.length;
-    const radioPct = 42; // Distancia desde el centro en porcentaje del contenedor
+    const radioPct = 43;
 
     return p.letras.map((letra, index) => {
       const anguloDeg = index * (360 / total) - 90;
