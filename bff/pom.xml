@@ -74,12 +74,6 @@
 			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
-		<!-- Acuerdense de poner esto como libreria -->
-		<dependency>
-			<groupId>com.dacs</groupId>
-			<artifactId>DtosCompartidos</artifactId>
-			<version>0.0.1-SNAPSHOT</version>
-		</dependency>
 	</dependencies>
 
 	<dependencyManagement>

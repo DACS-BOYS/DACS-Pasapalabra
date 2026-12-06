@@ -6,7 +6,6 @@ services:
       POSTGRES_DB: dacs_db
       POSTGRES_USER: dacs_user
       POSTGRES_PASSWORD: dacs2026
-      POSTGRES_PASSWORD: dacs2026
     ports:
       - "5432:5432"
     volumes:
