@@ -56,6 +56,22 @@ services:
     depends_on:
       - mailpit
 
+  local-https:
+    image: nginx:alpine
+    container_name: dacs-local-https
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/local-https/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./.local/dev-certs:/etc/nginx/certs:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - keycloak
+    profiles:
+      - local-https
+
   bff:
     build:
       context: .

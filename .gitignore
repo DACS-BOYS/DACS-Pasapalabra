@@ -35,6 +35,7 @@ pnpm-debug.log*
 DEVELOPER_LOCAL.md
 *.local.md
 .agents/developer_local.md
+/.local/dev-certs/
 deploy-frontend-local.sh
 *.local.sh
 

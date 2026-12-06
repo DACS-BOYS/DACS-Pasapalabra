@@ -25,103 +25,104 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class PlayerProfileControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+        @Autowired
+        private MockMvc mockMvc;
 
-    @MockBean
-    private BackendPlayerProfileClient backendPlayerProfileClient;
+        @MockBean
+        private BackendPlayerProfileClient backendPlayerProfileClient;
 
-    @MockBean
-    private JwtDecoder jwtDecoder;
+        @MockBean
+        private JwtDecoder jwtDecoder;
 
-    @BeforeEach
-    void setUp() {
-        when(backendPlayerProfileClient.getStats("kc-sub-123"))
-                .thenReturn(new BackendPlayerProfileClient.BackendUserStatsResponse(14, 9, 1540, 3, 12));
-    }
+        @BeforeEach
+        void setUp() {
+                when(backendPlayerProfileClient.getStats("kc-sub-123"))
+                                .thenReturn(new BackendPlayerProfileClient.BackendUserStatsResponse(14, 9, 1540, 3,
+                                                12));
+        }
 
-    @Test
-    void anonymousRequestIsUnauthorized() throws Exception {
-        mockMvc.perform(get("/bff/api/player/profile"))
-                .andExpect(status().isUnauthorized());
-    }
+        @Test
+        void anonymousRequestIsUnauthorized() throws Exception {
+                mockMvc.perform(get("/bff/api/player/profile"))
+                                .andExpect(status().isUnauthorized());
+        }
 
-    @Test
-    void userReceivesProfileDerivedFromJwtAndPersistedStats() throws Exception {
-        mockMvc.perform(get("/bff/api/player/profile")
-                        .param("idUsuario", "attacker-controlled-id")
-                        .with(jwt()
+        @Test
+        void userReceivesProfileDerivedFromJwtAndPersistedStats() throws Exception {
+                mockMvc.perform(get("/bff/api/player/profile")
+                                .param("idUsuario", "attacker-controlled-id")
+                                .with(jwt()
+                                                .jwt(token -> token
+                                                                .subject("kc-sub-123")
+                                                                .claim("preferred_username", "player-one")
+                                                                .claim("email", "player@example.test"))
+                                                .authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                                .accept(MediaType.APPLICATION_JSON))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.idUsuario").value("kc-sub-123"))
+                                .andExpect(jsonPath("$.username").value("player-one"))
+                                .andExpect(jsonPath("$.email").value("player@example.test"))
+                                .andExpect(jsonPath("$.roles[0]").value("ROLE_USER"))
+                                .andExpect(jsonPath("$.stats.partidasJugadas").value(14))
+                                .andExpect(jsonPath("$.stats.partidasGanadas").value(9))
+                                .andExpect(jsonPath("$.stats.puntajeAcumulado").value(1540))
+                                .andExpect(jsonPath("$.stats.posicionRankingSemanal").value(3))
+                                .andExpect(jsonPath("$.stats.posicionRankingGlobal").value(12));
+
+                verify(backendPlayerProfileClient).getStats("kc-sub-123");
+        }
+
+        @Test
+        void adminCanReceiveProfile() throws Exception {
+                mockMvc.perform(get("/api/player/profile")
+                                .with(jwt()
+                                                .jwt(token -> token
+                                                                .subject("kc-sub-123")
+                                                                .claim("preferred_username", "admin"))
+                                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
+                                .accept(MediaType.APPLICATION_JSON))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.roles[0]").value("ROLE_ADMIN"));
+        }
+
+        @Test
+        void authenticatedCallerWithoutAllowedRoleIsForbidden() throws Exception {
+                mockMvc.perform(get("/bff/api/player/profile")
+                                .with(jwt()
+                                                .jwt(token -> token
+                                                                .subject("kc-sub-123")
+                                                                .claim("preferred_username", "no-role"))
+                                                .authorities(new SimpleGrantedAuthority("SCOPE_openid"))))
+                                .andExpect(status().isForbidden());
+        }
+
+        @Test
+        void backendNotFoundPropagatesAsPublicNotFound() throws Exception {
+                when(backendPlayerProfileClient.getStats("kc-sub-123"))
+                                .thenThrow(new ResourceNotFoundException("profile absent"));
+
+                mockMvc.perform(get("/bff/api/player/profile")
+                                .with(userJwt()))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.status").value(404));
+        }
+
+        @Test
+        void backendFailureMapsToBadGateway() throws Exception {
+                when(backendPlayerProfileClient.getStats("kc-sub-123"))
+                                .thenThrow(new UpstreamServiceException("backend unavailable"));
+
+                mockMvc.perform(get("/bff/api/player/profile")
+                                .with(userJwt()))
+                                .andExpect(status().isBadGateway())
+                                .andExpect(jsonPath("$.status").value(502));
+        }
+
+        private org.springframework.test.web.servlet.request.RequestPostProcessor userJwt() {
+                return jwt()
                                 .jwt(token -> token
-                                        .subject("kc-sub-123")
-                                        .claim("preferred_username", "player-one")
-                                        .claim("email", "player@example.test"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_USER")))
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.idUsuario").value("kc-sub-123"))
-                .andExpect(jsonPath("$.username").value("player-one"))
-                .andExpect(jsonPath("$.email").value("player@example.test"))
-                .andExpect(jsonPath("$.roles[0]").value("ROLE_USER"))
-                .andExpect(jsonPath("$.stats.partidasJugadas").value(14))
-                .andExpect(jsonPath("$.stats.partidasGanadas").value(9))
-                .andExpect(jsonPath("$.stats.puntajeAcumulado").value(1540))
-                .andExpect(jsonPath("$.stats.posicionRankingSemanal").value(3))
-                .andExpect(jsonPath("$.stats.posicionRankingGlobal").value(12));
-
-        verify(backendPlayerProfileClient).getStats("kc-sub-123");
-    }
-
-    @Test
-    void adminCanReceiveProfile() throws Exception {
-        mockMvc.perform(get("/api/player/profile")
-                        .with(jwt()
-                                .jwt(token -> token
-                                        .subject("kc-sub-123")
-                                        .claim("preferred_username", "admin"))
-                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.roles[0]").value("ROLE_ADMIN"));
-    }
-
-    @Test
-    void authenticatedCallerWithoutAllowedRoleIsForbidden() throws Exception {
-        mockMvc.perform(get("/bff/api/player/profile")
-                        .with(jwt()
-                                .jwt(token -> token
-                                        .subject("kc-sub-123")
-                                        .claim("preferred_username", "no-role"))
-                                .authorities(new SimpleGrantedAuthority("SCOPE_openid"))))
-                .andExpect(status().isForbidden());
-    }
-
-    @Test
-    void backendNotFoundPropagatesAsPublicNotFound() throws Exception {
-        when(backendPlayerProfileClient.getStats("kc-sub-123"))
-                .thenThrow(new ResourceNotFoundException("profile absent"));
-
-        mockMvc.perform(get("/bff/api/player/profile")
-                        .with(userJwt()))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404));
-    }
-
-    @Test
-    void backendFailureMapsToBadGateway() throws Exception {
-        when(backendPlayerProfileClient.getStats("kc-sub-123"))
-                .thenThrow(new UpstreamServiceException("backend unavailable"));
-
-        mockMvc.perform(get("/bff/api/player/profile")
-                        .with(userJwt()))
-                .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.status").value(502));
-    }
-
-    private org.springframework.test.web.servlet.request.RequestPostProcessor userJwt() {
-        return jwt()
-                .jwt(token -> token
-                        .subject("kc-sub-123")
-                        .claim("preferred_username", "player-one"))
-                .authorities(new SimpleGrantedAuthority("ROLE_USER"));
-    }
+                                                .subject("kc-sub-123")
+                                                .claim("preferred_username", "player-one"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_USER"));
+        }
 }

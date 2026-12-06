@@ -1,59 +1,86 @@
-# DacsPasapalabra
+# Frontend - DACS Pasapalabra & Trivia
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.0.4.
+Aplicación Angular standalone. Para preparar Docker, Keycloak, Nginx y todos los servicios desde un equipo nuevo, sigue la guía principal en [../README.md](../README.md).
 
-## Development server
+## Requisitos
 
-To start a local development server, run:
+- Node.js compatible con Angular CLI 22: Node 22.22.3 o posterior dentro de 22.x, Node 24.15.0 o posterior dentro de 24.x, o Node 26 o posterior.
+- pnpm 12.3.4, indicado en `package.json`.
+- Para probar el flujo completo de autenticación local: Docker, el proxy HTTPS local y la entrada de `pasapalabra.bet` en el archivo `hosts`. Consulta [../README.md](../README.md).
 
-```bash
-ng serve
+## Preparar el frontend
+
+Desde esta carpeta, instala las dependencias con el lockfile:
+
+```powershell
+pnpm install --frozen-lockfile
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Repite este paso al clonar el repositorio en otro equipo o después de actualizar `pnpm-lock.yaml`.
 
-## Code scaffolding
+## Ejecutar en desarrollo
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### Integración con el proxy Nginx local
 
-```bash
-ng generate component component-name
+Nginx debe poder alcanzar el servidor de desarrollo desde Docker. En Windows, inicia todos los servicios locales desde la raíz con `.\start-local.ps1` siguiendo la guía principal.
+
+Para iniciar solo Angular manualmente (desde esta carpeta, en cualquier sistema):
+
+```powershell
+pnpm exec ng serve --host 0.0.0.0 --port 4200
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+El servidor acepta el hostname `pasapalabra.bet`, que está permitido explícitamente en `angular.json`; no desactives la validación del host. Abre `https://pasapalabra.bet` para probar juntos Angular, el BFF y Keycloak.
 
-```bash
-ng generate --help
+### Ejecutar solo el servidor Angular
+
+Para desarrollar la interfaz sin pasar por Nginx:
+
+```powershell
+pnpm start
 ```
 
-## Building
+Angular queda disponible en `http://localhost:4200/`. Este modo sirve para revisar la interfaz, pero no sustituye la configuración HTTPS para probar el flujo completo de autenticación/API: los entornos del frontend apuntan a `https://pasapalabra.bet`.
 
-To build the project run:
+## Compilar y probar
 
-```bash
-ng build
+Build de producción:
+
+```powershell
+pnpm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Pruebas unitarias con Vitest:
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
+```powershell
+pnpm test
 ```
 
-## Running end-to-end tests
+Pruebas E2E con Playwright en el modo configurado por el proyecto:
 
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
+```powershell
+pnpm run test:e2e
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Modo headless:
 
-## Additional Resources
+```powershell
+pnpm run test:e2e:headless
+```
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Si Playwright informa que falta el navegador, instala Chromium con:
+
+```powershell
+pnpm exec playwright install chromium
+```
+
+## Configuración y diagnóstico
+
+Los endpoints de desarrollo y producción están definidos en `src/environments/` y usan:
+
+- API: `https://pasapalabra.bet/api`
+- Keycloak: `https://pasapalabra.bet/auth`, realm `pasapalabra`, cliente `pasapalabra-frontend`
+
+Si `https://pasapalabra.bet/` muestra `502 Bad Gateway`, confirma que Angular esté iniciado en el puerto `4200` con `--host 0.0.0.0`, que Nginx esté activo y que el equipo tenga la entrada `127.0.0.1 pasapalabra.bet` en su archivo `hosts`.
+
+Si el navegador muestra un error de certificado, sigue los pasos para crear y confiar el certificado local en [../README.md](../README.md). Cada integrante debe generar su propio certificado; no compartas la clave privada.

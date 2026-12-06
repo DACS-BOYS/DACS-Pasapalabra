@@ -1,74 +1,252 @@
 # DACS - Pasapalabra & Trivia
 
-Proyecto integrador de Desarrollo de Aplicaciones Cliente Servidor (DACS).
+Proyecto integrador de Desarrollo de Aplicaciones Cliente Servidor (DACS). Esta guía permite que cada integrante prepare su propio equipo y ejecute la aplicación en desarrollo. Está pensada para Windows con Docker Desktop; al final se incluyen comandos manuales para macOS y Linux.
 
-## Requisitos previos
+La configuración local usa Docker para PostgreSQL, Keycloak, Mailpit, pgAdmin y el proxy Nginx opcional. Backend, BFF, el mock del Rosco y Angular se pueden ejecutar en el equipo anfitrión.
 
-- Docker y Docker Compose
-- Java 21 (JDK) y Apache Maven 3.9+
-- Node.js (v20+) y pnpm (gestor obligatorio para el frontend)
+Para comandos propios del frontend, consulta [frontend/README.md](./frontend/README.md).
 
----
+## Requisitos
 
-## 1. Infraestructura Base (PostgreSQL, pgAdmin y Keycloak)
+### Obligatorios
 
-Desde la raíz del repositorio, iniciar los servicios con Docker Compose:
+- Git para obtener el repositorio.
+- Docker Desktop en Windows, o Docker Engine en macOS/Linux, con Docker Compose v2.
+- Un navegador actualizado.
+
+### Para ejecutar servicios de aplicación en el equipo
+
+- JDK 21.
+- Apache Maven 3.9 o posterior.
+- Node.js compatible con Angular CLI 22: Node 22.22.3 o posterior dentro de 22.x, Node 24.15.0 o posterior dentro de 24.x, o Node 26 o posterior.
+- pnpm 12.3.4, la versión declarada por el proyecto.
+- Python 3 para ejecutar localmente el mock del Rosco.
+- PowerShell 5.1 o posterior para usar `start-local.ps1` en Windows.
+
+Java y Maven no son necesarios en el equipo si se elige el perfil Docker `full` para Backend y BFF. Node.js y pnpm sí son necesarios para servir Angular localmente.
+
+Antes de comenzar, confirma que estén disponibles:
+
+```powershell
+docker compose version
+java -version
+mvn -version
+node --version
+pnpm --version
+py -3 --version
+```
+
+En macOS/Linux, usa `python3 --version` en lugar de `py -3 --version`. La versión de pnpm debe ser `12.3.4`.
+
+## 1. Obtener y preparar el repositorio
+
+En cada equipo, clona el repositorio y entra a su carpeta:
+
+```text
+git clone https://github.com/DACS-BOYS/DACS-Pasapalabra.git
+cd DACS-Pasapalabra
+```
+
+Instala las dependencias del frontend una vez:
+
+```powershell
+cd frontend
+pnpm install --frozen-lockfile
+cd ..
+```
+
+Si Corepack está disponible y todavía no tienes pnpm 12.3.4, puedes activarlo con:
+
+```powershell
+corepack enable
+corepack prepare pnpm@12.3.4 --activate
+```
+
+No compartas entre equipos la carpeta `.local\dev-certs`; cada integrante debe generar su propio certificado local. Los logs de ejecución también son locales y no se necesitan para preparar otro equipo.
+
+## 2. Preparar e iniciar la infraestructura Docker
+
+### 2.1. Configurar el dominio local
+
+La aplicación y Keycloak usan `pasapalabra.bet`. Para que ese dominio apunte al equipo local, agrega esta línea al archivo `hosts` del sistema:
+
+```text
+127.0.0.1 pasapalabra.bet
+```
+
+Ubicaciones habituales:
+
+- Windows: `C:\Windows\System32\drivers\etc\hosts` (editar como administrador).
+- macOS/Linux: `/etc/hosts`.
+
+Esta entrada es local a cada equipo; no configura acceso desde otros dispositivos de la red.
+
+### 2.2. Crear el certificado HTTPS de desarrollo
+
+Nginx requiere un certificado con `pasapalabra.bet` como SAN. Desde la raíz del repositorio, crea una clave y un certificado por equipo.
+
+En PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force .local\dev-certs | Out-Null
+docker run --rm `
+  --mount "type=bind,source=$((Get-Location).Path)\.local\dev-certs,target=/certs" `
+  alpine:3.22 sh -c 'apk add --no-cache openssl >/dev/null && openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /certs/pasapalabra.bet.key -out /certs/pasapalabra.bet.crt -subj "/CN=pasapalabra.bet" -addext "subjectAltName=DNS:pasapalabra.bet"'
+```
+
+En macOS/Linux:
 
 ```bash
+mkdir -p .local/dev-certs
+docker run --rm \
+  --mount "type=bind,source=$(pwd)/.local/dev-certs,target=/certs" \
+  alpine:3.22 sh -c 'apk add --no-cache openssl >/dev/null && openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /certs/pasapalabra.bet.key -out /certs/pasapalabra.bet.crt -subj "/CN=pasapalabra.bet" -addext "subjectAltName=DNS:pasapalabra.bet"'
+```
+
+Los archivos quedan en `.local/dev-certs/`, excluidos de Git. Para evitar la advertencia del navegador, confía el archivo `.crt` en el almacén de certificados local del sistema/navegador. En Windows, para el usuario actual:
+
+```powershell
+certutil.exe -user -addstore Root .\.local\dev-certs\pasapalabra.bet.crt
+```
+
+Acepta la confirmación solo si generaste ese certificado en este equipo para el entorno local. El certificado no es para producción. Puede quitarse desde `certmgr.msc`, en **Entidades de certificación raíz de confianza > Certificados**.
+
+### 2.3. Iniciar PostgreSQL, Keycloak y Nginx
+
+Desde la raíz:
+
+```powershell
 docker compose up -d postgres keycloak pgadmin
+docker compose --profile local-https up -d local-https
 ```
 
-Accesos:
-- PostgreSQL 16: `localhost:5432` (base: `dacs_db`, usuario: `dacs_user`, pass: `dacs2026`)
-- pgAdmin 4: `http://localhost:5050` (correo: `admin@pasapalabra.bet`, pass: `admin`)
-- Keycloak SSO: `http://localhost:8080/auth` (admin: `temp_admin`, pass: `admin`, realm: `pasapalabra`)
+Keycloak inicia Mailpit como dependencia e importa el realm `pasapalabra` desde `docker/keycloak/pasapalabra-realm.json`. Espera a que los contenedores estén listos:
 
----
+```powershell
+docker compose ps
+docker compose logs -f keycloak
+```
 
-## 2. Microservicios Backend (Spring Boot Java 21)
+Nginx escucha en los puertos 80 y 443, redirige HTTP a HTTPS y enruta:
 
-Ejecución local en desarrollo (terminal o IDE):
+- `/` a Angular en el puerto `4200` del equipo, con hot reload.
+- `/api/` al BFF en `9001/bff/`.
+- `/auth/` a Keycloak en la red Docker.
 
-### BFF (Backend For Frontend - Puerto 9001)
+Para levantar solo la infraestructura sin Nginx, omite el perfil `local-https`.
+
+## 3. Iniciar Backend, BFF, mock y frontend en Windows
+
+Con Docker e infraestructura listos, abre PowerShell en la raíz y configura el acceso local de BFF a las llaves públicas de Keycloak. Esto evita que el BFF tenga que descubrirlas mediante el certificado HTTPS autofirmado; la validación del issuer sigue usando `https://pasapalabra.bet`.
+
+```powershell
+$env:SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI = "http://localhost:8080/auth/realms/pasapalabra/protocol/openid-connect/certs"
+.\start-local.ps1
+```
+
+El lanzador abre terminales separadas para:
+
+| Servicio | Puerto |
+|---|---:|
+| Backend | 9003 |
+| BFF | 9001 |
+| Mock del Rosco | 9002 |
+| Angular | 4200 |
+
+Angular escucha en `0.0.0.0:4200` para que el contenedor Nginx llegue al equipo anfitrión. La configuración permite el host `pasapalabra.bet` y mantiene activa la validación de hosts.
+
+Los logs se guardan en `logs\dev-start\`. Para revisar el inicio del proxy y Keycloak:
+
+```powershell
+docker compose --profile local-https logs --tail=100 local-https keycloak
+```
+
+El lanzador no inicia ni detiene Docker. Comprueba PostgreSQL y Keycloak antes de abrir las terminales; también detecta puertos ocupados. No lo ejecutes junto con el perfil `full` de Docker, ya que ambos modos intentarían usar los mismos puertos.
+
+Para verificar dependencias y puertos sin abrir servicios:
+
+```powershell
+.\start-local.ps1 -ValidateOnly
+```
+
+## 4. Iniciar manualmente en macOS/Linux
+
+El lanzador `start-local.ps1` es para Windows. En macOS/Linux, mantén una terminal por servicio y ejecuta estos comandos desde la raíz del repositorio.
+
+Mock del Rosco:
+
 ```bash
-cd bff
-mvn spring-boot:run
+cd mock/rosco-words
+python3 server.py
 ```
 
-### Backend (Dominio y Persistencia - Puerto 9003)
+Backend:
+
 ```bash
 cd backend
-mvn spring-boot:run
+ROSCO_WORDS_API_URL=http://localhost:9002/api/palabra/lista mvn spring-boot:run
 ```
 
-Nota: Para levantar todo el backend contenerizado con Docker en lugar del IDE local, ejecutar `docker compose --profile full up -d`.
+BFF:
 
----
+```bash
+cd bff
+SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://localhost:8080/auth/realms/pasapalabra/protocol/openid-connect/certs mvn spring-boot:run
+```
 
-## 3. Frontend (Angular)
-
-El proyecto utiliza estrictamente `pnpm`:
+Frontend:
 
 ```bash
 cd frontend
-pnpm install
-pnpm start
+pnpm exec ng serve --host 0.0.0.0 --port 4200
 ```
 
-La aplicación estará disponible en `http://localhost:4200`.
+Después abre `https://pasapalabra.bet`.
 
-Para compilar la versión de producción:
+### Alternativa: Backend y BFF en Docker
+
+El perfil `full` ejecuta Backend, BFF y el mock del Rosco en contenedores. Para usarlos junto con Nginx, desde la raíz:
+
 ```bash
-pnpm run build
+docker compose --profile full --profile local-https up -d
 ```
 
----
+Angular sigue ejecutándose en el equipo anfitrión. Inícialo desde `frontend/` con `pnpm exec ng serve --host 0.0.0.0 --port 4200`. No ejecutes también `start-local.ps1`, porque sus puertos ya estarán ocupados por los contenedores.
 
-## 4. Proxy Inverso y Dominio Local (Nginx)
+## 5. Accesos locales y credenciales de desarrollo
 
-El tráfico unificado se atiende bajo el dominio local `https://pasapalabra.bet`. El proxy Nginx se gestiona de forma externa al repositorio:
-- Redirige `/auth/` hacia Keycloak (`localhost:8080`).
-- Redirige `/api/` hacia el BFF (`localhost:9001/bff/`).
-- Sirve los archivos estáticos de Angular compilados en `frontend/dist/dacs-pasapalabra/browser/`.
+| Servicio | URL o conexión | Credenciales locales |
+|---|---|---|
+| Aplicación | `https://pasapalabra.bet` | Crear/iniciar sesión en Keycloak |
+| Keycloak | `http://localhost:8080/auth` | Admin: `temp_admin` / `admin`; realm: `pasapalabra` |
+| PostgreSQL | `localhost:5432`, base `dacs_db` | Usuario: `dacs_user`; clave: `dacs2026` |
+| pgAdmin | `http://localhost:5050` | `admin@pasapalabra.bet` / `admin` |
+| Mailpit | `http://localhost:8025` | Sin autenticación |
 
-Para registrar rutas locales específicas de tu máquina (ubicación de Nginx, alias o puertos personales), copia `DEVELOPER_LOCAL.example.md` como `DEVELOPER_LOCAL.md` (archivo privado ignorado por Git).
+Son credenciales de desarrollo definidas en el Compose del proyecto; no deben reutilizarse en producción. Los correos de registro/verificación se pueden consultar en Mailpit.
+
+## 6. Dependencia del conector
+
+En este checkout no hay un servicio `conector/`. El BFF tiene por defecto `MS_CONECTOR_URL=http://localhost:9002/conector`, mientras que el mock incluido en `mock/rosco-words` expone `/api/palabra/lista` en ese puerto. Por lo tanto, los endpoints del BFF que necesiten el conector no estarán disponibles hasta ejecutar un conector compatible. Si se dispone de uno, configura `MS_CONECTOR_URL` antes de iniciar el BFF.
+
+## 7. Diagnóstico y apagado
+
+- **Nginx muestra `502 Bad Gateway` en `/`:** inicia Angular en el puerto `4200` y comprueba que escuche en `0.0.0.0`, no solo en `localhost`. Revisa `docker compose --profile local-https logs --tail=100 local-https`.
+- **El navegador muestra `NET::ERR_CERT_AUTHORITY_INVALID`:** confía el certificado local `.crt` como se explica arriba. No compartas la clave `.key`.
+- **El navegador no resuelve `pasapalabra.bet`:** confirma la línea del archivo `hosts` y vuelve a abrir el navegador.
+- **Un servicio no inicia:** revisa las terminales y `logs\dev-start\`; verifica que los puertos de la tabla estén libres.
+- **PostgreSQL rechaza la conexión:** comprueba `docker compose ps` y `docker compose logs postgres`. El puerto `5432` debe corresponder al contenedor del proyecto.
+
+Para detener solo el proxy:
+
+```powershell
+docker compose stop local-https
+```
+
+Para detener la infraestructura y los contenedores activos del proyecto:
+
+```powershell
+docker compose --profile local-https --profile full down
+```
+
+`down` conserva los volúmenes de datos. No agregues `-v` salvo que quieras borrar también los datos persistidos de PostgreSQL y pgAdmin.
