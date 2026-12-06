@@ -15,6 +15,7 @@ import com.dacs.backend.rosco.model.LetraRoscoEntity;
 import com.dacs.backend.rosco.model.ModalidadRosco;
 import com.dacs.backend.rosco.model.PartidaRoscoEntity;
 import com.dacs.backend.rosco.repository.PartidaRoscoRepository;
+import com.dacs.backend.gamebank.repository.RoscoBankRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,12 +38,15 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
     private final PartidaRoscoRepository repository;
     private final Clock clock;
     private final Random random = new Random();
+    private final RoscoBankRepository roscoBankRepository;
 
     public PartidaRoscoServiceImpl(
             PartidaRoscoRepository repository,
-            Clock clock) {
+            Clock clock,
+            RoscoBankRepository roscoBankRepository) {
         this.repository = repository;
         this.clock = clock;
+        this.roscoBankRepository = roscoBankRepository;
     }
 
     @Override
@@ -51,7 +55,7 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
             modalidad = ModalidadRosco.COMPLETO;
         }
         Instant ahora = clock.instant();
-        List<BancoPalabrasRosco.Entrada> palabras = BancoPalabrasRosco.obtener(modalidad, random);
+        List<BancoPalabrasRosco.Entrada> palabras = obtenerPalabrasParaPartida(modalidad);
         PartidaRoscoEntity partida = new PartidaRoscoEntity(
                 UUID.randomUUID().toString(), ahora, EstadoPartida.EN_PROGRESO);
         partida.setModalidad(modalidad);
@@ -67,6 +71,23 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         }
         partida.setIndiceActual(0);
         return toDto(repository.save(partida), ahora);
+    }
+
+    private List<BancoPalabrasRosco.Entrada> obtenerPalabrasParaPartida(ModalidadRosco modalidad) {
+        List<BancoPalabrasRosco.Entrada> locales = BancoPalabrasRosco.obtener(modalidad, random);
+        if (roscoBankRepository.count() == 0) {
+            return locales;
+        }
+
+        List<BancoPalabrasRosco.Entrada> generadas = locales.stream()
+                .map(local -> roscoBankRepository.findById(local.letra())
+                        .map(entry -> new BancoPalabrasRosco.Entrada(
+                                entry.getLetra(),
+                                entry.getPalabra(),
+                                entry.getDefinicion()))
+                        .orElse(local))
+                .toList();
+        return generadas;
     }
 
     @Override

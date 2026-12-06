@@ -22,6 +22,29 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
       viewport: { width: 1280, height: 720 },
     });
     page = await context.newPage();
+    await page.route('**/api/game/banks/regenerate', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          roscoSource: 'API',
+          triviaSource: 'API',
+          rosco: [
+            { letra: 'A', palabra: 'arbol', definicion: 'Planta perenne de tronco leñoso.' },
+          ],
+          trivia: [
+            {
+              idPregunta: 'API-1',
+              categoria: 'CIENCIA',
+              dificultad: 'FACIL',
+              enunciado: '¿Qué planeta es conocido como el planeta rojo?',
+              opcionCorrecta: 'Marte',
+              distractores: ['Venus', 'Júpiter', 'Saturno'],
+            },
+          ],
+        }),
+      });
+    });
     await page.route('**/api/player/profile', async (route) => {
       if (holdProfileResponse) {
         await new Promise<void>((resolve) => {
@@ -214,7 +237,30 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     }
   });
 
-  test('5. Debe conservar los modos de juego durante la carga y ante errores de perfil', async () => {
+  test('5. Debe generar nuevos bancos y mostrar la fuente utilizada', async () => {
+    await page.goto('/');
+    await expect(page.getByTestId('bank-generation-card')).toBeVisible();
+    await expect(page.getByTestId('bank-generation-card')).toContainText('Banco local');
+
+    const generateButton = page.getByTestId('generate-banks-btn');
+    await expect(generateButton).toBeEnabled();
+    await generateButton.click();
+    await expect(generateButton).toHaveText('GENERAR NUEVAS PARTIDAS');
+    await expect(page.getByTestId('bank-generation-card')).toContainText('API externa');
+  });
+
+  test('6. Debe permitir previsualizar la partida de hoy', async () => {
+    await page.goto('/');
+    await expect(page.getByTestId('today-game-preview')).toBeVisible();
+    await expect(page.getByTestId('today-game-preview-content')).not.toBeVisible();
+
+    await page.getByTestId('today-game-preview-toggle').click();
+    await expect(page.getByTestId('today-game-preview-content')).toBeVisible();
+    await expect(page.getByTestId('today-game-preview-content')).toContainText('ROSCO');
+    await expect(page.getByTestId('today-game-preview-content')).toContainText('TRIVIA');
+  });
+
+  test('7. Debe conservar los modos de juego durante la carga y ante errores de perfil', async () => {
     await page.goto('/');
     holdProfileResponse = true;
     await page.reload();
@@ -245,7 +291,7 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     profileStatus = 200;
   });
 
-  test('6. Debe realizar Logout seguro cerrando la sesión en Keycloak y retornando al modo Kiosk', async () => {
+  test('8. Debe realizar Logout seguro cerrando la sesión en Keycloak y retornando al modo Kiosk', async () => {
     const logoutBtn = page.getByTestId('logout-btn');
     await expect(logoutBtn).toBeVisible();
     await logoutBtn.click();

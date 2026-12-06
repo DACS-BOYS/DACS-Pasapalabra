@@ -131,6 +131,7 @@ if (-not (Test-Path (Join-Path $root 'frontend\node_modules\@angular\cli\bin\ng.
 }
 
 $requiredFiles = @(
+    'DtosCompartidos\pom.xml',
     'backend\pom.xml',
     'bff\pom.xml',
     'frontend\package.json'
@@ -140,6 +141,18 @@ foreach ($relativePath in $requiredFiles) {
         Write-Host "ERROR: no se encontró el archivo requerido $relativePath en $root." -ForegroundColor Red
         exit 1
     }
+}
+
+Write-Host 'Preparando DTOs compartidos en el repositorio Maven local...'
+Push-Location $root
+try {
+    & mvn -f (Join-Path $root 'DtosCompartidos\pom.xml') install -DskipTests
+    if ($LASTEXITCODE -ne 0) {
+        throw "Maven no pudo instalar DtosCompartidos (código $LASTEXITCODE)."
+    }
+}
+finally {
+    Pop-Location
 }
 
 Write-Host "Precondiciones de servicios externos (solo lectura) en ${root}:"
@@ -181,10 +194,18 @@ else {
 }
 
 if ($env:MS_CONECTOR_URL) {
-    Write-Host '  MS_CONECTOR_URL está definida y será heredada por la terminal del BFF.'
+    Write-Host '  MS_CONECTOR_URL está definida y será heredada por Backend y BFF.'
 }
 else {
-    Write-Host '  AVISO: BFF usa por defecto localhost:9002/conector, pero este checkout no incluye el servicio conector; configura MS_CONECTOR_URL si necesitas esos endpoints.' -ForegroundColor Yellow
+    $env:MS_CONECTOR_URL = 'http://localhost:9002/conector'
+    Write-Host '  MS_CONECTOR_URL configurada localmente en http://localhost:9002/conector para Backend y BFF.'
+}
+
+if (Test-TcpPort -HostName 'localhost' -Port 9002) {
+    Write-Host '  OK: Conector responde en localhost:9002.'
+}
+else {
+    Write-Host '  AVISO: conector no disponible en localhost:9002. Inicia Docker con "docker compose up -d conector" para habilitar bancos externos.' -ForegroundColor Yellow
 }
 
 if ($ValidateOnly) {

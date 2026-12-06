@@ -1,11 +1,13 @@
-import { Injectable, OnDestroy, computed, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import { LetraRosco, PartidaRosco, LETRAS_ROSCO } from '../models/rosco.model';
 import { BANCO_PALABRAS_ROSCO, crearPartidaRoscoLocal } from './rosco.bank';
+import { GameBankService } from './game-bank.service';
 
 export type ModalidadRosco = 'COMPLETO' | 'REDUCIDO';
 
 @Injectable({ providedIn: 'root' })
 export class RoscoService implements OnDestroy {
+  private readonly gameBankService = inject(GameBankService);
   private timerId: ReturnType<typeof setInterval> | null = null;
   private respuestas = new Map<string, string>();
   private idPartida = 0;
@@ -36,6 +38,7 @@ export class RoscoService implements OnDestroy {
       this.tiempoRestante(),
       letras,
       `rosco-local-${++this.idPartida}`,
+      this.gameBankService.roscoBank(),
     );
     this.respuestas = new Map(nuevaPartida.respuestas);
     this.partida.set(nuevaPartida.partida);

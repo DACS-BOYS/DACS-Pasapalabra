@@ -78,11 +78,14 @@ services:
       dockerfile: bff/Dockerfile
     container_name: dacs-bff
     environment:
-      MS_BACKEND_URL: http://backend:9003/backend
+      MS_BACKEND_URL: http://host.docker.internal:9003/backend
+      MS_CONECTOR_URL: http://conector:9002/conector
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/pasapalabra/protocol/openid-connect/certs
     ports:
       - "9001:9001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - postgres
       - keycloak
@@ -103,6 +106,7 @@ services:
       DB_PASS: dacs2026
       KEYCLOAK_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/pasapalabra/protocol/openid-connect/certs
+      MS_CONECTOR_URL: http://conector:9002/conector
     ports:
       - "9003:9003"
     depends_on:
@@ -113,7 +117,9 @@ services:
       - full
 
   conector:
-    build: ./conector
+    build:
+      context: .
+      dockerfile: conector/Dockerfile
     image: conector:latest
     container_name: dacs-conector
     ports:
@@ -124,6 +130,9 @@ services:
       API_URL_OPENTB: https://opentdb.com
       API_URL_RANDOMWORD: https://random-words-api.vercel.app/
       API_URL_ROBOHASH: https://robohash.org
+      KEYCLOAK_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/pasapalabra/protocol/openid-connect/certs
     depends_on:
       - postgres
       - keycloak

@@ -401,6 +401,206 @@
   grid-template-columns: 1fr;
 }
 
+.bank-generation-card {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.bank-source-status {
+  margin-top: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.bank-source-status strong {
+  color: var(--text-primary);
+}
+
+.bank-count-status,
+.bank-generated-at {
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.bank-success {
+  margin-top: 0.5rem;
+  color: var(--arcade-green);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.bank-error {
+  margin-top: 0.5rem;
+  color: #ff8b8b;
+  font-size: 0.82rem;
+}
+
+.bank-warning,
+.bank-change-status {
+  margin-top: 0.45rem;
+  color: var(--arcade-yellow);
+  font-size: 0.78rem;
+}
+
+.today-game-preview {
+  grid-column: 1 / -1;
+  padding: 0;
+  overflow: hidden;
+}
+
+.preview-toggle {
+  width: 100%;
+  min-height: 82px;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  text-align: left;
+}
+
+.preview-toggle:focus-visible {
+  outline: 2px solid var(--marquee-orange);
+  outline-offset: -4px;
+}
+
+.preview-toggle > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.preview-kicker {
+  color: var(--arcade-yellow);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.preview-title {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.preview-toggle-icon {
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--border-pixel);
+  border-radius: 50%;
+  color: var(--marquee-orange);
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.preview-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  padding: 0 1.25rem 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.preview-column {
+  min-width: 0;
+  padding-top: 1.25rem;
+}
+
+.preview-column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.preview-column-header h3 {
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+}
+
+.preview-column-header span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.preview-rosco-list,
+.preview-trivia-list {
+  max-height: 420px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-right: 0.35rem;
+}
+
+.preview-rosco-item,
+.preview-trivia-item {
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border-pixel);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+.preview-rosco-item {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.preview-letter {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(250, 162, 31, 0.12);
+  border: 1px solid rgba(250, 162, 31, 0.55);
+  color: var(--marquee-orange);
+  font-family: var(--font-arcade);
+  font-size: 0.85rem;
+}
+
+.preview-rosco-item strong,
+.preview-trivia-item strong {
+  color: var(--text-primary);
+  font-size: 0.86rem;
+}
+
+.preview-rosco-item p,
+.preview-trivia-item p {
+  color: var(--text-secondary);
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.preview-trivia-meta {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+
+.preview-trivia-meta span {
+  color: var(--arcade-blue);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: 999px;
+  padding: 0.18rem 0.48rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
 .game-modes-section {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -559,6 +759,10 @@
   }
 
   .kiosk-modes-preview {
+    grid-template-columns: 1fr;
+  }
+
+  .preview-content {
     grid-template-columns: 1fr;
   }
 }

@@ -38,11 +38,12 @@ export function crearPartidaRoscoLocal(
   tiempoRestante: number,
   letrasSeleccionadas: readonly string[] = LETRAS_ROSCO,
   idPartida = `rosco-local-${Date.now()}`,
+  bancoExterno: Readonly<Record<string, EntradaBancoRosco>> = {},
 ): { partida: PartidaRosco; respuestas: ReadonlyMap<string, string> } {
   const respuestas = new Map<string, string>();
   const letras: LetraRosco[] = letrasSeleccionadas.map((letra, index) => {
-    const entrada = BANCO_PALABRAS_ROSCO[letra];
-    if (!entrada) throw new Error(`No hay una entrada en BANCO_PALABRAS_ROSCO para ${letra}.`);
+    const entrada = bancoExterno[letra] ?? BANCO_PALABRAS_ROSCO[letra];
+    if (!entrada) throw new Error(`No hay una entrada de palabras para ${letra}.`);
 
     respuestas.set(letra, entrada.palabra);
     return {

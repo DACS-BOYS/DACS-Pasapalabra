@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Comparator;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import org.springframework.util.StringUtils;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -18,12 +20,13 @@ import com.dacs.dtosComp.dto.PalabraDto;
 
 @Service
 public class RandomWordServiceImp implements RandomWordService {
+    private static final Logger log = LoggerFactory.getLogger(RandomWordServiceImp.class);
 
     private final ApiRandomWordClient apiRandomWordClient;
     private final ObjectMapper objectMapper;
     private final Map<Character, PalabraDto> poolPorLetra = new ConcurrentHashMap<>();
     private static final int MAX_LETRAS = 26;
-    private static final int REFRESH_ATTEMPTS = 2;
+    private static final int REFRESH_ATTEMPTS = 100;
 
     public RandomWordServiceImp(ApiRandomWordClient apiRandomWordClient, ObjectMapper objectMapper) {
         this.apiRandomWordClient = apiRandomWordClient;
@@ -88,7 +91,8 @@ public class RandomWordServiceImp implements RandomWordService {
                 agregarAlPool(nuevaPalabra);
             }
             catch (Exception e) {
-                
+                log.warn("No se pudo obtener una palabra externa (intento {}/{}): {}",
+                        i + 1, intentos, e.getMessage());
             }
         }
     }

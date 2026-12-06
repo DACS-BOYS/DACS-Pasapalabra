@@ -1,23 +1,48 @@
-# dacs-bff — Clase 4 (Keycloak)
+# Conector - APIs externas
 
-Apunte: [docs/apunte-alumnos-clase-4.md](docs/apunte-alumnos-clase-4.md)
+El conector es el microservicio encargado de comunicarse con las APIs públicas:
 
-Guía: [docs/guia-docente-clase-4.md](docs/guia-docente-clase-4.md)
+- Random Words: `https://random-words-api.vercel.app/word`
+- Open Trivia Database: `https://opentdb.com/api.php`
 
-Keycloak emite el access token. El frontend (cliente público, PKCE) lo manda
-en `Authorization`. El BFF y dacs-backend lo validan contra el mismo realm.
+El backend consume el conector mediante OpenFeign. El BFF no debe llamar directamente al conector.
 
+## Requisitos
+
+- Docker Desktop o Docker Engine con Compose v2.
+- JDK 21 y Maven 3.9 si se ejecuta fuera de Docker.
+- La biblioteca compartida `DtosCompartidos` instalada en Maven local.
+
+## Ejecutar desde Docker
+
+Desde la raíz del repositorio:
+
+```powershell
+mvn -f DtosCompartidos/pom.xml install -DskipTests
+docker compose up -d --build conector
+docker compose ps conector
+curl.exe -i http://localhost:9002/conector/api/palabra/lista
+curl.exe -i "http://localhost:9002/conector/api/trivia?amount=10&type=multiple"
 ```
-Keycloak  access token (realm dacs, roles ROLE-A / ROLE-B)
-   → Angular
-   → nginx /api
-   → BFF :9001     GET de alumnos: ROLE-A y ROLE-B; el resto: ROLE-A
-   → backend :9003 la misma división, con el Bearer reenviado
+
+Endpoints principales:
+
+- `GET /conector/api/palabra` obtiene una palabra.
+- `GET /conector/api/palabra/lista` obtiene el conjunto recolectado para el Rosco.
+- `GET /conector/api/trivia?amount=10&type=multiple` obtiene preguntas de OpenTDB.
+- `GET /conector/metrics/health` verifica el estado del conector.
+
+## Ejecutar localmente
+
+El Dockerfile puede construirlo, por lo que no es necesario generar el JAR manualmente para usar Compose.
+
+Si se ejecuta con Maven:
+
+```powershell
+cd DtosCompartidos
+mvn install -DskipTests
+cd ..\conector
+mvn spring-boot:run
 ```
 
-`KEYCLOAK_ISSUER_URI` tiene que ser igual al claim `iss` del token.
-Por defecto: `http://localhost:8080/auth/realms/dacs`.
-
-Público: `/api/ping`.
-`GET /api/alumno`: `ROLE-A` y `ROLE-B`.
-`POST`, `PUT` y `DELETE /api/alumno`: solo `ROLE-A`.
+Puerto local predeterminado: `9002`.

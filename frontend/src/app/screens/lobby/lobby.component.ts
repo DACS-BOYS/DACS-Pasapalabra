@@ -6,6 +6,10 @@ import { UserService } from '../../core/services/user.service';
 import { AvatarOption, AvatarSet } from '../../core/models/user.model';
 import { applyAvatarFallback, getAvatarInitials } from '../../core/utils/avatar-fallback';
 import { HttpErrorResponse } from '@angular/common/http';
+import { GameBankService } from '../../core/services/game-bank.service';
+import { LETRAS_ROSCO } from '../../core/models/rosco.model';
+import { BANCO_PALABRAS_ROSCO, EntradaBancoRosco } from '../../core/services/rosco.bank';
+import { BANCO_PREGUNTAS_TRIVIA, BancoItemTrivia } from '../../core/services/trivia.service';
 
 export interface HighScoreEntry {
   posicion: number;
@@ -23,6 +27,7 @@ export interface HighScoreEntry {
 })
 export class LobbyComponent implements OnInit {
   private readonly keycloakService = inject(KeycloakService);
+  protected readonly gameBankService = inject(GameBankService);
   protected readonly userService = inject(UserService);
 
   public readonly user = this.userService.currentUser;
@@ -31,6 +36,23 @@ export class LobbyComponent implements OnInit {
   public readonly isProfileLoading = signal(false);
   public readonly profileLoadError = signal<string | null>(null);
   private readonly loadedAvatars = signal<Record<string, boolean>>({});
+  public readonly previewExpanded = signal(false);
+
+  public readonly roscoPreview = computed<Array<{ letra: string } & EntradaBancoRosco>>(() =>
+    LETRAS_ROSCO.map((letra) => ({
+      letra,
+      ...(this.gameBankService.roscoBank()[letra] ?? BANCO_PALABRAS_ROSCO[letra]),
+    })),
+  );
+
+  public readonly triviaPreview = computed<readonly BancoItemTrivia[]>(() => {
+    const generated = this.gameBankService.triviaBank();
+    return (generated.length > 0 ? generated : BANCO_PREGUNTAS_TRIVIA).slice();
+  });
+
+  public togglePreview(): void {
+    this.previewExpanded.update((expanded) => !expanded);
+  }
 
   public isLoggedIn(): boolean {
     return !!this.user() || this.keycloakService.isLoggedIn();
@@ -69,6 +91,7 @@ export class LobbyComponent implements OnInit {
   public async ngOnInit(): Promise<void> {
     this.isProfileLoading.set(true);
     this.profileLoadError.set(null);
+    void this.gameBankService.loadCurrent();
     try {
       await this.userService.loadUserProfile();
     } catch (error) {

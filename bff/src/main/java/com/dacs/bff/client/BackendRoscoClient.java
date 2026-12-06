@@ -5,6 +5,7 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -17,6 +18,15 @@ import java.util.List;
         configuration = FeignClientConfig.class
 )
 public interface BackendRoscoClient {
+
+    @GetMapping("/game/banks")
+    GameBankDto getGameBanks();
+
+    @PutMapping("/game/banks")
+    GameBankDto replaceGameBanks(@RequestBody GameBankDto dto);
+
+    @PostMapping("/game/banks/regenerate")
+    GameBankDto regenerateGameBanks();
 
     @PostMapping("/partidas/rosco")
     BackendPartidaRoscoDto iniciar(@RequestParam(name = "modalidad", defaultValue = "COMPLETO") String modalidad);
@@ -79,5 +89,26 @@ public interface BackendRoscoClient {
             int posicion,
             List<String> letrasReveladas,
             int puntajePotencial
+    ) {}
+
+    record GameBankDto(
+            String roscoSource,
+            String triviaSource,
+            List<RoscoEntry> rosco,
+            List<TriviaEntry> trivia,
+            int roscoChanged,
+            int triviaChanged,
+            String warning
+    ) {}
+
+    record RoscoEntry(String letra, String palabra, String definicion) {}
+
+    record TriviaEntry(
+            String idPregunta,
+            String categoria,
+            String dificultad,
+            String enunciado,
+            String opcionCorrecta,
+            List<String> distractores
     ) {}
 }

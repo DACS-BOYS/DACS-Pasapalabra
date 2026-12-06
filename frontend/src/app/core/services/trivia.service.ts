@@ -1,4 +1,4 @@
-import { Injectable, OnDestroy, computed, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import {
   CategoriaTrivia,
   DificultadTrivia,
@@ -6,6 +6,7 @@ import {
   PreguntaTrivia,
   ResultadoTriviaResponse,
 } from '../models/trivia.model';
+import { GameBankService } from './game-bank.service';
 
 export interface BancoItemTrivia {
   idPregunta: string;
@@ -143,6 +144,7 @@ export const BANCO_PREGUNTAS_TRIVIA: readonly BancoItemTrivia[] = [
   providedIn: 'root',
 })
 export class TriviaService implements OnDestroy {
+  private readonly gameBankService = inject(GameBankService);
   private timerId: ReturnType<typeof setInterval> | null = null;
   private preguntasRonda: PreguntaTrivia[] = [];
   private respuestasCorrectasMap = new Map<string, string>();
@@ -170,7 +172,11 @@ export class TriviaService implements OnDestroy {
     this.indiceActual = 0;
 
     // Filtrar o seleccionar preguntas del banco
-    let candidatos = BANCO_PREGUNTAS_TRIVIA.slice();
+    let candidatos = (
+      this.gameBankService.triviaBank().length >= cantidad
+        ? this.gameBankService.triviaBank()
+        : BANCO_PREGUNTAS_TRIVIA
+    ).slice();
 
     if (categoria) {
       const filtradas = candidatos.filter((p) => p.categoria === categoria);
