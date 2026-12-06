@@ -19,7 +19,7 @@
 
       <label class="modalidad-selector">
         <span>MODO:</span>
-        <select data-testid="modalidad-rosco" [value]="modalidad()" [disabled]="operacionEnCurso()"
+        <select data-testid="modalidad-rosco" [value]="modalidad()"
           (change)="seleccionarModalidad($any($event.target).value)">
           <option value="COMPLETO">COMPLETO</option>
           <option value="REDUCIDO">REDUCIDO</option>
@@ -32,7 +32,7 @@
       <!-- Columna Izquierda: Rueda Pura del Rosco -->
       <section class="rosco-wheel-section" aria-label="Rueda del Rosco">
         <div class="rosco-wheel-container">
-          <!-- 25 Fichas / Nodos Circulares alrededor del perímetro -->
+          <!-- Nodos circulares para las letras incluidas en la modalidad actual -->
           <div class="letras-ring" aria-label="Ruleta circular de letras">
             @for (nodo of letrasPosicionadas(); track nodo.letra.letra) {
             <div class="letra-nodo" [class.letra-pendiente]="nodo.letra.estado === 'PENDIENTE'"
@@ -103,7 +103,7 @@
                 <span class="live-indicator" aria-hidden="true"></span>
                 <span class="terminal-station-label">ROSCO TERMINAL #01</span>
               </div>
-              <span class="console-mode-tag">25 LETRAS</span>
+              <span class="console-mode-tag">{{ partida()?.letras?.length ?? 25 }} LETRAS</span>
             </div>
 
             <div class="console-body">

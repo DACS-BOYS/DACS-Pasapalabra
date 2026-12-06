@@ -1,0 +1,39 @@
+server:
+  port: 9002
+  servlet:
+    contextPath: /conector
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 60000
+        readTimeout: 60000
+        loggerLevel: basic
+      apiOpentdbClient:
+        url: "${API_URL_OPENTB:}"
+      apiRandomWordClient:
+        url: "${API_URL_RANDOMWORD:}"
+      apiRobohashClient:
+        url: "${API_URL_ROBOHASH:}"
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:https://pasapalabra.bet/auth/realms/dacs}
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 60000
+            readTimeout: 60000
+            loggerLevel: basic
+
+management:
+  endpoints:
+    web:
+      base-path: /metrics
+      exposure:
+        include: "health,info"

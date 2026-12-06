@@ -42,9 +42,6 @@ export class RoscoComponent implements OnInit, OnDestroy {
   public readonly letraActual = this.roscoService.letraActual;
   public readonly casillasPalabra = this.roscoService.casillasActuales;
   public readonly modalidad = this.roscoService.modalidad;
-  public readonly operacionEnCurso = this.roscoService.operacionEnCurso;
-  public readonly modoRespaldo = this.roscoService.modoRespaldo;
-  public readonly error = this.roscoService.error;
 
   public textoRespuesta: string = '';
 
@@ -69,9 +66,8 @@ export class RoscoComponent implements OnInit, OnDestroy {
   });
 
   /**
-   * Distribución circular matemática de las 25 letras alrededor del rosco.
-   * La letra A (índice 0) se ubica en la posición superior (-90° / 12 o'clock),
-   * y las siguientes avanzan en sentido horario en radio 43%.
+   * Distribución circular de las letras incluidas en la modalidad actual.
+   * La primera se ubica arriba y las siguientes avanzan en sentido horario.
    */
   public readonly letrasPosicionadas = computed<LetraPosicionada[]>(() => {
     const p = this.partida();
@@ -144,18 +140,6 @@ export class RoscoComponent implements OnInit, OnDestroy {
   public seleccionarModalidad(modalidad: ModalidadRosco): void {
     this.textoRespuesta = '';
     this.roscoService.seleccionarModalidad(modalidad);
-  }
-
-  public responderAcierto(): void {
-    this.roscoService.responder(true);
-    this.textoRespuesta = '';
-    this.enfocarInput();
-  }
-
-  public responderError(): void {
-    this.roscoService.responder(false);
-    this.textoRespuesta = '';
-    this.enfocarInput();
   }
 
   public reiniciarJuego(): void {

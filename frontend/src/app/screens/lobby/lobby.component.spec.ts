@@ -123,33 +123,73 @@ describe('LobbyComponent', () => {
     const email = fixture.nativeElement.querySelector('[data-testid="profile-email"]');
     expect(email.textContent).toContain('franky@arcade.bet');
 
-    const avatarImg = fixture.nativeElement.querySelector('[data-testid="profile-avatar-img"]') as HTMLImageElement;
+    const avatarImg = fixture.nativeElement.querySelector(
+      '[data-testid="profile-avatar-img"]',
+    ) as HTMLImageElement;
     expect(avatarImg.src).toBe('https://robohash.dark-gaming.com/franky_pixel?set=set1');
 
     // Verificar estadísticas
-    expect(fixture.nativeElement.querySelector('[data-testid="stat-partidas"]').textContent).toContain('14');
-    expect(fixture.nativeElement.querySelector('[data-testid="stat-victorias"]').textContent).toContain('9');
-    expect(fixture.nativeElement.querySelector('[data-testid="stat-winrate"]').textContent).toContain('64%');
-    expect(fixture.nativeElement.querySelector('[data-testid="stat-puntos"]').textContent).toContain('1540');
-    expect(fixture.nativeElement.querySelector('[data-testid="stat-ranking"]').textContent).toContain('#3');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="stat-partidas"]').textContent,
+    ).toContain('14');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="stat-victorias"]').textContent,
+    ).toContain('9');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="stat-winrate"]').textContent,
+    ).toContain('64%');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="stat-puntos"]').textContent,
+    ).toContain('1540');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="stat-ranking"]').textContent,
+    ).toContain('#3');
   });
 
-  it('debe mostrar un error accesible y no un perfil ficticio cuando el backend responde 404', async () => {
+  it.each([404, 500])(
+    'debe conservar los modos de juego y no mostrar un perfil ficticio si el backend responde %i',
+    async (status) => {
+      keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+      userServiceMock.loadUserProfile.mockRejectedValue(
+        new HttpErrorResponse({
+          status,
+          statusText: status === 404 ? 'Not Found' : 'Internal Server Error',
+        }),
+      );
+
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const error = fixture.nativeElement.querySelector('[data-testid="profile-error"]');
+      expect(error).toBeTruthy();
+      expect(error.getAttribute('role')).toBe('alert');
+      expect(error.textContent).toContain(
+        status === 404 ? 'todavía no está registrado' : 'No se pudo cargar tu perfil',
+      );
+      expect(fixture.nativeElement.querySelector('[data-testid="play-rosco-btn"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('[data-testid="play-trivia-btn"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('[data-testid="stats-grid"]')).toBeNull();
+      expect(fixture.nativeElement.querySelector('[data-testid="profile-avatar-img"]')).toBeNull();
+    },
+  );
+
+  it('debe mantener disponibles los modos de juego mientras carga el perfil autenticado', async () => {
     keycloakServiceMock.isLoggedIn.mockReturnValue(true);
-    userServiceMock.loadUserProfile.mockRejectedValue(
-      new HttpErrorResponse({ status: 404, statusText: 'Not Found' })
+    let finishProfileLoad!: () => void;
+    userServiceMock.loadUserProfile.mockImplementation(
+      () => new Promise<void>((resolve) => (finishProfileLoad = resolve)),
     );
 
     fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
 
-    const error = fixture.nativeElement.querySelector('[data-testid="profile-error"]');
-    expect(error).toBeTruthy();
-    expect(error.getAttribute('role')).toBe('alert');
-    expect(error.textContent).toContain('todavía no está registrado');
+    expect(fixture.nativeElement.querySelector('[data-testid="profile-loading"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="play-rosco-btn"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="play-trivia-btn"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('[data-testid="stats-grid"]')).toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="profile-avatar-img"]')).toBeNull();
+
+    finishProfileLoad();
+    await fixture.whenStable();
   });
 
   it('debe marcar el botón del set activo y llamar a changeAvatarSet al cambiar de set', () => {

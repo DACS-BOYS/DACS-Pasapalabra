@@ -21,5 +21,4 @@ public interface PartidaRoscoService {
 
     PartidaRosco finalizar(String idPartida);
 
-    void limpiarCacheRosco();
 }

@@ -8,9 +8,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.Mockito.when;
@@ -29,7 +29,7 @@ class PlayerProfileStatsControllerTest {
     @Autowired
     private PlayerProfileStatsRepository repository;
 
-    @MockBean
+    @MockitoBean
     private JwtDecoder jwtDecoder;
 
     @BeforeEach
@@ -53,14 +53,18 @@ class PlayerProfileStatsControllerTest {
     }
 
     @Test
-    void returns404WithoutCreatingMissingStats() throws Exception {
+    void initializesAndPersistsZeroStatsForNewPlayer() throws Exception {
         mockMvc.perform(get("/player-profiles/unprovisioned-subject/stats")
                         .with(jwt().jwt(token -> token.subject("unprovisioned-subject")))
                         .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.status").value(404));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.partidasJugadas").value(0))
+                .andExpect(jsonPath("$.partidasGanadas").value(0))
+                .andExpect(jsonPath("$.puntajeAcumulado").value(0))
+                .andExpect(jsonPath("$.posicionRankingSemanal").doesNotExist())
+                .andExpect(jsonPath("$.posicionRankingGlobal").doesNotExist());
 
-        org.assertj.core.api.Assertions.assertThat(repository.existsById("unprovisioned-subject")).isFalse();
+        org.assertj.core.api.Assertions.assertThat(repository.existsById("unprovisioned-subject")).isTrue();
     }
 
     @Test

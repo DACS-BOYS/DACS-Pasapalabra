@@ -22,7 +22,7 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@pasapalabra.bet
       PGADMIN_DEFAULT_PASSWORD: admin
-      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_SERVER_MODE: "False"
     ports:
       - "5050:80"
     volumes:
@@ -101,7 +101,6 @@ services:
       DB_NAME: dacs_db
       DB_USER: dacs_user
       DB_PASS: dacs2026
-      ROSCO_WORDS_API_URL: ${ROSCO_WORDS_API_URL:-http://rosco-words-mock:9002/api/palabra/lista}
       KEYCLOAK_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/pasapalabra/protocol/openid-connect/certs
     ports:
@@ -109,32 +108,27 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      rosco-words-mock:
-        condition: service_healthy
     profiles:
       - app
       - full
 
-  rosco-words-mock:
-    image: python:3.12-alpine
-    container_name: dacs-rosco-words-mock
-    command: ["python", "-u", "/app/server.py"]
-    volumes:
-      - ./mock/rosco-words/server.py:/app/server.py:ro
+  conector:
+    build: ./conector
+    image: conector:latest
+    container_name: dacs-conector
     ports:
       - "9002:9002"
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9002/api/palabra/lista', timeout=2).read()"
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    profiles:
-      - app
-      - full
+    extra_hosts:
+      - "pasapalabra:host-gateway"
+    environment:
+      API_URL_OPENTB: https://opentdb.com
+      API_URL_RANDOMWORD: https://random-words-api.vercel.app/
+      API_URL_ROBOHASH: https://robohash.org
+    depends_on:
+      - postgres
+      - keycloak
+    command: sh -c "java -jar app.jar"
+    restart: always
 
 volumes:
   dacs_postgres_data:

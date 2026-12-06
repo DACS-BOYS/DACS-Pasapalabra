@@ -26,10 +26,6 @@ spring:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
-rosco:
-  words:
-    api-url: ${ROSCO_WORDS_API_URL:}
-
 management:
   endpoints:
     web:

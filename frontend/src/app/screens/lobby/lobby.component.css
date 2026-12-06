@@ -67,7 +67,9 @@
   border-radius: 12px;
   max-width: 820px;
   width: 100%;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 12px 36px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
 
@@ -242,7 +244,9 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 0 12px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.5),
+    inset 0 0 12px rgba(0, 0, 0, 0.6);
 }
 
 .avatar-initials-lg {
@@ -393,6 +397,10 @@
   gap: 1.5rem;
 }
 
+.lobby-grid-row.profile-unavailable {
+  grid-template-columns: 1fr;
+}
+
 .game-modes-section {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -405,7 +413,9 @@
   justify-content: space-between;
   gap: 1rem;
   background-color: var(--bg-card);
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .mode-card:hover {
