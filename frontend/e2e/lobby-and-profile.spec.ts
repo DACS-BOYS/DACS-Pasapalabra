@@ -3,6 +3,9 @@ import { test, expect, Page } from '@playwright/test';
 const e2eUsername = process.env['PLAYWRIGHT_E2E_USERNAME'];
 const e2ePassword = process.env['PLAYWRIGHT_E2E_PASSWORD'];
 const encodedE2eUsername = encodeURIComponent(e2eUsername ?? '');
+let profileStatus = 200;
+let holdProfileResponse = false;
+let releaseProfileResponse: (() => void) | undefined;
 
 test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloak SSO', () => {
   test.skip(
@@ -20,22 +23,31 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     });
     page = await context.newPage();
     await page.route('**/api/player/profile', async (route) => {
+      if (holdProfileResponse) {
+        await new Promise<void>((resolve) => {
+          releaseProfileResponse = resolve;
+        });
+      }
+
       await route.fulfill({
-        status: 200,
+        status: profileStatus,
         contentType: 'application/json',
-        body: JSON.stringify({
-          idUsuario: 'e2e-keycloak-subject',
-          username: e2eUsername ?? 'e2e-player',
-          email: 'e2e-player@example.test',
-          roles: ['ROLE_USER'],
-          stats: {
-            partidasJugadas: 14,
-            partidasGanadas: 9,
-            puntajeAcumulado: 1540,
-            posicionRankingSemanal: 3,
-            posicionRankingGlobal: 12,
-          },
-        }),
+        body:
+          profileStatus === 200
+            ? JSON.stringify({
+                idUsuario: 'e2e-keycloak-subject',
+                username: e2eUsername ?? 'e2e-player',
+                email: 'e2e-player@example.test',
+                roles: ['ROLE_USER'],
+                stats: {
+                  partidasJugadas: 14,
+                  partidasGanadas: 9,
+                  puntajeAcumulado: 1540,
+                  posicionRankingSemanal: 3,
+                  posicionRankingGlobal: 12,
+                },
+              })
+            : '',
       });
     });
   });
@@ -202,7 +214,38 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     }
   });
 
-  test('5. Debe realizar Logout seguro cerrando la sesión en Keycloak y retornando al modo Kiosk', async () => {
+  test('5. Debe conservar los modos de juego durante la carga y ante errores de perfil', async () => {
+    await page.goto('/');
+    holdProfileResponse = true;
+    await page.reload();
+
+    await expect(page.getByTestId('profile-loading')).toBeVisible();
+    await expect(page.getByTestId('play-rosco-btn')).toBeEnabled();
+    await expect(page.getByTestId('play-trivia-btn')).toBeEnabled();
+    await expect(page.getByTestId('stats-grid')).not.toBeVisible();
+
+    await expect.poll(() => releaseProfileResponse !== undefined).toBe(true);
+    holdProfileResponse = false;
+    releaseProfileResponse?.();
+    releaseProfileResponse = undefined;
+
+    for (const status of [404, 500]) {
+      profileStatus = status;
+      await page.reload();
+
+      const profileError = page.getByTestId('profile-error');
+      await expect(profileError).toBeVisible();
+      await expect(profileError).toHaveAttribute('role', 'alert');
+      await expect(page.getByTestId('play-rosco-btn')).toBeEnabled();
+      await expect(page.getByTestId('play-trivia-btn')).toBeEnabled();
+      await expect(page.getByTestId('stats-grid')).not.toBeVisible();
+      await expect(page.getByTestId('profile-avatar-img')).not.toBeVisible();
+    }
+
+    profileStatus = 200;
+  });
+
+  test('6. Debe realizar Logout seguro cerrando la sesión en Keycloak y retornando al modo Kiosk', async () => {
     const logoutBtn = page.getByTestId('logout-btn');
     await expect(logoutBtn).toBeVisible();
     await logoutBtn.click();
