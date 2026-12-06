@@ -7,6 +7,9 @@ import { LobbyComponent } from './lobby.component';
 import { KeycloakService } from '../../core/services/keycloak.service';
 import { UserService } from '../../core/services/user.service';
 import { AvatarOption, AvatarSet, UserProfile } from '../../core/models/user.model';
+import { GameBankService } from '../../core/services/game-bank.service';
+import type { EntradaBancoRosco } from '../../core/services/rosco.bank';
+import type { BancoItemTrivia } from '../../core/services/trivia.service';
 
 describe('LobbyComponent', () => {
   let component: LobbyComponent;
@@ -25,6 +28,23 @@ describe('LobbyComponent', () => {
     loadUserProfile: ReturnType<typeof vi.fn>;
     changeAvatarSet: ReturnType<typeof vi.fn>;
     getAvatarOptions: ReturnType<typeof vi.fn>;
+  };
+  let gameBankServiceMock: {
+    roscoSource: WritableSignal<'API' | 'LOCAL'>;
+    triviaSource: WritableSignal<'API' | 'LOCAL'>;
+    isGenerating: WritableSignal<boolean>;
+    generationError: WritableSignal<string | null>;
+    generationSuccess: WritableSignal<string | null>;
+    roscoCount: WritableSignal<number>;
+    triviaCount: WritableSignal<number>;
+    lastGeneratedAt: WritableSignal<Date | null>;
+    loadCurrent: ReturnType<typeof vi.fn>;
+    regenerate: ReturnType<typeof vi.fn>;
+    roscoBank: WritableSignal<Readonly<Record<string, EntradaBancoRosco>>>;
+    triviaBank: WritableSignal<readonly BancoItemTrivia[]>;
+    roscoChanged: WritableSignal<number>;
+    triviaChanged: WritableSignal<number>;
+    bankWarning: WritableSignal<string | null>;
   };
 
   const mockAvatarOptions: AvatarOption[] = [
@@ -50,6 +70,23 @@ describe('LobbyComponent', () => {
       changeAvatarSet: vi.fn(),
       getAvatarOptions: vi.fn().mockReturnValue(mockAvatarOptions),
     };
+    gameBankServiceMock = {
+      roscoSource: signal<'API' | 'LOCAL'>('LOCAL'),
+      triviaSource: signal<'API' | 'LOCAL'>('LOCAL'),
+      isGenerating: signal(false),
+      generationError: signal<string | null>(null),
+      generationSuccess: signal<string | null>(null),
+      roscoCount: signal(0),
+      triviaCount: signal(0),
+      lastGeneratedAt: signal<Date | null>(null),
+      loadCurrent: vi.fn().mockResolvedValue(undefined),
+      regenerate: vi.fn().mockResolvedValue(undefined),
+      roscoBank: signal<Readonly<Record<string, EntradaBancoRosco>>>({}),
+      triviaBank: signal<readonly BancoItemTrivia[]>([]),
+      roscoChanged: signal(0),
+      triviaChanged: signal(0),
+      bankWarning: signal<string | null>(null),
+    };
 
     await TestBed.configureTestingModule({
       imports: [LobbyComponent],
@@ -57,6 +94,7 @@ describe('LobbyComponent', () => {
         provideRouter([]),
         { provide: KeycloakService, useValue: keycloakServiceMock },
         { provide: UserService, useValue: userServiceMock },
+        { provide: GameBankService, useValue: gameBankServiceMock },
       ],
     }).compileComponents();
 
@@ -217,6 +255,81 @@ describe('LobbyComponent', () => {
 
     btnSet2.click();
     expect(userServiceMock.changeAvatarSet).toHaveBeenCalledWith('set2');
+  });
+
+  it('debe mostrar y ocultar la vista previa de la partida de hoy', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    currentUserSignal.set({
+      idUsuario: 'usr-1',
+      username: 'gamer',
+      avatarSet: 'set1',
+      avatarUrl: 'https://robohash.dark-gaming.com/gamer?set=set1',
+      roles: ['ROLE_USER'],
+      stats: {
+        partidasJugadas: 0,
+        partidasGanadas: 0,
+        puntajeAcumulado: 0,
+      },
+    });
+    fixture.detectChanges();
+
+    const toggle = fixture.nativeElement.querySelector(
+      '[data-testid="today-game-preview-toggle"]',
+    ) as HTMLButtonElement;
+    expect(toggle).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="today-game-preview-content"]')).toBeNull();
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="today-game-preview-content"]')).toBeTruthy();
+    expect(component.roscoPreview()).toHaveLength(24);
+    expect(component.triviaPreview().length).toBeGreaterThan(0);
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="today-game-preview-content"]')).toBeNull();
+  });
+
+  it('debe mostrar estado y retroalimentación al generar nuevos bancos', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    currentUserSignal.set({
+      idUsuario: 'usr-1',
+      username: 'gamer',
+      avatarUrl: 'https://robohash.dark-gaming.com/gamer?set=set1',
+      avatarSet: 'set1',
+      roles: ['ROLE_USER'],
+      stats: {
+        partidasJugadas: 0,
+        partidasGanadas: 0,
+        puntajeAcumulado: 0,
+      },
+    });
+    fixture.detectChanges();
+
+    const generateButton = fixture.nativeElement.querySelector(
+      '[data-testid="generate-banks-btn"]',
+    ) as HTMLButtonElement;
+    expect(generateButton).toBeTruthy();
+    generateButton.click();
+    expect(gameBankServiceMock.regenerate).toHaveBeenCalled();
+
+    gameBankServiceMock.isGenerating.set(true);
+    fixture.detectChanges();
+    expect(generateButton.disabled).toBe(true);
+    expect(generateButton.textContent).toContain('GENERANDO');
+
+    gameBankServiceMock.isGenerating.set(false);
+    gameBankServiceMock.roscoSource.set('API');
+    gameBankServiceMock.triviaSource.set('API');
+    gameBankServiceMock.roscoCount.set(10);
+    gameBankServiceMock.triviaCount.set(10);
+    gameBankServiceMock.generationSuccess.set(
+      'Bancos actualizados: 10 palabras de Rosco y 10 preguntas de Trivia.',
+    );
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="bank-generation-success"]')).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('API externa');
   });
 
   it('debe renderizar los modos de juego y la tabla de high scores', () => {

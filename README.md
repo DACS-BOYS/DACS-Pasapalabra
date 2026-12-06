@@ -2,7 +2,7 @@
 
 Proyecto integrador de Desarrollo de Aplicaciones Cliente Servidor (DACS). Esta guía permite que cada integrante prepare su propio equipo y ejecute la aplicación en desarrollo. Está pensada para Windows con Docker Desktop; al final se incluyen comandos manuales para macOS y Linux.
 
-La configuración local usa Docker para PostgreSQL, Keycloak, Mailpit, pgAdmin y el proxy Nginx opcional. Backend, BFF y Angular se pueden ejecutar en el equipo anfitrión. El Rosco utiliza bancos estáticos locales: el frontend define `BANCO_PALABRAS_ROSCO` en `frontend/src/app/core/services/rosco.bank.ts` y el backend mantiene su equivalente en `BancoPalabrasRosco`.
+La configuración local usa Docker para PostgreSQL, Keycloak, Mailpit, pgAdmin, el conector y el proxy Nginx opcional. Backend, BFF y Angular se pueden ejecutar en el equipo anfitrión para favorecer el hot reload. Los bancos globales deben generarse desde el conector y persistirse en PostgreSQL desde el backend.
 
 Para comandos propios del frontend, consulta [frontend/README.md](./frontend/README.md).
 
@@ -22,7 +22,7 @@ Para comandos propios del frontend, consulta [frontend/README.md](./frontend/REA
 - pnpm 12.3.4, la versión declarada por el proyecto.
 - PowerShell 5.1 o posterior para usar `start-local.ps1` en Windows.
 
-Java y Maven no son necesarios en el equipo si se elige el perfil Docker `full` para Backend y BFF. Node.js y pnpm sí son necesarios para servir Angular localmente.
+Java y Maven son necesarios si Backend y BFF se ejecutan localmente con `start-local.ps1`. Node.js y pnpm son necesarios para servir Angular localmente.
 
 Antes de comenzar, confirma que estén disponibles:
 
@@ -50,6 +50,14 @@ Instala las dependencias del frontend una vez:
 ```powershell
 cd frontend
 pnpm install --frozen-lockfile
+cd ..
+```
+
+Instala el módulo compartido de DTOs en el repositorio Maven local. Backend, BFF y conector usan esta biblioteca:
+
+```powershell
+cd DtosCompartidos
+mvn install -DskipTests
 cd ..
 ```
 
@@ -109,12 +117,12 @@ certutil.exe -user -addstore Root .\.local\dev-certs\pasapalabra.bet.crt
 
 Acepta la confirmación solo si generaste ese certificado en este equipo para el entorno local. El certificado no es para producción. Puede quitarse desde `certmgr.msc`, en **Entidades de certificación raíz de confianza > Certificados**.
 
-### 2.3. Iniciar PostgreSQL, Keycloak y Nginx
+### 2.3. Iniciar PostgreSQL, Keycloak, pgAdmin y Conector
 
 Desde la raíz:
 
 ```powershell
-docker compose up -d postgres keycloak pgadmin
+docker compose up -d postgres keycloak pgadmin conector
 docker compose --profile local-https up -d local-https
 ```
 
@@ -131,7 +139,7 @@ Nginx escucha en los puertos 80 y 443, redirige HTTP a HTTPS y enruta:
 - `/api/` al BFF en `9001/bff/`.
 - `/auth/` a Keycloak en la red Docker.
 
-Para levantar solo la infraestructura sin Nginx, omite el perfil `local-https`.
+Para levantar solo la infraestructura sin Nginx, omite el perfil `local-https`. El conector estará disponible en `http://localhost:9002/conector`.
 
 ## 3. Iniciar Backend, BFF y frontend en Windows
 
@@ -139,6 +147,7 @@ Con Docker e infraestructura listos, abre PowerShell en la raíz y configura el 
 
 ```powershell
 $env:SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI = "http://localhost:8080/auth/realms/pasapalabra/protocol/openid-connect/certs"
+$env:MS_CONECTOR_URL = "http://localhost:9002/conector"
 .\start-local.ps1
 ```
 
@@ -174,7 +183,8 @@ Backend:
 
 ```bash
 cd backend
-mvn spring-boot:run
+MS_CONECTOR_URL=http://localhost:9002/conector mvn spring-boot:run
+cd ..
 ```
 
 BFF:
@@ -182,6 +192,7 @@ BFF:
 ```bash
 cd bff
 SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://localhost:8080/auth/realms/pasapalabra/protocol/openid-connect/certs mvn spring-boot:run
+cd ..
 ```
 
 Frontend:
@@ -195,13 +206,13 @@ Después abre `https://pasapalabra.bet`.
 
 ### Alternativa: Backend y BFF en Docker
 
-El perfil `full` ejecuta Backend y BFF en contenedores. Para usarlos junto con Nginx, desde la raíz:
+No se recomienda para desarrollo activo porque los cambios locales no usan hot reload. Si se elige el perfil Docker completo, el conector, Backend y BFF se construyen desde las fuentes:
 
 ```bash
-docker compose --profile full --profile local-https up -d
+docker compose --profile app --profile local-https up -d conector backend bff
 ```
 
-Angular sigue ejecutándose en el equipo anfitrión. Inícialo desde `frontend/` con `pnpm exec ng serve --host 0.0.0.0 --port 4200`. No ejecutes también `start-local.ps1`, porque sus puertos ya estarán ocupados por los contenedores.
+Angular sigue ejecutándose en el equipo anfitrión. Inícialo desde `frontend/` con `pnpm exec ng serve --host 0.0.0.0 --port 4200`. No ejecutes también `start-local.ps1`, porque sus puertos ya estarán ocupados por los contenedores. El perfil `full` está disponible como alternativa, pero puede duplicar el arranque de Backend y BFF si se combina con `start-local.ps1`.
 
 ## 5. Accesos locales y credenciales de desarrollo
 
@@ -215,13 +226,19 @@ Angular sigue ejecutándose en el equipo anfitrión. Inícialo desde `frontend/`
 
 Son credenciales de desarrollo definidas en el Compose del proyecto; no deben reutilizarse en producción. Los correos de registro/verificación se pueden consultar en Mailpit.
 
-## 6. Banco local del Rosco
+## 6. Bancos y partidas persistidas
 
-El Rosco no depende de un servicio externo: el banco del frontend y su equivalente local del backend mantienen las mismas letras, respuestas y definiciones. COMPLETO usa las 25 entradas y REDUCIDO selecciona 13 al azar conservando el orden canónico.
+El conector consume las APIs externas y el backend persiste los bancos recibidos en PostgreSQL. Rosco y Trivia deben utilizar esos bancos persistidos. Si una API no responde o no devuelve datos válidos, el backend conserva el banco anterior y muestra una advertencia; si no existe banco anterior disponible, se usa el banco local del frontend como fallback. El botón **Generar nuevas partidas** solo reemplaza el banco global; no crea ni finaliza partidas personales.
 
 ## 7. Dependencia del conector
 
-En este checkout no hay un servicio `conector/`. El BFF tiene por defecto `MS_CONECTOR_URL=http://localhost:9002/conector`, pero ningún servicio del proyecto ocupa ese puerto ni implementa el conector. Por lo tanto, los endpoints del BFF que necesiten el conector no estarán disponibles hasta ejecutar un conector compatible. Si se dispone de uno, configura `MS_CONECTOR_URL` antes de iniciar el BFF.
+El conector es parte del Compose y se levanta con `docker compose up -d conector`. Expone `http://localhost:9002/conector`. Backend y conector deben ejecutarse en la arquitectura:
+
+```text
+BFF -> Backend -> Conector -> APIs externas
+```
+
+El BFF no debe llamar directamente al conector. Para el arranque local, configura `MS_CONECTOR_URL=http://localhost:9002/conector` en Backend y usa la URL interna `http://conector:9002/conector` si Backend se ejecuta en Docker.
 
 ## 8. Diagnóstico y apagado
 

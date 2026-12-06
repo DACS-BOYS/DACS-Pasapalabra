@@ -24,7 +24,6 @@ public final class BancoPalabrasRosco {
             new Entrada("L", "LAG", "Retraso o latencia que dificulta jugar en línea."),
             new Entrada("M", "MULTIPLAYER", "Modalidad de juego en la que participan varias personas al mismo tiempo."),
             new Entrada("N", "NINTENDO", "Empresa japonesa de videojuegos fundada originalmente en 1889."),
-            new Entrada("Ñ", "DISEÑO", "Disciplina que concibe las mecánicas, la estética y la ambientación de un videojuego."),
             new Entrada("O", "OVERCLOCK", "Técnica que aumenta la frecuencia de funcionamiento de un procesador por encima de sus valores de fábrica."),
             new Entrada("P", "PIXEL", "Unidad elemental de color que forma una imagen en una pantalla digital."),
             new Entrada("Q", "QUBIT", "Bit cuántico, unidad básica de información de la computación cuántica."),
@@ -47,7 +46,7 @@ public final class BancoPalabrasRosco {
 
         List<Entrada> mezcladas = new ArrayList<>(PALABRAS);
         Collections.shuffle(mezcladas, random);
-        Set<String> letrasSeleccionadas = mezcladas.subList(0, 13).stream()
+        Set<String> letrasSeleccionadas = mezcladas.subList(0, 12).stream()
                 .map(Entrada::letra)
                 .collect(Collectors.toSet());
         return PALABRAS.stream()

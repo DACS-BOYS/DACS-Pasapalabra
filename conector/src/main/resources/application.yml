@@ -21,7 +21,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:https://pasapalabra.bet/auth/realms/dacs}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:https://pasapalabra.bet/auth/realms/pasapalabra}
+          jwk-set-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI:http://localhost:8080/auth/realms/pasapalabra/protocol/openid-connect/certs}
   cloud:
     openfeign:
       client:

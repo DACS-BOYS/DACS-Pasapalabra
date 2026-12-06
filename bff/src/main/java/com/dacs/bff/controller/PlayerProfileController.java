@@ -10,6 +10,9 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import com.dacs.bff.client.BackendPlayerProfileClient;
 
 @RestController
 @RequestMapping({"/bff/api/player", "/api/player", "/player"})
@@ -17,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PlayerProfileController {
 
     private final PlayerProfileService playerProfileService;
+    private final BackendPlayerProfileClient backendPlayerProfileClient;
 
     @GetMapping("/profile")
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
@@ -25,5 +29,17 @@ public class PlayerProfileController {
         return ResponseEntity.ok(playerProfileService.getProfile(
                 jwtAuthentication.getToken(),
                 jwtAuthentication.getAuthorities()));
+    }
+
+    @PostMapping("/result")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<BackendPlayerProfileClient.BackendUserStatsResponse> registrarResultado(
+            Authentication authentication,
+            @RequestParam int puntaje,
+            @RequestParam boolean ganada) {
+        JwtAuthenticationToken jwtAuthentication = (JwtAuthenticationToken) authentication;
+        String idUsuario = jwtAuthentication.getToken().getSubject();
+        return ResponseEntity.ok(
+                backendPlayerProfileClient.registrarResultado(idUsuario, puntaje, ganada));
     }
 }

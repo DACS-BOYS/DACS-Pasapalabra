@@ -104,6 +104,14 @@ export class KeycloakService {
     }
   }
 
+  public getSubject(): string {
+    try {
+      return (this.keycloak.getKeycloakInstance()?.tokenParsed?.['sub'] as string) || '';
+    } catch {
+      return '';
+    }
+  }
+
   /**
    * Comprueba si el token JWT actual se encuentra expirado.
    */

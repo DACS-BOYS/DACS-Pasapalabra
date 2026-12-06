@@ -27,7 +27,6 @@ class BancoPalabrasRoscoTest {
                 new BancoPalabrasRosco.Entrada("L", "LAG", "Retraso o latencia que dificulta jugar en línea."),
                 new BancoPalabrasRosco.Entrada("M", "MULTIPLAYER", "Modalidad de juego en la que participan varias personas al mismo tiempo."),
                 new BancoPalabrasRosco.Entrada("N", "NINTENDO", "Empresa japonesa de videojuegos fundada originalmente en 1889."),
-                new BancoPalabrasRosco.Entrada("Ñ", "DISEÑO", "Disciplina que concibe las mecánicas, la estética y la ambientación de un videojuego."),
                 new BancoPalabrasRosco.Entrada("O", "OVERCLOCK", "Técnica que aumenta la frecuencia de funcionamiento de un procesador por encima de sus valores de fábrica."),
                 new BancoPalabrasRosco.Entrada("P", "PIXEL", "Unidad elemental de color que forma una imagen en una pantalla digital."),
                 new BancoPalabrasRosco.Entrada("Q", "QUBIT", "Bit cuántico, unidad básica de información de la computación cuántica."),
@@ -41,7 +40,7 @@ class BancoPalabrasRoscoTest {
                 new BancoPalabrasRosco.Entrada("Z", "ZELDA", "Princesa del reino de Hyrule en la saga de videojuegos The Legend of Zelda."));
 
         assertEquals(esperadas, BancoPalabrasRosco.todas());
-        assertEquals(25, BancoPalabrasRosco.todas().size());
+        assertEquals(24, BancoPalabrasRosco.todas().size());
         assertTrue(BancoPalabrasRosco.todas().stream()
                 .allMatch(entrada -> !entrada.letra().isBlank()
                         && !entrada.palabra().isBlank()
@@ -51,15 +50,15 @@ class BancoPalabrasRoscoTest {
     }
 
     @Test
-    void modalidadReducidaEsAleatoriaDeTreceYConservaOrdenDelBanco() {
+    void modalidadReducidaEsAleatoriaDeDoceYConservaOrdenDelBanco() {
         List<BancoPalabrasRosco.Entrada> reducidas = BancoPalabrasRosco.obtener(
                 com.dacs.backend.rosco.model.ModalidadRosco.REDUCIDO, new Random(23));
 
-        assertEquals(13, reducidas.size());
+        assertEquals(12, reducidas.size());
         assertEquals(reducidas.stream().map(BancoPalabrasRosco.Entrada::letra).sorted((a, b) ->
                 Integer.compare(indiceDe(a), indiceDe(b))).toList(),
                 reducidas.stream().map(BancoPalabrasRosco.Entrada::letra).toList());
-        assertEquals(13, reducidas.stream().map(BancoPalabrasRosco.Entrada::letra).distinct().count());
+        assertEquals(12, reducidas.stream().map(BancoPalabrasRosco.Entrada::letra).distinct().count());
         assertTrue(BancoPalabrasRosco.todas().containsAll(reducidas));
         assertFalse(reducidas.isEmpty());
     }

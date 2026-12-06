@@ -7,6 +7,7 @@ Aplicación Angular standalone. Para preparar Docker, Keycloak, Nginx y todos lo
 - Node.js compatible con Angular CLI 22: Node 22.22.3 o posterior dentro de 22.x, Node 24.15.0 o posterior dentro de 24.x, o Node 26 o posterior.
 - pnpm 12.3.4, indicado en `package.json`.
 - Para probar el flujo completo de autenticación local: Docker, el proxy HTTPS local y la entrada de `pasapalabra.bet` en el archivo `hosts`. Consulta [../README.md](../README.md).
+- Para probar la generación real de bancos: PostgreSQL, Keycloak, Backend, BFF, Conector y las APIs externas disponibles.
 
 ## Preparar el frontend
 
@@ -17,6 +18,16 @@ pnpm install --frozen-lockfile
 ```
 
 Repite este paso al clonar el repositorio en otro equipo o después de actualizar `pnpm-lock.yaml`.
+
+Antes de compilar o iniciar Backend/BFF por primera vez, instala también los DTOs compartidos desde la raíz:
+
+```powershell
+cd ..
+cd DtosCompartidos
+mvn install -DskipTests
+cd ..
+cd frontend
+```
 
 ## Ejecutar en desarrollo
 

@@ -34,4 +34,19 @@ public class PlayerProfileStatsServiceImpl implements PlayerProfileStatsService 
                 profile.getPosicionRankingSemanal(),
                 profile.getPosicionRankingGlobal());
     }
+
+    @Override
+    public UserStatsResponse registrarResultado(
+            String idUsuario,
+            int puntaje,
+            boolean partidaGanada) {
+        PlayerProfileStatsEntity profile = repository.findById(idUsuario)
+                .orElseGet(() -> repository.save(new PlayerProfileStatsEntity(
+                        idUsuario, 0, 0, 0, null, null)));
+        profile.setPartidasJugadas(profile.getPartidasJugadas() + 1);
+        if (partidaGanada) profile.setPartidasGanadas(profile.getPartidasGanadas() + 1);
+        profile.setPuntajeAcumulado(profile.getPuntajeAcumulado() + Math.max(0, puntaje));
+        repository.save(profile);
+        return getStats(idUsuario);
+    }
 }
