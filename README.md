@@ -2,7 +2,7 @@
 
 Proyecto integrador de Desarrollo de Aplicaciones Cliente Servidor (DACS). Esta guía permite que cada integrante prepare su propio equipo y ejecute la aplicación en desarrollo. Está pensada para Windows con Docker Desktop; al final se incluyen comandos manuales para macOS y Linux.
 
-La configuración local usa Docker para PostgreSQL, Keycloak, Mailpit, pgAdmin y el proxy Nginx opcional. Backend, BFF, el mock del Rosco y Angular se pueden ejecutar en el equipo anfitrión.
+La configuración local usa Docker para PostgreSQL, Keycloak, Mailpit, pgAdmin y el proxy Nginx opcional. Backend, BFF y Angular se pueden ejecutar en el equipo anfitrión. El Rosco utiliza bancos estáticos locales: el frontend define `BANCO_PALABRAS_ROSCO` en `frontend/src/app/core/services/rosco.bank.ts` y el backend mantiene su equivalente en `BancoPalabrasRosco`.
 
 Para comandos propios del frontend, consulta [frontend/README.md](./frontend/README.md).
 
@@ -20,7 +20,6 @@ Para comandos propios del frontend, consulta [frontend/README.md](./frontend/REA
 - Apache Maven 3.9 o posterior.
 - Node.js compatible con Angular CLI 22: Node 22.22.3 o posterior dentro de 22.x, Node 24.15.0 o posterior dentro de 24.x, o Node 26 o posterior.
 - pnpm 12.3.4, la versión declarada por el proyecto.
-- Python 3 para ejecutar localmente el mock del Rosco.
 - PowerShell 5.1 o posterior para usar `start-local.ps1` en Windows.
 
 Java y Maven no son necesarios en el equipo si se elige el perfil Docker `full` para Backend y BFF. Node.js y pnpm sí son necesarios para servir Angular localmente.
@@ -33,10 +32,9 @@ java -version
 mvn -version
 node --version
 pnpm --version
-py -3 --version
 ```
 
-En macOS/Linux, usa `python3 --version` en lugar de `py -3 --version`. La versión de pnpm debe ser `12.3.4`.
+La versión de pnpm debe ser `12.3.4`.
 
 ## 1. Obtener y preparar el repositorio
 
@@ -135,7 +133,7 @@ Nginx escucha en los puertos 80 y 443, redirige HTTP a HTTPS y enruta:
 
 Para levantar solo la infraestructura sin Nginx, omite el perfil `local-https`.
 
-## 3. Iniciar Backend, BFF, mock y frontend en Windows
+## 3. Iniciar Backend, BFF y frontend en Windows
 
 Con Docker e infraestructura listos, abre PowerShell en la raíz y configura el acceso local de BFF a las llaves públicas de Keycloak. Esto evita que el BFF tenga que descubrirlas mediante el certificado HTTPS autofirmado; la validación del issuer sigue usando `https://pasapalabra.bet`.
 
@@ -150,7 +148,6 @@ El lanzador abre terminales separadas para:
 |---|---:|
 | Backend | 9003 |
 | BFF | 9001 |
-| Mock del Rosco | 9002 |
 | Angular | 4200 |
 
 Angular escucha en `0.0.0.0:4200` para que el contenedor Nginx llegue al equipo anfitrión. La configuración permite el host `pasapalabra.bet` y mantiene activa la validación de hosts.
@@ -173,18 +170,11 @@ Para verificar dependencias y puertos sin abrir servicios:
 
 El lanzador `start-local.ps1` es para Windows. En macOS/Linux, mantén una terminal por servicio y ejecuta estos comandos desde la raíz del repositorio.
 
-Mock del Rosco:
-
-```bash
-cd mock/rosco-words
-python3 server.py
-```
-
 Backend:
 
 ```bash
 cd backend
-ROSCO_WORDS_API_URL=http://localhost:9002/api/palabra/lista mvn spring-boot:run
+mvn spring-boot:run
 ```
 
 BFF:
@@ -205,7 +195,7 @@ Después abre `https://pasapalabra.bet`.
 
 ### Alternativa: Backend y BFF en Docker
 
-El perfil `full` ejecuta Backend, BFF y el mock del Rosco en contenedores. Para usarlos junto con Nginx, desde la raíz:
+El perfil `full` ejecuta Backend y BFF en contenedores. Para usarlos junto con Nginx, desde la raíz:
 
 ```bash
 docker compose --profile full --profile local-https up -d
@@ -225,11 +215,15 @@ Angular sigue ejecutándose en el equipo anfitrión. Inícialo desde `frontend/`
 
 Son credenciales de desarrollo definidas en el Compose del proyecto; no deben reutilizarse en producción. Los correos de registro/verificación se pueden consultar en Mailpit.
 
-## 6. Dependencia del conector
+## 6. Banco local del Rosco
 
-En este checkout no hay un servicio `conector/`. El BFF tiene por defecto `MS_CONECTOR_URL=http://localhost:9002/conector`, mientras que el mock incluido en `mock/rosco-words` expone `/api/palabra/lista` en ese puerto. Por lo tanto, los endpoints del BFF que necesiten el conector no estarán disponibles hasta ejecutar un conector compatible. Si se dispone de uno, configura `MS_CONECTOR_URL` antes de iniciar el BFF.
+El Rosco no depende de un servicio externo: el banco del frontend y su equivalente local del backend mantienen las mismas letras, respuestas y definiciones. COMPLETO usa las 25 entradas y REDUCIDO selecciona 13 al azar conservando el orden canónico.
 
-## 7. Diagnóstico y apagado
+## 7. Dependencia del conector
+
+En este checkout no hay un servicio `conector/`. El BFF tiene por defecto `MS_CONECTOR_URL=http://localhost:9002/conector`, pero ningún servicio del proyecto ocupa ese puerto ni implementa el conector. Por lo tanto, los endpoints del BFF que necesiten el conector no estarán disponibles hasta ejecutar un conector compatible. Si se dispone de uno, configura `MS_CONECTOR_URL` antes de iniciar el BFF.
+
+## 8. Diagnóstico y apagado
 
 - **Nginx muestra `502 Bad Gateway` en `/`:** inicia Angular en el puerto `4200` y comprueba que escuche en `0.0.0.0`, no solo en `localhost`. Revisa `docker compose --profile local-https logs --tail=100 local-https`.
 - **El navegador muestra `NET::ERR_CERT_AUTHORITY_INVALID`:** confía el certificado local `.crt` como se explica arriba. No compartas la clave `.key`.

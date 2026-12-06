@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('backend', 'bff', 'rosco-mock', 'frontend')]
+    [ValidateSet('backend', 'bff', 'frontend')]
     [string]$Service,
     [string]$RepoRoot,
     [string]$PostgresHost = 'localhost',
@@ -72,7 +72,6 @@ if ($Service) {
         switch ($Service) {
             'backend' {
                 Set-Location (Join-Path $RepoRoot 'backend')
-                $env:ROSCO_WORDS_API_URL = 'http://localhost:9002/api/palabra/lista'
                 Write-Host "Iniciando Backend. Salida visible y log: $logPath"
                 & mvn spring-boot:run 2>&1 | Tee-Object -FilePath $logPath -Append
             }
@@ -80,23 +79,6 @@ if ($Service) {
                 Set-Location (Join-Path $RepoRoot 'bff')
                 Write-Host "Iniciando BFF. Salida visible y log: $logPath"
                 & mvn spring-boot:run 2>&1 | Tee-Object -FilePath $logPath -Append
-            }
-            'rosco-mock' {
-                Set-Location (Join-Path $RepoRoot 'mock\rosco-words')
-                $python = Get-CommandPath 'py'
-                if ($python) {
-                    Write-Host "Iniciando mock Rosco con py -3. Log: $logPath"
-                    & $python -3 server.py 2>&1 | Tee-Object -FilePath $logPath -Append
-                }
-                else {
-                    $python = Get-CommandPath 'python'
-                    if (-not $python) {
-                        throw 'No se encontró el lanzador Python (py o python).'
-                    }
-
-                    Write-Host "Iniciando mock Rosco con python. Log: $logPath"
-                    & $python server.py 2>&1 | Tee-Object -FilePath $logPath -Append
-                }
             }
             'frontend' {
                 Set-Location (Join-Path $RepoRoot 'frontend')
@@ -138,10 +120,6 @@ foreach ($commandName in @('java', 'mvn', 'pnpm')) {
         $missingCommands += $commandName
     }
 }
-if (-not (Get-CommandPath 'py') -and -not (Get-CommandPath 'python')) {
-    $missingCommands += 'py o python'
-}
-
 if ($missingCommands.Count -gt 0) {
     Write-Host "ERROR: faltan dependencias en PATH: $($missingCommands -join ', ')." -ForegroundColor Red
     exit 1
@@ -155,7 +133,6 @@ if (-not (Test-Path (Join-Path $root 'frontend\node_modules\@angular\cli\bin\ng.
 $requiredFiles = @(
     'backend\pom.xml',
     'bff\pom.xml',
-    'mock\rosco-words\server.py',
     'frontend\package.json'
 )
 foreach ($relativePath in $requiredFiles) {
@@ -207,7 +184,7 @@ if ($env:MS_CONECTOR_URL) {
     Write-Host '  MS_CONECTOR_URL está definida y será heredada por la terminal del BFF.'
 }
 else {
-    Write-Host '  AVISO: BFF usa por defecto localhost:9002/conector, pero el mock Rosco ocupa el puerto 9002; configura MS_CONECTOR_URL para un conector accesible si necesitas esos endpoints.' -ForegroundColor Yellow
+    Write-Host '  AVISO: BFF usa por defecto localhost:9002/conector, pero este checkout no incluye el servicio conector; configura MS_CONECTOR_URL si necesitas esos endpoints.' -ForegroundColor Yellow
 }
 
 if ($ValidateOnly) {
@@ -219,7 +196,6 @@ $powerShellPath = if ($PSVersionTable.PSEdition -eq 'Core') { (Get-Command pwsh)
 $services = @(
     @{ Name = 'backend'; Port = 9003 },
     @{ Name = 'bff'; Port = 9001 },
-    @{ Name = 'rosco-mock'; Port = 9002 },
     @{ Name = 'frontend'; Port = 4200 }
 )
 
@@ -293,6 +269,6 @@ if ($startedCount -ne $services.Count -or $pendingServices.Count -gt 0) {
     exit 1
 }
 
-Write-Host 'Los cuatro puertos locales aceptan conexiones TCP. Esto confirma listener de red, no salud HTTP ni integración completa.'
-Add-Content -Path $launcherLogPath -Value "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] Los cuatro puertos locales aceptan conexiones TCP."
+Write-Host "Los $($services.Count) puertos locales aceptan conexiones TCP. Esto confirma listener de red, no salud HTTP ni integración completa."
+Add-Content -Path $launcherLogPath -Value "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] Los $($services.Count) puertos locales aceptan conexiones TCP."
 exit 0

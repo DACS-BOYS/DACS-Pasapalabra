@@ -5,8 +5,7 @@ import { RoscoComponent } from './rosco.component';
 import { RoscoService } from '../../core/services/rosco.service';
 import { LETRAS_ROSCO } from '../../core/models/rosco.model';
 import { RankingService } from '../../core/services/ranking.service';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { throwError } from 'rxjs';
+import { HttpClient } from '@angular/common/http';
 
 describe('RoscoComponent', () => {
   let component: RoscoComponent;
@@ -20,10 +19,7 @@ describe('RoscoComponent', () => {
     routerMock = {
       navigate: vi.fn(),
     };
-    httpMock = {
-      post: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 404 }))),
-      get: vi.fn(() => throwError(() => new HttpErrorResponse({ status: 404 }))),
-    };
+    httpMock = { post: vi.fn(), get: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [RoscoComponent],
@@ -128,7 +124,7 @@ describe('RoscoComponent', () => {
     expect(routerMock.navigate).toHaveBeenCalledWith(['/']);
   });
 
-  it('debe permitir seleccionar modalidad reducida y solicitar una nueva ronda', () => {
+  it('debe permitir seleccionar modalidad reducida y crear una nueva ronda local', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const selector = compiled.querySelector<HTMLSelectElement>('[data-testid="modalidad-rosco"]');
     expect(selector).not.toBeNull();
@@ -139,10 +135,10 @@ describe('RoscoComponent', () => {
 
     expect(roscoService.modalidad()).toBe('REDUCIDO');
     expect(roscoService.partida()?.estadoPartida).toBe('EN_PROGRESO');
-    expect(httpMock.post).toHaveBeenCalledWith(
-      expect.stringContaining('/game/rosco/start?modalidad=REDUCIDO'),
-      {},
-    );
+    expect(roscoService.partida()?.letras).toHaveLength(13);
+    expect(compiled.querySelector('.console-mode-tag')?.textContent?.trim()).toBe('13 LETRAS');
+    expect(httpMock.post).not.toHaveBeenCalled();
+    expect(httpMock.get).not.toHaveBeenCalled();
   });
 
   it('debe pasar palabra y actualizar la letra activa a la siguiente al pulsar pasapalabra-btn', () => {

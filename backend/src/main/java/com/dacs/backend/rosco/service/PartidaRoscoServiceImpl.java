@@ -2,9 +2,6 @@ package com.dacs.backend.rosco.service;
 
 import com.dacs.backend.exception.InvalidDataException;
 import com.dacs.backend.exception.ResourceNotFoundException;
-import com.dacs.backend.exception.UpstreamServiceException;
-import com.dacs.backend.rosco.client.RoscoWord;
-import com.dacs.backend.rosco.client.RoscoWordsApiClient;
 import com.dacs.backend.rosco.dto.LetraRosco;
 import com.dacs.backend.rosco.dto.PasarLetraRequest;
 import com.dacs.backend.rosco.dto.PartidaRosco;
@@ -25,13 +22,9 @@ import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Random;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 
 @Service
@@ -43,17 +36,13 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
     private static final int PUNTOS_CON_PISTA = 50;
     private final PartidaRoscoRepository repository;
     private final Clock clock;
-    private final RoscoWordsApiClient wordsApiClient;
-    private final Map<String, List<RoscoWord>> palabrasDiarias = new ConcurrentHashMap<>();
     private final Random random = new Random();
 
     public PartidaRoscoServiceImpl(
             PartidaRoscoRepository repository,
-            Clock clock,
-            RoscoWordsApiClient wordsApiClient) {
+            Clock clock) {
         this.repository = repository;
         this.clock = clock;
-        this.wordsApiClient = wordsApiClient;
     }
 
     @Override
@@ -61,24 +50,18 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         if (modalidad == null) {
             modalidad = ModalidadRosco.COMPLETO;
         }
-        ModalidadRosco modalidadFinal = modalidad;
         Instant ahora = clock.instant();
-        String claveDiaria = modalidadFinal.name() + ":" + LocalDate.ofInstant(ahora, ZoneId.of("America/Argentina/Buenos_Aires"));
-        List<RoscoWord> palabras = palabrasDiarias.computeIfAbsent(claveDiaria, ignored ->
-                modalidadFinal == ModalidadRosco.REDUCIDO
-                        ? prepararReducido(wordsApiClient.obtenerPalabrasReducidas())
-                        : wordsApiClient.obtenerPalabras());
-        validarPalabras(palabras);
+        List<BancoPalabrasRosco.Entrada> palabras = BancoPalabrasRosco.obtener(modalidad, random);
         PartidaRoscoEntity partida = new PartidaRoscoEntity(
                 UUID.randomUUID().toString(), ahora, EstadoPartida.EN_PROGRESO);
-        partida.setModalidad(modalidadFinal);
+        partida.setModalidad(modalidad);
 
         for (int i = 0; i < palabras.size(); i++) {
-            RoscoWord entrada = palabras.get(i);
+            BancoPalabrasRosco.Entrada entrada = palabras.get(i);
             partida.addLetra(new LetraRoscoEntity(
-                    normalizarInicial(entrada.word()),
-                    entrada.definition(),
-                    entrada.word(),
+                    entrada.letra(),
+                    entrada.definicion(),
+                    entrada.palabra(),
                     i == 0 ? EstadoLetra.ACTUAL : EstadoLetra.PENDIENTE,
                     i));
         }
@@ -187,11 +170,6 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         return toDto(repository.save(partida), clock.instant());
     }
 
-    @Override
-    public void limpiarCacheRosco() {
-        palabrasDiarias.clear();
-    }
-
     private long calcularTiempoAcumulado(PartidaRoscoEntity partida) {
         if (partida.getEstadoPartida() == EstadoPartida.COMPLETADA) {
             long transcurrido = Duration.between(partida.getIniciadaEn(), clock.instant()).getSeconds();
@@ -202,34 +180,6 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
 
     private int duracionPartida(PartidaRoscoEntity partida) {
         return partida.getLetras().size() * SEGUNDOS_POR_LETRA;
-    }
-
-    private List<RoscoWord> prepararReducido(List<RoscoWord> palabras) {
-        validarPalabras(palabras);
-        int cantidad = Math.max(1, (palabras.size() + 1) / 2);
-        java.util.ArrayList<RoscoWord> reducidas = new java.util.ArrayList<>(palabras);
-        java.util.Collections.shuffle(reducidas);
-        return List.copyOf(reducidas.subList(0, Math.min(cantidad, reducidas.size())));
-    }
-
-    private void validarPalabras(List<RoscoWord> palabras) {
-        if (palabras == null || palabras.isEmpty()) {
-            throw new UpstreamServiceException("La API de palabras del rosco devolvió una lista vacía");
-        }
-        for (RoscoWord palabra : palabras) {
-            if (palabra == null
-                    || palabra.word() == null || palabra.word().isBlank()
-                    || palabra.definition() == null || palabra.definition().isBlank()
-                    || palabra.word().codePointCount(0, palabra.word().length()) > 255
-                    || palabra.definition().length() > 1000) {
-                throw new UpstreamServiceException("La API de palabras del rosco devolvió una entrada inválida");
-            }
-            try {
-                normalizarInicial(palabra.word());
-            } catch (IllegalArgumentException ex) {
-                throw new UpstreamServiceException("La API de palabras del rosco devolvió una entrada inválida", ex);
-            }
-        }
     }
 
     private PartidaRoscoEntity buscar(String idPartida) {
@@ -292,35 +242,6 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
             }
         }
         return -1;
-    }
-
-    private String normalizarInicial(String texto) {
-        String palabra = texto.strip();
-        if (palabra.isEmpty()) {
-            throw new IllegalArgumentException("La palabra no tiene inicial");
-        }
-        int fin = Character.charCount(palabra.codePointAt(0));
-        while (fin < palabra.length()) {
-            int siguiente = palabra.codePointAt(fin);
-            int tipo = Character.getType(siguiente);
-            if (tipo != Character.NON_SPACING_MARK
-                    && tipo != Character.COMBINING_SPACING_MARK
-                    && tipo != Character.ENCLOSING_MARK) {
-                break;
-            }
-            fin += Character.charCount(siguiente);
-        }
-        String inicial = Normalizer.normalize(palabra.substring(0, fin), Normalizer.Form.NFC)
-                .toUpperCase(Locale.ROOT);
-        if (inicial.equals("Ñ")) {
-            return inicial;
-        }
-        String normalizada = Normalizer.normalize(inicial, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-        if (normalizada.codePointCount(0, normalizada.length()) != 1
-                || !Character.isLetter(normalizada.codePointAt(0))) {
-            throw new IllegalArgumentException("La palabra no comienza con una inicial válida");
-        }
-        return normalizada;
     }
 
     private String normalizar(String texto) {

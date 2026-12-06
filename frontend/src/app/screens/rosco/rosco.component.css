@@ -124,7 +124,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Anillo de Nodos / Fichas Circulares (25 Letras, Radio 43%)
+   Anillo de nodos circulares para la modalidad actual (radio 43%)
    -------------------------------------------------------------------------- */
 .letras-ring {
   position: absolute;
