@@ -42,6 +42,8 @@ export class RoscoComponent implements OnInit, OnDestroy {
   public readonly letraActual = this.roscoService.letraActual;
   public readonly casillasPalabra = this.roscoService.casillasActuales;
   public readonly modalidad = this.roscoService.modalidad;
+  public readonly respuestaCorrectaRevelada = this.roscoService.respuestaCorrectaRevelada;
+  public readonly esperandoConfirmacion = this.roscoService.esperandoConfirmacion;
 
   public textoRespuesta: string = '';
 
@@ -116,8 +118,13 @@ export class RoscoComponent implements OnInit, OnDestroy {
       return;
     }
     this.roscoService.enviarRespuesta(this.textoRespuesta);
+    const debeEsperar = this.roscoService.esperandoConfirmacion();
     this.textoRespuesta = '';
+    this.respuestaInputElement?.nativeElement?.focus();
     this.enfocarInput();
+    if (debeEsperar) {
+      setTimeout(() => this.enfocarInput(), 1850);
+    }
   }
 
   public pasarPalabra(): void {
@@ -166,7 +173,7 @@ export class RoscoComponent implements OnInit, OnDestroy {
     const puntajeFinal = p.puntaje ?? 0;
     const aciertos = p.letras.filter((l) => l.estado === 'ACERTADA').length;
     const errores = p.letras.filter((l) => l.estado === 'ERRADA').length;
-    const total = p.letras.length || 25;
+    const total = p.letras.length || 24;
     const tiempoSegundos = Math.max(0, 120 - (this.tiempoRestante() ?? 0));
     const precision = this.rankingService.calcularPrecision(aciertos, total);
     const rangoAlcanzado = this.rankingService.calcularRango(puntajeFinal);

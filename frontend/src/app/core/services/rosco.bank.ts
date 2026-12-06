@@ -20,7 +20,6 @@ export const BANCO_PALABRAS_ROSCO: Readonly<Record<string, EntradaBancoRosco>> =
   L: { definicion: 'Retraso o latencia que dificulta jugar en línea.', palabra: 'LAG', prefijo: 'EMPIEZA_CON' },
   M: { definicion: 'Modalidad de juego en la que participan varias personas al mismo tiempo.', palabra: 'MULTIPLAYER', prefijo: 'EMPIEZA_CON' },
   N: { definicion: 'Empresa japonesa de videojuegos fundada originalmente en 1889.', palabra: 'NINTENDO', prefijo: 'EMPIEZA_CON' },
-  'Ñ': { definicion: 'Disciplina que concibe las mecánicas, la estética y la ambientación de un videojuego.', palabra: 'DISEÑO', prefijo: 'CONTIENE' },
   O: { definicion: 'Técnica que aumenta la frecuencia de funcionamiento de un procesador por encima de sus valores de fábrica.', palabra: 'OVERCLOCK', prefijo: 'EMPIEZA_CON' },
   P: { definicion: 'Unidad elemental de color que forma una imagen en una pantalla digital.', palabra: 'PIXEL', prefijo: 'EMPIEZA_CON' },
   Q: { definicion: 'Bit cuántico, unidad básica de información de la computación cuántica.', palabra: 'QUBIT', prefijo: 'EMPIEZA_CON' },

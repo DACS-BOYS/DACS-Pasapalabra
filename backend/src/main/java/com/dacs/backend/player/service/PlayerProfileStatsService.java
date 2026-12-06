@@ -4,4 +4,8 @@ import com.dacs.backend.player.dto.UserStatsResponse;
 
 public interface PlayerProfileStatsService {
     UserStatsResponse getStats(String idUsuario);
+    UserStatsResponse registrarResultado(
+            String idUsuario,
+            int puntaje,
+            boolean partidaGanada);
 }

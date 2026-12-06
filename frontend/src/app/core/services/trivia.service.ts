@@ -1,4 +1,6 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 import {
   CategoriaTrivia,
   DificultadTrivia,
@@ -145,6 +147,8 @@ export const BANCO_PREGUNTAS_TRIVIA: readonly BancoItemTrivia[] = [
 })
 export class TriviaService implements OnDestroy {
   private readonly gameBankService = inject(GameBankService);
+  private readonly http = inject(HttpClient, { optional: true });
+  private resultadoRegistrado = false;
   private timerId: ReturnType<typeof setInterval> | null = null;
   private preguntasRonda: PreguntaTrivia[] = [];
   private respuestasCorrectasMap = new Map<string, string>();
@@ -168,6 +172,7 @@ export class TriviaService implements OnDestroy {
     cantidad: number = 5
   ): void {
     this.detenerTemporizador();
+    this.resultadoRegistrado = false;
     this.respuestasCorrectasMap.clear();
     this.indiceActual = 0;
 
@@ -242,6 +247,40 @@ export class TriviaService implements OnDestroy {
     this.ultimoResultado.set(null);
 
     this.iniciarTemporizador();
+    this.sincronizarConBackend(categoria, dificultad, cantidad);
+  }
+
+  private async sincronizarConBackend(
+    categoria?: CategoriaTrivia,
+    dificultad?: DificultadTrivia,
+    cantidad: number = 5
+  ): Promise<void> {
+    if (!this.http) return;
+    try {
+      let params = new HttpParams().set('cantidad', String(cantidad));
+      if (categoria) params = params.set('categoria', categoria);
+      if (dificultad) params = params.set('dificultad', dificultad);
+      const backend = await firstValueFrom(
+        this.http.post<PartidaTrivia>(`/api/game/trivia/start`, {}, { params })
+      );
+      if (backend?.preguntas?.length) {
+        this.preguntasRonda = [...backend.preguntas];
+        this.respuestasCorrectasMap.clear();
+        for (const pregunta of this.preguntasRonda) {
+          if (pregunta.opcionCorrecta) {
+            this.respuestasCorrectasMap.set(
+              pregunta.idPregunta,
+              pregunta.opcionCorrecta
+            );
+          }
+        }
+        this.partida.set(backend);
+        this.indiceActual = 0;
+        this.ultimoResultado.set(null);
+      }
+    } catch {
+      // Usa el banco local solo si la partida persistida no está disponible.
+    }
   }
 
   public responder(opcion: string): ResultadoTriviaResponse | null {
@@ -326,6 +365,7 @@ export class TriviaService implements OnDestroy {
           preguntaActual: null,
         };
       });
+      this.registrarResultadoSiAplica();
       return;
     }
 
@@ -423,5 +463,18 @@ export class TriviaService implements OnDestroy {
 
   public ngOnDestroy(): void {
     this.detenerTemporizador();
+  }
+
+  private registrarResultadoSiAplica(): void {
+    if (this.resultadoRegistrado || !this.http) return;
+    const partida = this.partida();
+    if (!partida) return;
+    this.resultadoRegistrado = true;
+    const ganada = partida.preguntasAcertadas === partida.totalPreguntas;
+    void firstValueFrom(this.http.post(
+      `/api/player/result`,
+      {},
+      { params: { puntaje: String(this.puntaje()), ganada: String(ganada) } }
+    )).catch(() => undefined);
   }
 }

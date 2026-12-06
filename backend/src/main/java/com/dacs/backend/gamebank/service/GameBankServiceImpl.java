@@ -117,8 +117,8 @@ public class GameBankServiceImpl implements GameBankService {
         triviaFetchWarning = null;
         List<GameBankDto.RoscoEntry> rosco = loadRoscoBank();
         List<GameBankDto.TriviaEntry> trivia = loadTriviaBank();
-        String roscoSource = rosco.size() >= 24 ? "API" :
-                (rosco.size() >= 13 ? "MIXTA" : "LOCAL");
+        String roscoSource = rosco.size() >= 23 ? "API" :
+                (rosco.size() >= 12 ? "MIXTA" : "LOCAL");
         String triviaSource = trivia.size() >= 5 ? "API" : "LOCAL";
 
         if (rosco.isEmpty() && trivia.isEmpty()) {

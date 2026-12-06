@@ -282,7 +282,7 @@ describe('LobbyComponent', () => {
     toggle.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[data-testid="today-game-preview-content"]')).toBeTruthy();
-    expect(component.roscoPreview()).toHaveLength(25);
+    expect(component.roscoPreview()).toHaveLength(24);
     expect(component.triviaPreview().length).toBeGreaterThan(0);
 
     toggle.click();

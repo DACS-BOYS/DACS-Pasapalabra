@@ -102,15 +102,15 @@ export class RankingService {
       aciertos: number;
       total: number;
     }> = [
-      { username: 'AlexPixel', avatarSet: 'set1', modoJuego: 'ROSCO', puntajeBase: 2450, aciertos: 24, total: 25 },
+      { username: 'AlexPixel', avatarSet: 'set1', modoJuego: 'ROSCO', puntajeBase: 2450, aciertos: 24, total: 24 },
       { username: 'CyberQueen', avatarSet: 'set2', modoJuego: 'TRIVIA', puntajeBase: 2200, aciertos: 22, total: 25 },
-      { username: 'FrankyRetro', avatarSet: 'set3', modoJuego: 'ROSCO', puntajeBase: 1980, aciertos: 20, total: 25 },
+      { username: 'FrankyRetro', avatarSet: 'set3', modoJuego: 'ROSCO', puntajeBase: 1980, aciertos: 20, total: 24 },
       { username: 'NeonGamer', avatarSet: 'set4', modoJuego: 'TRIVIA', puntajeBase: 1850, aciertos: 19, total: 20 },
-      { username: 'PixelWarrior', avatarSet: 'set1', modoJuego: 'ROSCO', puntajeBase: 1720, aciertos: 18, total: 25 },
+      { username: 'PixelWarrior', avatarSet: 'set1', modoJuego: 'ROSCO', puntajeBase: 1720, aciertos: 18, total: 24 },
       { username: 'ArcadeMaster', avatarSet: 'set2', modoJuego: 'TRIVIA', puntajeBase: 1600, aciertos: 16, total: 20 },
-      { username: 'StarDust', avatarSet: 'set3', modoJuego: 'ROSCO', puntajeBase: 1490, aciertos: 15, total: 25 },
+      { username: 'StarDust', avatarSet: 'set3', modoJuego: 'ROSCO', puntajeBase: 1490, aciertos: 15, total: 24 },
       { username: 'BitRunner', avatarSet: 'set4', modoJuego: 'TRIVIA', puntajeBase: 1380, aciertos: 14, total: 20 },
-      { username: 'ShadowBlade', avatarSet: 'set1', modoJuego: 'ROSCO', puntajeBase: 1270, aciertos: 13, total: 25 },
+      { username: 'ShadowBlade', avatarSet: 'set1', modoJuego: 'ROSCO', puntajeBase: 1270, aciertos: 13, total: 24 },
       { username: 'RetroKing', avatarSet: 'set2', modoJuego: 'TRIVIA', puntajeBase: 1150, aciertos: 12, total: 20 },
     ];
 

@@ -46,6 +46,24 @@ public interface BackendRoscoClient {
     @PostMapping("/partidas/rosco/{idPartida}/finalizar")
     BackendPartidaRoscoDto finalizar(@PathVariable("idPartida") String idPartida);
 
+    @PostMapping("/partidas/trivia/start")
+    BackendPartidaTriviaDto iniciarTrivia(
+            @RequestParam(required = false) String categoria,
+            @RequestParam(required = false) String dificultad,
+            @RequestParam(defaultValue = "5") int cantidad);
+
+    @GetMapping("/partidas/trivia/{idPartida}")
+    BackendPartidaTriviaDto consultarTrivia(@PathVariable("idPartida") String idPartida);
+
+    @PostMapping("/partidas/trivia/responder")
+    BackendResultadoTriviaDto responderTrivia(@RequestBody BackendResponderTriviaDto request);
+
+    @PostMapping("/partidas/trivia/{idPartida}/siguiente")
+    BackendPartidaTriviaDto avanzarTrivia(@PathVariable("idPartida") String idPartida);
+
+    @PostMapping("/partidas/trivia/{idPartida}/finalizar")
+    BackendPartidaTriviaDto finalizarTrivia(@PathVariable("idPartida") String idPartida);
+
     record BackendPartidaRoscoDto(
             String idPartida,
             int puntaje,
@@ -110,5 +128,48 @@ public interface BackendRoscoClient {
             String enunciado,
             String opcionCorrecta,
             List<String> distractores
+    ) {}
+
+    record BackendPartidaTriviaDto(
+            String idPartida,
+            String categoria,
+            String dificultad,
+            int puntaje,
+            BackendPreguntaTriviaDto preguntaActual,
+            String estadoPartida,
+            int totalPreguntas,
+            int preguntasAcertadas,
+            int preguntasErradas,
+            List<BackendPreguntaTriviaDto> preguntas
+    ) {}
+
+    record BackendPreguntaTriviaDto(
+            String idPregunta,
+            int numero,
+            int totalPreguntas,
+            String categoria,
+            String dificultad,
+            String enunciado,
+            List<String> opciones,
+            String opcionCorrecta,
+            int tiempoLimite
+    ) {}
+
+    record BackendResponderTriviaDto(
+            String idPartida,
+            String idPregunta,
+            String opcionSeleccionada,
+            int tiempoRestante
+    ) {}
+
+    record BackendResultadoTriviaDto(
+            boolean esCorrecta,
+            String opcionCorrecta,
+            int puntosBase,
+            int bonificacionTiempo,
+            int puntosTotalesPregunta,
+            int nuevoPuntajeAcumulado,
+            BackendPreguntaTriviaDto siguientePregunta,
+            boolean partidaFinalizada
     ) {}
 }

@@ -24,6 +24,7 @@ export interface PreguntaTrivia {
   enunciado: string;
   opciones: string[];
   tiempoLimite: number;
+  opcionCorrecta?: string;
 }
 
 export interface PartidaTrivia {
@@ -36,6 +37,7 @@ export interface PartidaTrivia {
   totalPreguntas: number;
   preguntasAcertadas: number;
   preguntasErradas: number;
+  preguntas?: PreguntaTrivia[];
 }
 
 export interface ResponderTriviaRequest {

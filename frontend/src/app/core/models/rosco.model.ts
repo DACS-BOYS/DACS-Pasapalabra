@@ -52,11 +52,11 @@ export interface PistaReveladaResponse {
 }
 
 /**
- * Alfabeto canónico del Rosco de Pasapalabra en español (25 letras: excluye K y W).
+ * Alfabeto canónico del Rosco de Pasapalabra en español (24 letras: excluye K y W).
  */
 export const LETRAS_ROSCO: readonly string[] = [
   'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J',
-  'L', 'M', 'N', 'Ñ', 'O', 'P', 'Q', 'R', 'S', 'T',
+  'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T',
   'U', 'V', 'X', 'Y', 'Z'
 ] as const;
 

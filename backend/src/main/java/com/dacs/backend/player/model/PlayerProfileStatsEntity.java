@@ -70,4 +70,10 @@ public class PlayerProfileStatsEntity {
     public Integer getPosicionRankingGlobal() {
         return posicionRankingGlobal;
     }
+
+    public void setPartidasJugadas(int partidasJugadas) { this.partidasJugadas = partidasJugadas; }
+    public void setPartidasGanadas(int partidasGanadas) { this.partidasGanadas = partidasGanadas; }
+    public void setPuntajeAcumulado(int puntajeAcumulado) { this.puntajeAcumulado = puntajeAcumulado; }
+    public void setPosicionRankingSemanal(Integer posicionRankingSemanal) { this.posicionRankingSemanal = posicionRankingSemanal; }
+    public void setPosicionRankingGlobal(Integer posicionRankingGlobal) { this.posicionRankingGlobal = posicionRankingGlobal; }
 }

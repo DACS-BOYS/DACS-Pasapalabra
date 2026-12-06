@@ -69,7 +69,7 @@ class PartidaRoscoIntegrationTest {
         String response = mockMvc.perform(post("/partidas/rosco"))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", containsString("/partidas/rosco/")))
-                .andExpect(jsonPath("$.letras.length()").value(25))
+                .andExpect(jsonPath("$.letras.length()").value(24))
                 .andExpect(jsonPath("$.letras[0].letra").value("A"))
                 .andExpect(jsonPath("$.letras[0].definicion").value(
                         BancoPalabrasRosco.todas().get(0).definicion()))
@@ -88,14 +88,14 @@ class PartidaRoscoIntegrationTest {
     }
 
     @Test
-    void modalidadReducidaSeleccionaTreceLetrasEnOrdenCanonico() {
+    void modalidadReducidaSeleccionaDoceLetrasEnOrdenCanonico() {
         PartidaRosco partida = service.iniciar(ModalidadRosco.REDUCIDO);
         List<String> letras = partida.letras().stream().map(letra -> letra.letra()).toList();
 
-        assertEquals(13, letras.size());
+        assertEquals(12, letras.size());
         assertEquals(letras.stream().sorted((a, b) -> Integer.compare(
                 LETRAS.indexOf(a), LETRAS.indexOf(b))).toList(), letras);
-        assertEquals(13, letras.stream().distinct().count());
+        assertEquals(12, letras.stream().distinct().count());
         assertTrue(letras.stream().allMatch(LETRAS::contains));
         assertEquals(1L, repository.count());
         assertEquals(letras, leerPalabrasPersistidas(partida.idPartida()).stream()
@@ -106,7 +106,6 @@ class PartidaRoscoIntegrationTest {
     void roscoUsaAsociacionesExplicitasParaLetrasQueNoCoincidenConLaInicial() {
         PartidaRosco partida = service.iniciar(ModalidadRosco.COMPLETO);
         Map<String, String> palabrasPorLetra = Map.of(
-                "Ñ", "DISEÑO",
                 "U", "PAUSA",
                 "X", "PIXELART",
                 "Y", "BYTE");
@@ -229,7 +228,7 @@ class PartidaRoscoIntegrationTest {
 
         PartidaRosco completada = service.consultar(partida.idPartida());
         assertEquals(EstadoPartida.COMPLETADA, completada.estadoPartida());
-        assertEquals(2500, completada.puntaje());
+        assertEquals(2400, completada.puntaje());
         assertEquals(-1, completada.indiceActual());
     }
 

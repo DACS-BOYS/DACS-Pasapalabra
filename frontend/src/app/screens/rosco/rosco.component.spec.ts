@@ -57,12 +57,12 @@ describe('RoscoComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('debe renderizar el tablero circular con exactamente 25 nodos de letras (.letra-nodo)', () => {
+  it('debe renderizar el tablero circular con exactamente 24 nodos de letras (.letra-nodo)', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const nodos = compiled.querySelectorAll('.letra-nodo');
-    expect(nodos.length).toBe(25);
+    expect(nodos.length).toBe(24);
 
-    // Verificar que cada una de las 25 letras tiene su selector data-testid correspondiente
+    // Verificar que cada una de las 24 letras tiene su selector data-testid correspondiente
     LETRAS_ROSCO.forEach((letra) => {
       const nodo = compiled.querySelector(`[data-testid="letra-nodo-${letra}"]`);
       expect(nodo).not.toBeNull();
@@ -135,9 +135,9 @@ describe('RoscoComponent', () => {
 
     expect(roscoService.modalidad()).toBe('REDUCIDO');
     expect(roscoService.partida()?.estadoPartida).toBe('EN_PROGRESO');
-    expect(roscoService.partida()?.letras).toHaveLength(13);
-    expect(compiled.querySelector('.console-mode-tag')?.textContent?.trim()).toBe('13 LETRAS');
-    expect(httpMock.post).not.toHaveBeenCalled();
+    expect(roscoService.partida()?.letras).toHaveLength(12);
+    expect(compiled.querySelector('.console-mode-tag')?.textContent?.trim()).toBe('12 LETRAS');
+    expect(httpMock.post).toHaveBeenCalled();
     expect(httpMock.get).not.toHaveBeenCalled();
   });
 
@@ -200,6 +200,31 @@ describe('RoscoComponent', () => {
     expect(nodoA?.classList.contains('letra-acertada')).toBe(true);
     expect(roscoService.partida()?.puntaje).toBe(100);
     expect(component.textoRespuesta).toBe('');
+  });
+
+  it('debe revelar la respuesta correcta antes de avanzar tras una respuesta incorrecta', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector<HTMLInputElement>('[data-testid="respuesta-input"]');
+    component.textoRespuesta = 'incorrecta';
+    fixture.detectChanges();
+
+    const enviarBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="enviar-btn"]');
+    enviarBtn?.click();
+    fixture.detectChanges();
+
+    const revelado = compiled.querySelector('[data-testid="respuesta-correcta-revelada"]');
+    expect(revelado).not.toBeNull();
+    expect(revelado?.textContent).toContain('ARCADE');
+    expect(input?.disabled).toBe(false);
+    expect(input?.readOnly).toBe(true);
+    expect(document.activeElement).toBe(input);
+    expect(compiled.querySelector('[data-testid="letra-nodo-A"]')?.classList.contains('letra-errada')).toBe(true);
+
+    vi.advanceTimersByTime(1800);
+    fixture.detectChanges();
+    expect(compiled.querySelector('[data-testid="respuesta-correcta-revelada"]')).toBeNull();
+    expect(compiled.querySelector('[data-testid="letra-nodo-A"]')?.classList.contains('letra-errada')).toBe(true);
+    expect(compiled.querySelector('[data-testid="letra-nodo-B"]')?.classList.contains('letra-actual')).toBe(true);
   });
 
   it('debe solicitar pista, mostrar aviso de pista en banner y revelar caracter en casillas', () => {
