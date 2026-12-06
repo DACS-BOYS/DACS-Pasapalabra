@@ -1,0 +1,20 @@
+package com.dacs.conector.api.client;
+
+import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import com.dacs.dtosComp.dto.TriviaDto;
+
+
+@FeignClient(name = "apiOpentdbClient", url = "https://opentdb.com")
+public interface ApiOpentdbClient {
+
+	@GetMapping("/api.php")
+	TriviaDto getPreguntas(
+			@RequestParam int amount,
+			@RequestParam(required=false) String category,
+			@RequestParam(required=false) String difficulty,
+			@RequestParam(required=false) String type
+			);
+}

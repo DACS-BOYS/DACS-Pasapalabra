@@ -6,6 +6,7 @@ services:
       POSTGRES_DB: dacs_db
       POSTGRES_USER: dacs_user
       POSTGRES_PASSWORD: dacs2026
+      POSTGRES_PASSWORD: dacs2026
     ports:
       - "5432:5432"
     volumes:
@@ -22,7 +23,7 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@pasapalabra.bet
       PGADMIN_DEFAULT_PASSWORD: admin
-      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_SERVER_MODE: "False"
     ports:
       - "5050:80"
     volumes:
@@ -111,6 +112,24 @@ services:
     profiles:
       - app
       - full
+
+  conector:
+    build: ./conector
+    image: conector:latest
+    container_name: dacs-conector
+    ports:
+      - "9002:9002"
+    extra_hosts:
+      - "pasapalabra:host-gateway"
+    environment:
+      API_URL_OPENTB: https://opentdb.com
+      API_URL_RANDOMWORD: https://random-words-api.vercel.app/
+      API_URL_ROBOHASH: https://robohash.org
+    depends_on:
+      - postgres
+      - keycloak
+    command: sh -c "java -jar app.jar"
+    restart: always
 
 volumes:
   dacs_postgres_data:
