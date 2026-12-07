@@ -32,8 +32,8 @@ public class SecurityConfig {
 				.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
-						.requestMatchers("/metrics/**", "/api/trivia/**", "/api/trivia**", "api/hash/**",
-								"api/palabra/**")
+						.requestMatchers("/metrics/**", "/api/trivia/**", "/api/trivia", "/api/hash/**",
+								"/api/palabra/**")
 						.permitAll()
 						.requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
 						.anyRequest().authenticated())
