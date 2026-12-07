@@ -21,11 +21,26 @@ public class PartidaRoscoEntity {
     @Column(name = "id_partida", nullable = false, updatable = false, length = 36)
     private String idPartida;
 
+    @Column(name = "id_usuario", updatable = false)
+    private String idUsuario;
+
+    @Column(name = "username")
+    private String username;
+
     @Column(nullable = false)
     private int puntaje;
 
     @Column(name = "iniciada_en", nullable = false)
     private Instant iniciadaEn;
+
+    @Column(name = "revelacion_iniciada_en")
+    private Instant revelacionIniciadaEn;
+
+    @Column(name = "duracion_segundos")
+    private Integer duracionSegundos;
+
+    @Column(name = "resultado_pendiente")
+    private Boolean resultadoPendiente;
 
     @Column(name = "indice_actual", nullable = false)
     private int indiceActual;
@@ -76,6 +91,13 @@ public class PartidaRoscoEntity {
         return idPartida;
     }
 
+    public String getIdUsuario() { return idUsuario; }
+    public String getUsername() { return username; }
+    public void asignarJugador(String idUsuario, String username) {
+        this.idUsuario = idUsuario;
+        this.username = username;
+    }
+
     public int getPuntaje() {
         return puntaje;
     }
@@ -91,6 +113,25 @@ public class PartidaRoscoEntity {
     public void setIniciadaEn(Instant iniciadaEn) {
         this.iniciadaEn = iniciadaEn;
     }
+
+    public Instant getRevelacionIniciadaEn() {
+        return revelacionIniciadaEn;
+    }
+
+    public void setRevelacionIniciadaEn(Instant revelacionIniciadaEn) {
+        this.revelacionIniciadaEn = revelacionIniciadaEn;
+    }
+
+    public Integer getDuracionSegundos() {
+        return duracionSegundos;
+    }
+
+    public void setDuracionSegundos(Integer duracionSegundos) {
+        this.duracionSegundos = duracionSegundos;
+    }
+
+    public Boolean getResultadoPendiente() { return resultadoPendiente; }
+    public void setResultadoPendiente(Boolean resultadoPendiente) { this.resultadoPendiente = resultadoPendiente; }
 
     public int getIndiceActual() {
         return indiceActual;

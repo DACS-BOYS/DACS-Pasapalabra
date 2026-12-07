@@ -3,6 +3,14 @@ server:
   servlet:
     contextPath: /backend
 
+dacs:
+  rosco:
+    expiration:
+      enabled: false
+  trivia:
+    expiration:
+      enabled: false
+
 spring:
   application:
     name: dacs-backend-test
@@ -23,6 +31,8 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.H2Dialect
+        schema_update:
+          unique_constraint_strategy: RECREATE_QUIETLY
 
 management:
   endpoints:

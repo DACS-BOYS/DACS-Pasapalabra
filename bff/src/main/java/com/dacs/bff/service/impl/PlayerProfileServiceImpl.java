@@ -24,8 +24,10 @@ public class PlayerProfileServiceImpl implements PlayerProfileService {
     @Override
     public PlayerProfileResponse getProfile(Jwt jwt, Collection<? extends GrantedAuthority> authorities) {
         BackendPlayerProfileClient.BackendUserStatsResponse backendStats;
+        BackendPlayerProfileClient.IdentityResponse identity;
         try {
             backendStats = backendPlayerProfileClient.getStats(jwt.getSubject());
+            identity = backendPlayerProfileClient.getIdentity();
         } catch (ResourceNotFoundException ex) {
             throw ex;
         } catch (UpstreamServiceException ex) {
@@ -42,13 +44,15 @@ public class PlayerProfileServiceImpl implements PlayerProfileService {
                 backendStats.partidasGanadas(),
                 backendStats.puntajeAcumulado(),
                 backendStats.posicionRankingSemanal(),
-                backendStats.posicionRankingGlobal());
+                backendStats.posicionRankingGlobal(),
+                backendStats.historicoEstimado());
 
         return new PlayerProfileResponse(
                 jwt.getSubject(),
                 jwt.getClaimAsString("preferred_username"),
                 jwt.getClaimAsString("email"),
                 roles,
-                stats);
+                stats,
+                identity == null ? null : identity.avatarSet());
     }
 }

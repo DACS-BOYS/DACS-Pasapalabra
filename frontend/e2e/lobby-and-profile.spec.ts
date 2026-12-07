@@ -6,6 +6,7 @@ const encodedE2eUsername = encodeURIComponent(e2eUsername ?? '');
 let profileStatus = 200;
 let holdProfileResponse = false;
 let releaseProfileResponse: (() => void) | undefined;
+let avatarSet = 'set1';
 
 test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloak SSO', () => {
   test.skip(
@@ -22,6 +23,27 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
       viewport: { width: 1280, height: 720 },
     });
     page = await context.newPage();
+    await page.route('**/api/player/avatar', route => {
+      avatarSet = route.request().postDataJSON().avatarSet;
+      return route.fulfill({ json: { username: e2eUsername, avatarSet } });
+    });
+    // El perfil y el ranking de esta suite son fixtures HTTP; Keycloak es externo.
+    await page.route('**/api/ranking/top**', async (route) => {
+      const nombres = ['CyberChampion', 'PixelMaster', 'RetroQueen'];
+      await route.fulfill({ json: {
+        periodo: 'SEMANAL', modoJuego: 'TODOS', totalJugadores: 3,
+        topJugadores: nombres.map((username, index) => ({
+          posicion: index + 1, idUsuario: `test-${index}`, username,
+          avatarUrl: '', avatarSet: 'set1', modoJuego: 'ROSCO', puntaje: 100 - index,
+          aciertos: 1, totalPreguntas: 1, fechaRegistro: '2026-01-01T00:00:00Z',
+        })),
+        posicionUsuarioActual: {
+          posicion: 3, idUsuario: 'e2e-keycloak-subject', username: e2eUsername ?? 'e2e-player',
+          avatarUrl: '', avatarSet: 'set1', modoJuego: 'TODOS', puntaje: 100,
+          aciertos: 1, totalPreguntas: 1, fechaRegistro: '2026-01-01T00:00:00Z',
+        },
+      } });
+    });
     await page.route('**/api/game/banks/regenerate', async (route) => {
       await route.fulfill({
         status: 200,
@@ -60,6 +82,7 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
             ? JSON.stringify({
                 idUsuario: 'e2e-keycloak-subject',
                 username: e2eUsername ?? 'e2e-player',
+                avatarSet,
                 email: 'e2e-player@example.test',
                 roles: ['ROLE_USER'],
                 stats: {

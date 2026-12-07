@@ -21,6 +21,15 @@ public class PartidaTriviaEntity {
     @Column(name = "id_partida", nullable = false, length = 36)
     private String idPartida;
 
+    @Column(name = "id_usuario", updatable = false)
+    private String idUsuario;
+
+    @Column(name = "username")
+    private String username;
+
+    @Column(name = "pregunta_iniciada_en")
+    private Instant preguntaIniciadaEn;
+
     @Column(nullable = false)
     private String categoria;
 
@@ -71,6 +80,14 @@ public class PartidaTriviaEntity {
     }
 
     public String getIdPartida() { return idPartida; }
+    public String getIdUsuario() { return idUsuario; }
+    public String getUsername() { return username; }
+    public void asignarJugador(String idUsuario, String username) {
+        this.idUsuario = idUsuario;
+        this.username = username;
+    }
+    public Instant getPreguntaIniciadaEn() { return preguntaIniciadaEn; }
+    public void setPreguntaIniciadaEn(Instant inicio) { this.preguntaIniciadaEn = inicio; }
     public String getCategoria() { return categoria; }
     public String getDificultad() { return dificultad; }
     public int getPuntaje() { return puntaje; }

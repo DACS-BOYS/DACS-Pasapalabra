@@ -7,6 +7,7 @@ import com.dacs.bff.dto.trivia.ResultadoTriviaDto;
 import com.dacs.bff.service.TriviaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor

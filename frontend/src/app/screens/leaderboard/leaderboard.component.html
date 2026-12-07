@@ -10,7 +10,7 @@
       <h1 class="leaderboard-title">
         <span class="title-highlight">TABLA DE POSICIONES ARCADE</span>
       </h1>
-      <p class="leaderboard-subtitle">TEMPORADA 2026 • SALÓN DE LA FAMA</p>
+      <p class="leaderboard-subtitle">SALÓN DE LA FAMA</p>
     </header>
 
     <!-- Barra de Control Arcade: Pestañas de Período y Filtro de Modalidad -->
@@ -103,6 +103,27 @@
       </div>
     </nav>
 
+    @if (activeModo() !== 'TODOS') {
+      <p role="status" data-testid="ranking-mode-notice">Este filtro no incluye acumulados históricos sin modo de juego.</p>
+    }
+    @if (activePeriodo() === 'SEMANAL') {
+      <p role="status">El ranking semanal no incluye acumulados históricos sin fecha.</p>
+    }
+    @if (leaderboard()?.historicoEstimado) {
+      <p role="status" data-testid="ranking-estimate-notice">* Total histórico estimado: para evitar posibles duplicaciones se prioriza el acumulado cuando hay partidas antiguas sin identificador. No se puede reconstruir el total exacto.</p>
+    }
+    @if (activePeriodo() === 'GLOBAL' && activeModo() === 'TODOS') {
+      <p>Los aciertos y la última fecha solo reflejan partidas con detalle disponible.</p>
+    }
+
+    @if (cargando()) {
+      <p role="status" data-testid="ranking-loading">Cargando ranking...</p>
+    } @else if (error()) {
+      <p role="alert" data-testid="ranking-error">{{ error() }}</p>
+    } @else if (leaderboard()?.topJugadores?.length === 0) {
+      <p role="status" data-testid="ranking-empty">Todavía no hay resultados para este filtro.</p>
+    }
+
     <!-- Tarjeta Personal 'TU POSICIÓN' -->
     @if (posicionUsuarioActual(); as userRank) {
       <section class="current-user-card" data-testid="current-user-rank" aria-label="Tu posición actual">
@@ -117,17 +138,17 @@
               {{ getInitials(userRank.username) }}
             </span>
           }
-          <img
+          @if (userRank.avatarUrl) { <img
             [src]="userRank.avatarUrl"
             [alt]="userRank.username + ' avatar'"
             class="user-avatar-img"
             (load)="onAvatarLoad(userRank.avatarUrl)"
             (error)="onAvatarError($event, userRank.username)"
-          />
+          /> }
         </div>
 
         <div class="user-info-col">
-          <span class="user-alias">{{ userRank.username }}</span>
+          <span class="user-alias">{{ userRank.username || 'Nombre no disponible' }}</span>
           <div class="user-subtags">
             <span class="arcade-badge arcade-badge-orange">{{ userRank.modoJuego }}</span>
             <span class="user-aciertos-tag tabular-nums">{{ userRank.aciertos }}/{{ userRank.totalPreguntas }} ACIERTOS</span>
@@ -136,7 +157,7 @@
 
         <div class="user-score-col">
           <span class="score-small-label">PUNTAJE</span>
-          <span class="score-big-number tabular-nums">{{ userRank.puntaje }} <small>PTS</small></span>
+          <span class="score-big-number tabular-nums">{{ userRank.puntaje }}@if (userRank.historicoEstimado) { <span aria-label="total histórico estimado">*</span> } <small>PTS</small></span>
         </div>
       </section>
     }
@@ -170,20 +191,20 @@
                   {{ getInitials(p2.username) }}
                 </span>
               }
-              <img
+              @if (p2.avatarUrl) { <img
                 [src]="p2.avatarUrl"
                 [alt]="p2.username + ' avatar plata'"
                 class="podium-avatar-img"
                 (load)="onAvatarLoad(p2.avatarUrl)"
                 (error)="onAvatarError($event, p2.username)"
-              />
+              /> }
             </div>
 
-            <h3 class="podium-player-name">{{ p2.username }}</h3>
+            <h3 class="podium-player-name">{{ p2.username || 'Nombre no disponible' }}</h3>
             <span class="arcade-badge badge-mode">{{ p2.modoJuego }}</span>
 
             <div class="podium-score-box box-silver">
-              <span class="podium-score-num tabular-nums">{{ p2.puntaje }}</span>
+              <span class="podium-score-num tabular-nums">{{ p2.puntaje }}@if (p2.historicoEstimado) { <span aria-label="total histórico estimado">*</span> }</span>
               <span class="podium-score-unit">PTS</span>
             </div>
             <span class="podium-stats-sub tabular-nums">{{ p2.aciertos }}/{{ p2.totalPreguntas }} aciertos</span>
@@ -232,20 +253,20 @@
                   {{ getInitials(p1.username) }}
                 </span>
               }
-              <img
+              @if (p1.avatarUrl) { <img
                 [src]="p1.avatarUrl"
                 [alt]="p1.username + ' avatar oro'"
                 class="podium-avatar-img"
                 (load)="onAvatarLoad(p1.avatarUrl)"
                 (error)="onAvatarError($event, p1.username)"
-              />
+              /> }
             </div>
 
-            <h3 class="podium-player-name name-gold">{{ p1.username }}</h3>
+            <h3 class="podium-player-name name-gold">{{ p1.username || 'Nombre no disponible' }}</h3>
             <span class="arcade-badge badge-mode-gold">{{ p1.modoJuego }}</span>
 
             <div class="podium-score-box box-gold">
-              <span class="podium-score-num score-gold tabular-nums">{{ p1.puntaje }}</span>
+              <span class="podium-score-num score-gold tabular-nums">{{ p1.puntaje }}@if (p1.historicoEstimado) { <span aria-label="total histórico estimado">*</span> }</span>
               <span class="podium-score-unit unit-gold">PTS</span>
             </div>
             <span class="podium-stats-sub sub-gold tabular-nums">{{ p1.aciertos }}/{{ p1.totalPreguntas }} aciertos</span>
@@ -278,20 +299,20 @@
                   {{ getInitials(p3.username) }}
                 </span>
               }
-              <img
+              @if (p3.avatarUrl) { <img
                 [src]="p3.avatarUrl"
                 [alt]="p3.username + ' avatar bronce'"
                 class="podium-avatar-img"
                 (load)="onAvatarLoad(p3.avatarUrl)"
                 (error)="onAvatarError($event, p3.username)"
-              />
+              /> }
             </div>
 
-            <h3 class="podium-player-name">{{ p3.username }}</h3>
+            <h3 class="podium-player-name">{{ p3.username || 'Nombre no disponible' }}</h3>
             <span class="arcade-badge badge-mode">{{ p3.modoJuego }}</span>
 
             <div class="podium-score-box box-bronze">
-              <span class="podium-score-num tabular-nums">{{ p3.puntaje }}</span>
+              <span class="podium-score-num tabular-nums">{{ p3.puntaje }}@if (p3.historicoEstimado) { <span aria-label="total histórico estimado">*</span> }</span>
               <span class="podium-score-unit">PTS</span>
             </div>
             <span class="podium-stats-sub tabular-nums">{{ p3.aciertos }}/{{ p3.totalPreguntas }} aciertos</span>
@@ -311,7 +332,7 @@
               <th scope="col" class="th-modo">MODO</th>
               <th scope="col" class="th-aciertos">ACIERTOS</th>
               <th scope="col" class="th-puntaje">PUNTAJE</th>
-              <th scope="col" class="th-fecha">FECHA</th>
+              <th scope="col" class="th-fecha">ÚLTIMA PARTIDA</th>
             </tr>
           </thead>
           <tbody>
@@ -330,15 +351,15 @@
                           {{ getInitials(item.username) }}
                         </span>
                       }
-                      <img
+                      @if (item.avatarUrl) { <img
                         [src]="item.avatarUrl"
                         [alt]="item.username + ' avatar'"
                         class="row-avatar-img"
                         (load)="onAvatarLoad(item.avatarUrl)"
                         (error)="onAvatarError($event, item.username)"
-                      />
+                      /> }
                     </div>
-                    <span class="player-alias">{{ item.username }}</span>
+                    <span class="player-alias">{{ item.username || 'Nombre no disponible' }}</span>
                   </div>
                 </td>
                 <td class="td-modo">
@@ -350,7 +371,7 @@
                   <span class="aciertos-cell tabular-nums">{{ item.aciertos }}/{{ item.totalPreguntas }}</span>
                 </td>
                 <td class="td-puntaje">
-                  <span class="score-cell tabular-nums">{{ item.puntaje }} <small>PTS</small></span>
+                  <span class="score-cell tabular-nums">{{ item.puntaje }}@if (item.historicoEstimado) { <span aria-label="total histórico estimado">*</span> } <small>PTS</small></span>
                 </td>
                 <td class="td-fecha">
                   <span class="fecha-cell tabular-nums">{{ item.fechaRegistro | date:'dd/MM/yyyy' }}</span>

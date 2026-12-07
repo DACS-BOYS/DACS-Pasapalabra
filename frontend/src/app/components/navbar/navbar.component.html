@@ -16,24 +16,12 @@
   <div class="navbar-brand">
     <a routerLink="/" class="brand-link">
       <span class="brand-title">PASAPALABRA<span class="brand-accent">.BET</span></span>
-      <span class="arcade-badge arcade-badge-orange brand-version">v0.1</span>
+      <span class="arcade-badge arcade-badge-orange brand-version">v1.0</span>
     </a>
 
-    <a
-      routerLink="/ranking"
-      class="arcade-nav-link"
-      data-testid="navbar-ranking-link"
-    >
-      <svg
-        class="arcade-icon nav-svg-icon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
+    <a routerLink="/ranking" class="arcade-nav-link" data-testid="navbar-ranking-link">
+      <svg class="arcade-icon nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
         <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
         <path d="M4 22h16" />
@@ -47,66 +35,48 @@
 
   <div class="navbar-actions">
     @if (isLoggedIn()) {
-      <div class="user-session-bar" data-testid="user-session-bar">
-        @if (isAdmin()) {
-          <a
-            routerLink="/admin"
-            class="arcade-badge arcade-badge-blue admin-badge-link"
-            data-testid="admin-link"
-          >
-            PANEL ADMIN
-          </a>
-        }
+    <div class="user-session-bar" data-testid="user-session-bar">
+      @if (isAdmin()) {
+      <a routerLink="/admin" class="arcade-badge arcade-badge-blue admin-badge-link" data-testid="admin-link">
+        PANEL ADMIN
+      </a>
+      }
 
-        <div class="user-meta">
-          <span class="arcade-badge arcade-badge-green role-tag" data-testid="navbar-role">
-            {{ userRoleLabel() }}
-          </span>
-          <span class="username-display" data-testid="navbar-username">
-            {{ user()?.username || 'PERFIL NO DISPONIBLE' }}
-          </span>
-        </div>
-
-        @if (user()?.avatarUrl) {
-          <div class="avatar-ring">
-            @if (!isAvatarLoaded(user()?.avatarUrl)) {
-              <span class="avatar-initials-underlay" aria-hidden="true">
-                {{ getInitials(user()?.username) }}
-              </span>
-            }
-            <img
-              class="navbar-avatar-img"
-              [src]="user()?.avatarUrl"
-              [alt]="(user()?.username || 'Avatar') + ' avatar'"
-              (load)="onAvatarLoad(user()?.avatarUrl)"
-              (error)="onAvatarError($event, user()?.username)"
-              data-testid="navbar-avatar"
-            />
-          </div>
-        } @else {
-          <span class="avatar-unavailable" aria-label="Avatar no disponible" data-testid="navbar-avatar-unavailable">
-            —
-          </span>
-        }
-
-        <button
-          type="button"
-          class="arcade-btn arcade-btn-secondary logout-button"
-          (click)="logout()"
-          data-testid="logout-btn"
-        >
-          CERRAR SESIÓN
-        </button>
+      <div class="user-meta">
+        <span class="arcade-badge arcade-badge-green role-tag" data-testid="navbar-role">
+          {{ userRoleLabel() }}
+        </span>
+        <span class="username-display" data-testid="navbar-username">
+          {{ user()?.username || 'PERFIL NO DISPONIBLE' }}
+        </span>
       </div>
-    } @else {
-      <button
-        type="button"
-        class="arcade-btn arcade-btn-primary login-button"
-        (click)="login()"
-        data-testid="login-btn"
-      >
-        INICIAR SESIÓN
+
+      @if (user()?.avatarUrl) {
+      <div class="avatar-ring">
+        @if (!isAvatarLoaded(user()?.avatarUrl)) {
+        <span class="avatar-initials-underlay" aria-hidden="true">
+          {{ getInitials(user()?.username) }}
+        </span>
+        }
+        <img class="navbar-avatar-img" [src]="user()?.avatarUrl" [alt]="(user()?.username || 'Avatar') + ' avatar'"
+          (load)="onAvatarLoad(user()?.avatarUrl)" (error)="onAvatarError($event, user()?.username)"
+          data-testid="navbar-avatar" />
+      </div>
+      } @else {
+      <span class="avatar-unavailable" aria-label="Avatar no disponible" data-testid="navbar-avatar-unavailable">
+        —
+      </span>
+      }
+
+      <button type="button" class="arcade-btn arcade-btn-secondary logout-button" (click)="logout()"
+        data-testid="logout-btn">
+        CERRAR SESIÓN
       </button>
+    </div>
+    } @else {
+    <button type="button" class="arcade-btn arcade-btn-primary login-button" (click)="login()" data-testid="login-btn">
+      INICIAR SESIÓN
+    </button>
     }
   </div>
 </header>

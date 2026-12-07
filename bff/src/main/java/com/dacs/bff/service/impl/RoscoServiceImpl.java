@@ -32,10 +32,12 @@ public class RoscoServiceImpl implements RoscoService {
                         request.idPartida(), request.letra(), request.respuesta()));
         return new ResultadoValidacionDto(
                 backendResponse.esCorrecta(),
+                backendResponse.esCorrecta() ? null : backendResponse.palabraSolucion(),
                 backendResponse.puntosOtorgados(),
                 backendResponse.nuevoPuntaje(),
                 backendResponse.nuevoEstado(),
-                backendResponse.partidaFinalizada());
+                backendResponse.partidaFinalizada(),
+                backendResponse.tiempoRestante());
     }
 
     @Override
@@ -60,6 +62,16 @@ public class RoscoServiceImpl implements RoscoService {
         return mapPartida(backendRoscoClient.finalizar(idPartida));
     }
 
+    @Override
+    public PartidaRoscoDto confirmarResultado(String idPartida) {
+        return mapPartida(backendRoscoClient.confirmarResultado(idPartida));
+    }
+
+    @Override
+    public PartidaRoscoDto reanudar(String idPartida) {
+        return mapPartida(backendRoscoClient.reanudar(idPartida));
+    }
+
     private PartidaRoscoDto mapPartida(BackendRoscoClient.BackendPartidaRoscoDto partida) {
         List<LetraRoscoDto> letras = partida.letras() == null
                 ? List.of()
@@ -74,9 +86,7 @@ public class RoscoServiceImpl implements RoscoService {
                         letra.puntosPotenciales()))
                 .collect(Collectors.toList());
 
-        String estadoPartida = "FINALIZADA".equals(partida.estadoPartida())
-                ? "COMPLETADA"
-                : partida.estadoPartida();
+        String estadoPartida = partida.estadoPartida();
 
         return new PartidaRoscoDto(
                 partida.idPartida(),

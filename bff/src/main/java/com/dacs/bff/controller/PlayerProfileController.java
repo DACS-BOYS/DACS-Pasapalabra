@@ -11,7 +11,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import com.dacs.bff.client.BackendPlayerProfileClient;
 
 @RestController
@@ -32,14 +33,13 @@ public class PlayerProfileController {
     }
 
     @PostMapping("/result")
-    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
-    public ResponseEntity<BackendPlayerProfileClient.BackendUserStatsResponse> registrarResultado(
-            Authentication authentication,
-            @RequestParam int puntaje,
-            @RequestParam boolean ganada) {
-        JwtAuthenticationToken jwtAuthentication = (JwtAuthenticationToken) authentication;
-        String idUsuario = jwtAuthentication.getToken().getSubject();
-        return ResponseEntity.ok(
-                backendPlayerProfileClient.registrarResultado(idUsuario, puntaje, ganada));
+    public ResponseEntity<Void> resultadoObsoleto() {
+        return ResponseEntity.status(410).build();
+    }
+
+    @PutMapping("/avatar")
+    public ResponseEntity<BackendPlayerProfileClient.IdentityResponse> avatar(
+            @RequestBody BackendPlayerProfileClient.AvatarRequest request) {
+        return ResponseEntity.ok(backendPlayerProfileClient.setAvatar(request));
     }
 }

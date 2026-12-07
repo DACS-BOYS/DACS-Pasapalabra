@@ -51,4 +51,14 @@ public class RoscoController {
     public ResponseEntity<PartidaRoscoDto> finalizar(@PathVariable String idPartida) {
         return ResponseEntity.ok(roscoService.finalizar(idPartida));
     }
+
+    @PostMapping("/{idPartida}/confirm")
+    public ResponseEntity<PartidaRoscoDto> confirmarResultado(@PathVariable String idPartida) {
+        return ResponseEntity.ok(roscoService.confirmarResultado(idPartida));
+    }
+
+    @PostMapping("/{idPartida}/resume")
+    public ResponseEntity<PartidaRoscoDto> reanudar(@PathVariable String idPartida) {
+        return ResponseEntity.ok(roscoService.reanudar(idPartida));
+    }
 }

@@ -107,6 +107,7 @@
                     {{ getInitials(user()?.username) }}
                   </span>
                 }
+                @if (user()?.avatarUrl) {
                 <img
                   [src]="user()?.avatarUrl"
                   [alt]="(user()?.username || 'Avatar') + ' avatar grande'"
@@ -115,6 +116,7 @@
                   (error)="onAvatarError($event, user()?.username)"
                   data-testid="profile-avatar-img"
                 />
+                }
               </div>
 
               <!-- Selector de Sets RoboHash -->
@@ -126,6 +128,7 @@
                       type="button"
                       class="set-option-btn arcade-btn arcade-btn-secondary"
                       [class.active-set]="currentAvatarSet() === opt.id"
+                      [disabled]="userService.avatarSaving()"
                       [attr.data-testid]="'avatar-set-' + opt.id"
                       (click)="selectAvatarSet(opt.id)"
                       [title]="opt.description"
@@ -134,6 +137,9 @@
                     </button>
                   }
                 </div>
+                @if (userService.avatarError()) {
+                  <p role="alert">{{ userService.avatarError() }}</p>
+                }
               </div>
             </div>
 
@@ -141,7 +147,7 @@
               <div class="user-identity">
                 <div class="identity-header">
                   <h3 class="player-username" data-testid="profile-username">
-                    {{ user()?.username }}
+                    {{ user()?.username || 'Nombre no disponible' }}
                   </h3>
                   <span class="arcade-badge arcade-badge-orange" data-testid="profile-role">
                     {{
@@ -183,10 +189,13 @@
                 <div class="stat-box stat-box-highlight">
                   <span class="stat-label">RANKING SEMANAL</span>
                   <span class="stat-value text-blue tabular-nums" data-testid="stat-ranking">
-                    #{{ user()?.stats?.posicionRankingSemanal ?? '-' }}
+                    #{{ rankingService.leaderboard()?.posicionUsuarioActual?.posicion ?? '-' }}
                   </span>
                 </div>
               </div>
+              @if (user()?.stats?.historicoEstimado) {
+                <p role="status" data-testid="profile-estimate-notice">Estadísticas históricas estimadas: los acumulados y partidas sin identificador pueden superponerse; algunas victorias antiguas no tienen dato. No siempre es posible reconstruir los totales exactos.</p>
+              }
             </div>
           </div>
         </section>
@@ -383,25 +392,32 @@
         </section>
 
         <!-- Podio Semanal (High Scores Arcade) -->
-        @if (user()) {
+        @if (isLoggedIn()) {
           <aside class="arcade-card high-scores-card" data-testid="high-scores-card">
             <div class="card-header">
               <h3 class="card-title">TOP HIGH SCORES</h3>
-              <span class="arcade-badge arcade-badge-orange">SEM 42</span>
+              <span class="arcade-badge arcade-badge-orange">ÚLTIMOS 7 DÍAS</span>
             </div>
             <p class="high-scores-subtitle">LÍDERES DE LA TABLA SEMANAL</p>
 
+            @if (rankingService.cargando()) {
+              <p role="status" data-testid="high-scores-loading">Cargando ranking...</p>
+            } @else if (rankingService.error()) {
+              <p role="alert" data-testid="high-scores-error">{{ rankingService.error() }}</p>
+            } @else if (highScores().length === 0) {
+              <p role="status" data-testid="high-scores-empty">Todavía no hay resultados esta semana.</p>
+            }
             <ol class="high-scores-list">
-              @for (score of highScores; track score.posicion) {
+              @for (score of highScores(); track score.idUsuario) {
                 <li class="high-score-item" [class.leader-gold]="score.posicion === 1">
                   <span class="rank-badge tabular-nums">#{{ score.posicion }}</span>
-                  <img
+                  @if (score.avatarUrl) { <img
                     [src]="score.avatarUrl"
                     [alt]="score.username"
                     class="rank-avatar"
                     (error)="onAvatarError($event, score.username)"
-                  />
-                  <span class="rank-username">{{ score.username }}</span>
+                  /> }
+                  <span class="rank-username">{{ score.username || 'Nombre no disponible' }}</span>
                   <span class="rank-points tabular-nums"
                     >{{ score.puntaje }} <small>PTS</small></span
                   >

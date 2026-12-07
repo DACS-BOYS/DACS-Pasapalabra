@@ -46,6 +46,12 @@ public interface BackendRoscoClient {
     @PostMapping("/partidas/rosco/{idPartida}/finalizar")
     BackendPartidaRoscoDto finalizar(@PathVariable("idPartida") String idPartida);
 
+    @PostMapping("/partidas/rosco/{idPartida}/confirmar")
+    BackendPartidaRoscoDto confirmarResultado(@PathVariable("idPartida") String idPartida);
+
+    @PostMapping("/partidas/rosco/{idPartida}/reanudar")
+    BackendPartidaRoscoDto reanudar(@PathVariable("idPartida") String idPartida);
+
     @PostMapping("/partidas/trivia/start")
     BackendPartidaTriviaDto iniciarTrivia(
             @RequestParam(required = false) String categoria,
@@ -89,7 +95,8 @@ public interface BackendRoscoClient {
             int puntosOtorgados,
             int nuevoPuntaje,
             String nuevoEstado,
-            boolean partidaFinalizada
+            boolean partidaFinalizada,
+            int tiempoRestante
     ) {}
 
     record BackendValidarRespuestaDto(

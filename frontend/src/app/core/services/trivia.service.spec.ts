@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 import { TriviaService, BANCO_PREGUNTAS_TRIVIA } from './trivia.service';
+import { HttpClient } from '@angular/common/http';
 
 describe('TriviaService', () => {
   let service: TriviaService;
@@ -8,7 +9,7 @@ describe('TriviaService', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     TestBed.configureTestingModule({
-      providers: [TriviaService],
+      providers: [TriviaService, { provide: HttpClient, useValue: null }],
     });
     service = TestBed.inject(TriviaService);
   });

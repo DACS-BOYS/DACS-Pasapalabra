@@ -13,6 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,6 +26,9 @@ public class FeignClientConfig {
             String message = readMessage(response, objectMapper);
             if (response.status() == 400) {
                 return new InvalidDataException(message);
+            }
+            if (response.status() == 403) {
+                return new AccessDeniedException("No tiene permiso para acceder a este recurso");
             }
             if (response.status() == 404) {
                 return new ResourceNotFoundException(message);

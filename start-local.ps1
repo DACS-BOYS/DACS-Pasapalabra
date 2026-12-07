@@ -115,7 +115,7 @@ $launcherLogPath = Join-Path $logDirectory 'launcher.log'
 Add-Content -Path $launcherLogPath -Value "`r`n===== Inicio del lanzador - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') ====="
 
 $missingCommands = @()
-foreach ($commandName in @('java', 'mvn', 'pnpm')) {
+foreach ($commandName in @('java', 'mvn', 'node', 'pnpm')) {
     if (-not (Get-CommandPath $commandName)) {
         $missingCommands += $commandName
     }
@@ -124,6 +124,7 @@ if ($missingCommands.Count -gt 0) {
     Write-Host "ERROR: faltan dependencias en PATH: $($missingCommands -join ', ')." -ForegroundColor Red
     exit 1
 }
+Write-Host 'Preflight: se detectan ejecutables, pero no se verifican sus versiones. Confirma los requisitos del README.'
 
 if (-not (Test-Path (Join-Path $root 'frontend\node_modules\@angular\cli\bin\ng.js'))) {
     Write-Host 'ERROR: faltan dependencias del frontend. Ejecuta pnpm install en frontend antes de iniciar.' -ForegroundColor Red
@@ -141,18 +142,6 @@ foreach ($relativePath in $requiredFiles) {
         Write-Host "ERROR: no se encontró el archivo requerido $relativePath en $root." -ForegroundColor Red
         exit 1
     }
-}
-
-Write-Host 'Preparando DTOs compartidos en el repositorio Maven local...'
-Push-Location $root
-try {
-    & mvn -f (Join-Path $root 'DtosCompartidos\pom.xml') install -DskipTests
-    if ($LASTEXITCODE -ne 0) {
-        throw "Maven no pudo instalar DtosCompartidos (código $LASTEXITCODE)."
-    }
-}
-finally {
-    Pop-Location
 }
 
 Write-Host "Precondiciones de servicios externos (solo lectura) en ${root}:"
@@ -205,21 +194,56 @@ if (Test-TcpPort -HostName 'localhost' -Port 9002) {
     Write-Host '  OK: Conector responde en localhost:9002.'
 }
 else {
-    Write-Host '  AVISO: conector no disponible en localhost:9002. Inicia Docker con "docker compose up -d conector" para habilitar bancos externos.' -ForegroundColor Yellow
+    Write-Host '  AVISO: conector no disponible en localhost:9002. Inícialo con Compose respetando la configuración de Keycloak de tu instalación.' -ForegroundColor Yellow
 }
 
-if ($ValidateOnly) {
-    Write-Host 'Validación completada: no se inició ningún servicio.'
-    exit 0
-}
-
-$powerShellPath = if ($PSVersionTable.PSEdition -eq 'Core') { (Get-Command pwsh).Source } else { (Get-Command powershell.exe).Source }
 $services = @(
     @{ Name = 'backend'; Port = 9003 },
     @{ Name = 'bff'; Port = 9001 },
     @{ Name = 'frontend'; Port = 4200 }
 )
 
+$occupiedPorts = @()
+foreach ($item in $services) {
+    if (Test-TcpPort -HostName 'localhost' -Port $item.Port) {
+        $occupiedPorts += "$($item.Name):$($item.Port)"
+    }
+}
+if ($occupiedPorts.Count -gt 0) {
+    Write-Host "ERROR: puertos de aplicación ocupados: $($occupiedPorts -join ', '). No se abrirán terminales." -ForegroundColor Red
+    exit 1
+}
+
+if ($ValidateOnly) {
+    Write-Host 'Validación completada: no se instalaron DTOs ni se inició ningún servicio.'
+    exit 0
+}
+
+Write-Host 'Instalando los DTOs compartidos desde las fuentes con la configuración Maven actual...'
+$sharedPom = Join-Path $root 'DtosCompartidos\pom.xml'
+Push-Location $root
+try {
+    & mvn -f $sharedPom clean install -DskipTests
+    if ($LASTEXITCODE -ne 0) {
+        throw "Maven no pudo instalar DtosCompartidos (código $LASTEXITCODE). No se abrirán terminales."
+    }
+    Write-Host 'OK: Maven instaló DtosCompartidos y su POM.'
+}
+catch {
+    Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
+    exit 1
+}
+finally {
+    Pop-Location
+}
+
+$powerShellName = if ($PSVersionTable.PSEdition -eq 'Core') {
+    if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'pwsh.exe' } else { 'pwsh' }
+} else { 'powershell.exe' }
+$powerShellPath = Join-Path $PSHOME $powerShellName
+if (-not (Test-Path $powerShellPath)) {
+    $powerShellPath = (Get-Command $powerShellName -ErrorAction Stop).Source
+}
 $startedCount = 0
 $launchedServices = @()
 foreach ($item in $services) {

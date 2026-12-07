@@ -8,6 +8,7 @@ import com.dacs.backend.rosco.dto.SolicitarPistaRequest;
 import com.dacs.backend.rosco.model.ModalidadRosco;
 import com.dacs.backend.rosco.dto.ValidarRespuestaRequest;
 import com.dacs.backend.rosco.service.PartidaRoscoService;
+import com.dacs.backend.player.service.PlayerIdentityService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,14 +26,17 @@ import java.net.URI;
 @RequestMapping("/partidas/rosco")
 public class PartidaRoscoController {
     private final PartidaRoscoService service;
+    private final PlayerIdentityService identity;
 
-    public PartidaRoscoController(PartidaRoscoService service) {
+    public PartidaRoscoController(PartidaRoscoService service, PlayerIdentityService identity) {
         this.service = service;
+        this.identity = identity;
     }
 
     @PostMapping
     public ResponseEntity<PartidaRosco> iniciar(
             @RequestParam(name = "modalidad", defaultValue = "COMPLETO") ModalidadRosco modalidad) {
+        identity.actualizar(null);
         PartidaRosco partida = service.iniciar(modalidad);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{idPartida}")
@@ -66,5 +70,15 @@ public class PartidaRoscoController {
     @PostMapping("/{idPartida}/finalizar")
     public ResponseEntity<PartidaRosco> finalizar(@PathVariable String idPartida) {
         return ResponseEntity.ok(service.finalizar(idPartida));
+    }
+
+    @PostMapping("/{idPartida}/reanudar")
+    public ResponseEntity<PartidaRosco> reanudar(@PathVariable String idPartida) {
+        return ResponseEntity.ok(service.reanudar(idPartida));
+    }
+
+    @PostMapping("/{idPartida}/confirmar")
+    public ResponseEntity<PartidaRosco> confirmarResultado(@PathVariable String idPartida) {
+        return ResponseEntity.ok(service.confirmarResultado(idPartida));
     }
 }

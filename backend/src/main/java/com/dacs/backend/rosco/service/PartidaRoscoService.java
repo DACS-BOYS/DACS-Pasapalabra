@@ -21,4 +21,8 @@ public interface PartidaRoscoService {
 
     PartidaRosco finalizar(String idPartida);
 
+    PartidaRosco confirmarResultado(String idPartida);
+
+    PartidaRosco reanudar(String idPartida);
+
 }

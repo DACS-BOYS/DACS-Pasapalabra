@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { signal, WritableSignal } from '@angular/core';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { NavbarComponent } from './navbar.component';
@@ -65,6 +65,15 @@ describe('NavbarComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('navega fuera del juego antes de cerrar sesión sin esperar su cierre en segundo plano', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'url', 'get').mockReturnValue('/trivia');
+    const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    await component.logout();
+    expect(navegar).toHaveBeenCalledWith(['/']);
+    expect(keycloakServiceMock.logout).toHaveBeenCalledOnce();
+  });
+
   it('debe renderizar el ticker marquee naranja con el texto de temporada arcade', () => {
     const banner = fixture.nativeElement.querySelector('.marquee-wrapper');
     expect(banner).toBeTruthy();
@@ -76,7 +85,7 @@ describe('NavbarComponent', () => {
     const versionBadge = fixture.nativeElement.querySelector('.brand-version');
     expect(brand.textContent).toContain('PASAPALABRA');
     expect(brand.textContent).toContain('.BET');
-    expect(versionBadge.textContent).toContain('v0.1');
+    expect(versionBadge.textContent).toContain('v1.0');
   });
 
   it('debe renderizar el enlace RANKING con data-testid="navbar-ranking-link" dirigido a /ranking', () => {

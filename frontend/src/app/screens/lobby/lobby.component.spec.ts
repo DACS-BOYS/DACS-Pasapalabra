@@ -8,6 +8,7 @@ import { KeycloakService } from '../../core/services/keycloak.service';
 import { UserService } from '../../core/services/user.service';
 import { AvatarOption, AvatarSet, UserProfile } from '../../core/models/user.model';
 import { GameBankService } from '../../core/services/game-bank.service';
+import { RankingService } from '../../core/services/ranking.service';
 import type { EntradaBancoRosco } from '../../core/services/rosco.bank';
 import type { BancoItemTrivia } from '../../core/services/trivia.service';
 
@@ -25,6 +26,8 @@ describe('LobbyComponent', () => {
   let userServiceMock: {
     currentUser: WritableSignal<UserProfile | null>;
     currentAvatarSet: WritableSignal<AvatarSet>;
+    avatarError: WritableSignal<string | null>;
+    avatarSaving: WritableSignal<boolean>;
     loadUserProfile: ReturnType<typeof vi.fn>;
     changeAvatarSet: ReturnType<typeof vi.fn>;
     getAvatarOptions: ReturnType<typeof vi.fn>;
@@ -66,6 +69,8 @@ describe('LobbyComponent', () => {
     userServiceMock = {
       currentUser: currentUserSignal,
       currentAvatarSet: currentAvatarSetSignal,
+      avatarError: signal(null),
+      avatarSaving: signal(false),
       loadUserProfile: vi.fn().mockResolvedValue(null),
       changeAvatarSet: vi.fn(),
       getAvatarOptions: vi.fn().mockReturnValue(mockAvatarOptions),
@@ -95,6 +100,12 @@ describe('LobbyComponent', () => {
         { provide: KeycloakService, useValue: keycloakServiceMock },
         { provide: UserService, useValue: userServiceMock },
         { provide: GameBankService, useValue: gameBankServiceMock },
+        { provide: RankingService, useValue: {
+          leaderboard: signal(null),
+          cargando: signal(false),
+          error: signal(null),
+          loadLeaderboard: vi.fn().mockResolvedValue(null),
+        } },
       ],
     }).compileComponents();
 
@@ -143,6 +154,7 @@ describe('LobbyComponent', () => {
         partidasJugadas: 14,
         partidasGanadas: 9,
         puntajeAcumulado: 1540,
+        historicoEstimado: true,
         posicionRankingSemanal: 3,
         posicionRankingGlobal: 12,
       },
@@ -179,9 +191,11 @@ describe('LobbyComponent', () => {
     expect(
       fixture.nativeElement.querySelector('[data-testid="stat-puntos"]').textContent,
     ).toContain('1540');
+    expect(fixture.nativeElement.querySelector('[data-testid="profile-estimate-notice"]').textContent)
+      .toContain('estimadas');
     expect(
       fixture.nativeElement.querySelector('[data-testid="stat-ranking"]').textContent,
-    ).toContain('#3');
+    ).toContain('#-');
   });
 
   it.each([404, 500])(
@@ -357,7 +371,36 @@ describe('LobbyComponent', () => {
     expect(highScoresCard).toBeTruthy();
 
     const scoreItems = fixture.nativeElement.querySelectorAll('.high-score-item');
-    expect(scoreItems.length).toBe(3);
-    expect(scoreItems[0].textContent).toContain('CyberChampion');
+    expect(scoreItems.length).toBe(0);
+    expect(fixture.nativeElement.querySelector('[data-testid="high-scores-empty"]')).toBeTruthy();
+  });
+
+  it('carga el ranking semanal y muestra solo los tres primeros resultados recibidos', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    const ranking = TestBed.inject(RankingService);
+    const entry = (index: number) => ({
+      posicion: index, idUsuario: `subject-${index}`, username: `Prueba${index}`,
+      avatarUrl: '', avatarSet: 'set1', modoJuego: 'ROSCO' as const,
+      puntaje: 100 - index, aciertos: 1, totalPreguntas: 1, fechaRegistro: '',
+    });
+    ranking.leaderboard.set({
+      periodo: 'SEMANAL', modoJuego: 'TODOS', totalJugadores: 4,
+      topJugadores: [1, 2, 3, 4].map(entry), posicionUsuarioActual: null,
+    });
+    fixture.detectChanges();
+    expect(ranking.loadLeaderboard).toHaveBeenCalledWith('SEMANAL', 'TODOS');
+    const items = fixture.nativeElement.querySelectorAll('.high-score-item');
+    expect(items.length).toBe(3);
+    expect(items[0].textContent).toContain('Prueba1');
+    expect(fixture.nativeElement.textContent).not.toContain('Prueba4');
+  });
+
+  it('muestra errores de ranking aunque el perfil no esté disponible', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    TestBed.inject(RankingService).error.set('Ranking no disponible');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="high-scores-error"]').textContent)
+      .toContain('Ranking no disponible');
+    expect(fixture.nativeElement.querySelectorAll('.high-score-item').length).toBe(0);
   });
 });

@@ -8,5 +8,6 @@ public record ResultadoValidacionResponse(
         int puntosOtorgados,
         int nuevoPuntaje,
         EstadoLetra nuevoEstado,
-        boolean partidaFinalizada) {
+        boolean partidaFinalizada,
+        int tiempoRestante) {
 }

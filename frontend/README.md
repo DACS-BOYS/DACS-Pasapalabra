@@ -69,6 +69,12 @@ pnpm test
 
 Pruebas E2E con Playwright en el modo configurado por el proyecto:
 
+**Advertencia:** la suite completa incluye registro, verificación de correo y recuperación de contraseña reales en Keycloak. Crea cuentas de prueba y mensajes en Mailpit y no elimina automáticamente esos datos; otras pruebas pueden generar partidas o resultados. Úsala solo en un entorno de prueba aislado y descartable, nunca contra una instalación con datos reales ni producción.
+
+Para la suite completa prepara el entorno de la guía principal: PostgreSQL, Keycloak con el realm y tema del proyecto, Mailpit (`localhost:8025`), conector, Backend, BFF, proxy HTTPS, dominio local y Angular accesible desde el proxy. Las llamadas a APIs externas requieren conectividad. Inicia Angular manualmente con `--host 0.0.0.0` si el proxy está en Docker: el servidor automático de Playwright escucha solo en `127.0.0.1` y puede no ser accesible desde el contenedor. Playwright puede reutilizar un servidor existente en `4200`.
+
+Define `PLAYWRIGHT_BASE_URL=https://pasapalabra.bet` y `PLAYWRIGHT_E2E_USERNAME`/`PLAYWRIGHT_E2E_PASSWORD` para una cuenta **de prueba** existente en ese entorno; algunos tests se omiten si faltan. No guardes credenciales en el repositorio ni uses una cuenta real. `PLAYWRIGHT_BASE_URL` configura la URL base, pero el flujo de autenticación todavía contiene URLs fijas de `https://pasapalabra.bet` y Mailpit en `localhost:8025`; cambiar solo esa variable no permite trasladar toda la suite a otro entorno. El servidor automático de Playwright no levanta los demás servicios. El navegador acepta certificados HTTPS autofirmados.
+
 ```powershell
 pnpm run test:e2e
 ```

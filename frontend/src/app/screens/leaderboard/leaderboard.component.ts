@@ -24,6 +24,7 @@ export class LeaderboardComponent implements OnInit {
   public readonly activeModo = this.rankingService.activeModo;
   public readonly leaderboard = this.rankingService.leaderboard;
   public readonly cargando = this.rankingService.cargando;
+  public readonly error = this.rankingService.error;
   private readonly loadedAvatars = signal<Record<string, boolean>>({});
 
   public readonly top3 = computed<RankingEntry[]>(() => {
@@ -90,7 +91,7 @@ export class LeaderboardComponent implements OnInit {
   }
 
   public getInitials(username: string | undefined | null): string {
-    return getAvatarInitials(username);
+    return username ? getAvatarInitials(username) : '?';
   }
 
   public onAvatarError(event: Event, username: string | undefined | null): void {

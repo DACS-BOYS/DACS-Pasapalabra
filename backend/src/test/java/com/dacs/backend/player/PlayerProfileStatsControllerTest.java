@@ -48,8 +48,8 @@ class PlayerProfileStatsControllerTest {
                 .andExpect(jsonPath("$.partidasJugadas").value(14))
                 .andExpect(jsonPath("$.partidasGanadas").value(9))
                 .andExpect(jsonPath("$.puntajeAcumulado").value(1540))
-                .andExpect(jsonPath("$.posicionRankingSemanal").value(3))
-                .andExpect(jsonPath("$.posicionRankingGlobal").value(12));
+                .andExpect(jsonPath("$.posicionRankingSemanal").doesNotExist())
+                .andExpect(jsonPath("$.posicionRankingGlobal").doesNotExist());
     }
 
     @Test

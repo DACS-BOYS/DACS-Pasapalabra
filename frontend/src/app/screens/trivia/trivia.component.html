@@ -42,6 +42,14 @@
         </div>
 
         <div class="crt-screen-body">
+          @if (cargando()) { <p role="status">Sincronizando partida...</p> }
+          @if (aviso()) { <p role="status">{{ aviso() }}</p> }
+          @if (error()) {
+            <p role="alert">{{ error() }}</p>
+            @if (esUltimaPregunta()) {
+              <button type="button" (click)="reintentarConfirmacion()" [disabled]="cargando()">REINTENTAR RESULTADO</button>
+            }
+          }
           @if (preguntaActual(); as pregunta) {
             <!-- Header de Pregunta: Categoría, Dificultad y Contador -->
             <div class="pregunta-meta-header">
@@ -187,6 +195,7 @@
                   type="button"
                   class="arcade-btn arcade-btn-orange siguiente-btn"
                   (click)="siguientePregunta()"
+                  [disabled]="cargando() || !!error() || !ultimoResultado()"
                   data-testid="siguiente-pregunta-btn"
                 >
                   <span>{{ esUltimaPregunta() ? 'VER RESULTADOS' : 'SIGUIENTE PREGUNTA' }}</span>
@@ -211,7 +220,7 @@
     </main>
 
     <!-- Pantalla Modal / Overlay de Fin de Partida / Game Over -->
-    @if (partida()?.estadoPartida === 'COMPLETADA' || partida()?.estadoPartida === 'TIEMPO_AGOTADO') {
+    @if (mostrarResumen() && (partida()?.estadoPartida === 'COMPLETADA' || partida()?.estadoPartida === 'TIEMPO_AGOTADO')) {
       <div class="game-over-overlay" data-testid="game-over-overlay">
         <app-game-summary
           [resumen]="resumenPartida()"

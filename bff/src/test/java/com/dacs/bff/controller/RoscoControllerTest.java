@@ -5,9 +5,12 @@ import com.dacs.bff.dto.rosco.PasarLetraDto;
 import com.dacs.bff.dto.rosco.PistaReveladaDto;
 import com.dacs.bff.dto.rosco.ResultadoValidacionDto;
 import com.dacs.bff.dto.rosco.SolicitarPistaDto;
+import com.dacs.bff.dto.rosco.ValidarRespuestaDto;
 import com.dacs.bff.service.RoscoService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +25,7 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -91,6 +95,16 @@ class RoscoControllerTest {
     }
 
     @Test
+    void confirmaResultadoSoloConSesion() throws Exception {
+        when(roscoService.confirmarResultado("partida-1")).thenReturn(partida());
+        mockMvc.perform(post("/bff/api/game/rosco/partida-1/confirm"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/bff/api/game/rosco/partida-1/confirm").with(jwt()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.idPartida").value("partida-1"));
+        verify(roscoService).confirmarResultado("partida-1");
+    }
+
+    @Test
     @DisplayName("Validar respuesta rechaza body incompleto con 400")
     void shouldValidateRequestBody() throws Exception {
         mockMvc.perform(post("/bff/api/game/rosco/validate")
@@ -105,7 +119,7 @@ class RoscoControllerTest {
     @DisplayName("Validar respuesta con JWT retorna el resultado")
     void shouldReturnValidationResult() throws Exception {
         when(roscoService.responder(any())).thenReturn(
-                new ResultadoValidacionDto(true, 100, 100, "ACERTADA", false));
+                new ResultadoValidacionDto(true, null, 100, 100, "ACERTADA", false, 120));
 
         mockMvc.perform(post("/bff/api/game/rosco/validate")
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
@@ -116,6 +130,65 @@ class RoscoControllerTest {
                 .andExpect(jsonPath("$.esCorrecta").value(true))
                 .andExpect(jsonPath("$.palabraSolucion").doesNotExist())
                 .andExpect(jsonPath("$.nuevoEstado").value("ACERTADA"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void shouldForwardBlankAnswers(String respuesta) throws Exception {
+        when(roscoService.responder(any())).thenReturn(
+                new ResultadoValidacionDto(false, "SERVIDOR", 0, 0, "ERRADA", false, 89));
+
+        mockMvc.perform(post("/bff/api/game/rosco/validate")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idPartida\":\"partida-1\",\"letra\":\"A\",\"respuesta\":\"" + respuesta + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.esCorrecta").value(false))
+                .andExpect(jsonPath("$.palabraSolucion").value("SERVIDOR"));
+        verify(roscoService).responder(new ValidarRespuestaDto("partida-1", "A", respuesta, false));
+    }
+
+    @Test
+    void shouldRejectNullMissingAndOverlongAnswers() throws Exception {
+        for (String campo : List.of("\"respuesta\":null", "", "\"respuesta\":\"" + "x".repeat(256) + "\"")) {
+            String body = "{\"idPartida\":\"partida-1\",\"letra\":\"A\"" + (campo.isEmpty() ? "" : "," + campo) + "}";
+            mockMvc.perform(post("/bff/api/game/rosco/validate")
+                            .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                            .contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(roscoService);
+    }
+
+    @Test
+    void shouldAcceptAnswerAtLengthLimit() throws Exception {
+        when(roscoService.responder(any())).thenReturn(
+                new ResultadoValidacionDto(false, "SERVIDOR", 0, 0, "ERRADA", false, 89));
+        String respuesta = "x".repeat(255);
+        mockMvc.perform(post("/bff/api/game/rosco/validate")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idPartida\":\"partida-1\",\"letra\":\"A\",\"respuesta\":\"" + respuesta + "\"}"))
+                .andExpect(status().isOk());
+        verify(roscoService).responder(new ValidarRespuestaDto("partida-1", "A", respuesta, false));
+    }
+
+    @Test
+    void shouldRevealWrongAnswerAndResume() throws Exception {
+        when(roscoService.responder(any())).thenReturn(
+                new ResultadoValidacionDto(false, "SERVIDOR", 0, 0, "ERRADA", false, 89));
+        when(roscoService.reanudar("partida-1")).thenReturn(partida());
+        mockMvc.perform(post("/bff/api/game/rosco/validate")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idPartida\":\"partida-1\",\"letra\":\"A\",\"respuesta\":\"mal\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.palabraSolucion").value("SERVIDOR"))
+                .andExpect(jsonPath("$.tiempoRestante").value(89));
+        mockMvc.perform(post("/bff/api/game/rosco/partida-1/resume")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isOk());
+        verify(roscoService).reanudar("partida-1");
     }
 
     @Test

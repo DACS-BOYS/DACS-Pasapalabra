@@ -25,6 +25,8 @@ spring:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        schema_update:
+          unique_constraint_strategy: RECREATE_QUIETLY
 
 management:
   endpoints:

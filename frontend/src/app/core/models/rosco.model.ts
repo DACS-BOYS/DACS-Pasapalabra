@@ -2,7 +2,7 @@ export type EstadoLetra = 'PENDIENTE' | 'ACTUAL' | 'ACERTADA' | 'ERRADA' | 'PASA
 
 export type PrefijoLetra = 'EMPIEZA_CON' | 'CONTIENE';
 
-export type EstadoPartida = 'EN_PROGRESO' | 'COMPLETADA' | 'TIEMPO_AGOTADO';
+export type EstadoPartida = 'EN_PROGRESO' | 'COMPLETADA' | 'TIEMPO_AGOTADO' | 'FINALIZADA';
 
 export interface LetraRosco {
   letra: string;
@@ -33,10 +33,12 @@ export interface ValidarRespuestaRequest {
 
 export interface ResultadoValidacionResponse {
   esCorrecta: boolean;
+  palabraSolucion: string | null;
   puntosOtorgados: number;
   nuevoPuntaje: number;
   nuevoEstado: 'ACERTADA' | 'ERRADA';
   partidaFinalizada: boolean;
+  tiempoRestante: number;
 }
 
 export interface SolicitarPistaRequest {

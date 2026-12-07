@@ -8,6 +8,7 @@ public record UserStatsResponse(
         int partidasGanadas,
         int puntajeAcumulado,
         Integer posicionRankingSemanal,
-        Integer posicionRankingGlobal
+        Integer posicionRankingGlobal,
+        boolean historicoEstimado
 ) {
 }

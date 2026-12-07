@@ -9,4 +9,6 @@ public interface RoscoService {
     PartidaRoscoDto pasar(PasarLetraDto request);
     PistaReveladaDto pedirPista(SolicitarPistaDto request);
     PartidaRoscoDto finalizar(String idPartida);
+    PartidaRoscoDto confirmarResultado(String idPartida);
+    PartidaRoscoDto reanudar(String idPartida);
 }

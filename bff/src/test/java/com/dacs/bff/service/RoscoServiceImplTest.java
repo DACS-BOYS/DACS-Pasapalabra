@@ -2,8 +2,11 @@ package com.dacs.bff.service;
 
 import com.dacs.bff.client.BackendRoscoClient;
 import com.dacs.bff.service.impl.RoscoServiceImpl;
+import com.dacs.bff.dto.rosco.ValidarRespuestaDto;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -37,7 +40,7 @@ class RoscoServiceImplTest {
 
         var result = service.consultar("partida-1");
 
-        assertEquals("COMPLETADA", result.estadoPartida());
+        assertEquals("FINALIZADA", result.estadoPartida());
         assertEquals("EMPIEZA_CON", result.letras().getFirst().prefijo());
     }
 
@@ -57,5 +60,27 @@ class RoscoServiceImplTest {
         verify(backendRoscoClient).iniciar("REDUCIDO");
         assertEquals("partida-reducida", result.idPartida());
         assertEquals("EN_PROGRESO", result.estadoPartida());
+    }
+
+    @Test
+    void forwardsSolutionOnlyForIncorrectAnswers() {
+        var request = new ValidarRespuestaDto("id", "A", "mal", false);
+        var backendRequest = new BackendRoscoClient.BackendValidarRespuestaDto("id", "A", "mal");
+        when(backendRoscoClient.responder(backendRequest)).thenReturn(
+                new BackendRoscoClient.BackendResultadoValidacionDto(false, "SERVIDOR", 0, 0, "ERRADA", false, 80));
+        var result = service.responder(request);
+        assertEquals("SERVIDOR", result.palabraSolucion());
+        assertEquals(80, result.tiempoRestante());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void forwardsBlankAnswerToBackendUnchanged(String respuesta) {
+        var backendRequest = new BackendRoscoClient.BackendValidarRespuestaDto("id", "A", respuesta);
+        when(backendRoscoClient.responder(backendRequest)).thenReturn(
+                new BackendRoscoClient.BackendResultadoValidacionDto(false, "SERVIDOR", 0, 0, "ERRADA", false, 80));
+        var result = service.responder(new ValidarRespuestaDto("id", "A", respuesta, false));
+        verify(backendRoscoClient).responder(backendRequest);
+        assertEquals("SERVIDOR", result.palabraSolucion());
     }
 }

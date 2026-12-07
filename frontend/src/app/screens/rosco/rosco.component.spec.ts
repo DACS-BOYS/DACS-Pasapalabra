@@ -227,6 +227,55 @@ describe('RoscoComponent', () => {
     expect(compiled.querySelector('[data-testid="letra-nodo-B"]')?.classList.contains('letra-actual')).toBe(true);
   });
 
+  it.each(['', '   '])('revela la solución para respuesta vacía o espacios %j en modo local', (respuesta) => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector<HTMLInputElement>('[data-testid="respuesta-input"]')!;
+    input.focus();
+    component.textoRespuesta = respuesta;
+    fixture.detectChanges();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('[data-testid="respuesta-correcta-revelada"]')?.textContent).toContain('ARCADE');
+    expect(document.activeElement).toBe(input);
+    expect(input.readOnly).toBe(true);
+    expect(input.disabled).toBe(false);
+    expect(roscoService.letraActual()?.letra).toBe('A');
+    vi.advanceTimersByTime(1800);
+    fixture.detectChanges();
+    expect(input.readOnly).toBe(false);
+    expect(roscoService.letraActual()?.letra).toBe('B');
+  });
+
+  it('conserva texto y foco ante longitud excesiva y permite corregir y enviar', async () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    const input = compiled.querySelector<HTMLInputElement>('[data-testid="respuesta-input"]')!;
+    const valor = '😀'.repeat(128);
+    input.value = valor;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    compiled.querySelector<HTMLButtonElement>('[data-testid="enviar-btn"]')!.click();
+    fixture.detectChanges();
+    expect(input.value).toBe(valor);
+    expect(document.activeElement).toBe(input);
+    expect(input.readOnly).toBe(false);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(compiled.querySelector('[data-testid="error-respuesta"]')?.textContent).toContain('255');
+    expect(roscoService.letraActual()?.letra).toBe('A');
+    expect(roscoService.respuestaCorrectaRevelada()).toBeNull();
+    vi.advanceTimersByTime(1000);
+    expect(roscoService.tiempoRestante()).toBe(119);
+    input.value = 'arcade';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(compiled.querySelector('[data-testid="error-respuesta"]')).toBeNull();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(roscoService.letraActual()?.letra).toBe('B');
+    expect(input.value).toBe('');
+    expect(document.activeElement).toBe(input);
+  });
+
   it('debe solicitar pista, mostrar aviso de pista en banner y revelar caracter en casillas', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const pistaBtn = compiled.querySelector<HTMLButtonElement>('[data-testid="pista-btn"]');

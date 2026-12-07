@@ -56,7 +56,7 @@ describe('UserService', () => {
   it('debe manejar entradas vacías o caracteres especiales al generar la URL de RoboHash de forma adversaria', () => {
     // Caso de entrada vacía: fallback seguro a 'jugador'
     const fallbackUrl = service.buildAvatarUrl('', 'set1');
-    expect(fallbackUrl).toBe('https://robohash.dark-gaming.com/jugador?set=set1');
+    expect(fallbackUrl).toBe('');
 
     // Caso de caracteres especiales: URI encoding seguro
     const specialUrl = service.buildAvatarUrl('p@yer #1/pro?', 'set4');
@@ -138,11 +138,31 @@ describe('UserService', () => {
     expect(service.currentAvatarSet()).toBe('set1');
     expect(service.currentUser()?.avatarUrl).toContain('set=set1');
 
-    service.changeAvatarSet('set3');
+    const cambio = service.changeAvatarSet('set3');
+    const guardar = httpMock.expectOne('/api/player/avatar');
+    expect(guardar.request.method).toBe('PUT');
+    expect(guardar.request.body).toEqual({ avatarSet: 'set3' });
+    guardar.flush({ username: 'franky', avatarSet: 'set3' });
+    await cambio;
 
     expect(service.currentAvatarSet()).toBe('set3');
     expect(service.currentUser()?.avatarSet).toBe('set3');
     expect(service.currentUser()?.avatarUrl).toBe('https://robohash.dark-gaming.com/franky?set=set3');
+  });
+
+  it('conserva el avatar anterior si falla el guardado y carga la selección persistida', async () => {
+    const carga = service.loadUserProfile();
+    httpMock.expectOne('/api/player/profile').flush({
+      idUsuario: 'a', username: 'actual', roles: [], avatarSet: 'set2',
+      stats: { partidasJugadas: 0, partidasGanadas: 0, puntajeAcumulado: 0 },
+    });
+    await carga;
+    expect(service.currentAvatarSet()).toBe('set2');
+    const cambio = service.changeAvatarSet('set4');
+    httpMock.expectOne('/api/player/avatar').flush('error', { status: 503, statusText: 'Error' });
+    await cambio;
+    expect(service.currentAvatarSet()).toBe('set2');
+    expect(service.avatarError()).toBeTruthy();
   });
 
   it('debe propagar otros errores HTTP sin sustituirlos por datos de ejemplo', async () => {

@@ -37,6 +37,12 @@
         </div>
 
         <div class="console-body">
+          @if (aviso()) {
+          <p role="status">{{ aviso() }}</p>
+          }
+          @if (error()) {
+          <div role="alert">{{ error() }} <button type="button" (click)="reiniciarJuego()">REINICIAR</button></div>
+          }
           <div class="letra-indicador-card" data-testid="letra-indicador">
             <span class="indicador-letra-grande">{{ letraActual()?.letra ?? '-' }}</span>
             <div class="indicador-prefijo-wrapper">
@@ -92,31 +98,37 @@
                 autocomplete="off"
                 [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO'"
                 [attr.disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' ? '' : null"
-                [readonly]="esperandoConfirmacion()"
-                [attr.aria-readonly]="esperandoConfirmacion()"
+                [readonly]="accionesBloqueadas()"
+                [attr.aria-readonly]="accionesBloqueadas()"
+                [attr.aria-invalid]="errorRespuesta() ? 'true' : null"
+                [attr.aria-describedby]="errorRespuesta() ? 'error-respuesta' : null"
+                (ngModelChange)="editarRespuesta()"
                 (keydown.enter)="$event.preventDefault(); enviarRespuesta()" />
             </div>
+            @if (errorRespuesta()) {
+            <p id="error-respuesta" class="rosco-error" role="alert" data-testid="error-respuesta">{{ errorRespuesta() }}</p>
+            }
 
             <div class="arcade-action-controls">
               <button type="button" class="arcade-btn arcade-btn-secondary pasapalabra-btn" (click)="pasarPalabra()"
-                [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || esperandoConfirmacion()" data-testid="pasapalabra-btn">
+                [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || accionesBloqueadas()" data-testid="pasapalabra-btn">
                 PASAPALABRA
               </button>
 
               <button type="button" class="arcade-btn arcade-btn-cyan pista-btn" (click)="pedirPista()"
-                [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || letraActual()?.pistaUsada || esperandoConfirmacion()"
+                [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || letraActual()?.pistaUsada || pistasAgotadas() || accionesBloqueadas()"
                 data-testid="pista-btn">
                 PEDIR PISTA
               </button>
 
               <button type="submit" class="arcade-btn arcade-btn-primary enviar-btn"
-                [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || esperandoConfirmacion()" data-testid="enviar-btn">
+                [disabled]="partida()?.estadoPartida !== 'EN_PROGRESO' || accionesBloqueadas()" data-testid="enviar-btn">
                 ENVIAR
               </button>
             </div>
           </form>
 
-          @if (partida()?.estadoPartida === 'TIEMPO_AGOTADO' || partida()?.estadoPartida === 'COMPLETADA') {
+          @if (resultadoConfirmado() && (partida()?.estadoPartida === 'TIEMPO_AGOTADO' || partida()?.estadoPartida === 'COMPLETADA')) {
           <div class="game-over-overlay" data-testid="game-over-overlay">
             <app-game-summary [resumen]="resumenPartida()"
               [titulo]="partida()?.estadoPartida === 'TIEMPO_AGOTADO' ? 'TIME\'S UP!' : '¡ROSCO COMPLETADO!'"

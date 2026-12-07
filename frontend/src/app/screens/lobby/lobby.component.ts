@@ -10,13 +10,7 @@ import { GameBankService } from '../../core/services/game-bank.service';
 import { LETRAS_ROSCO } from '../../core/models/rosco.model';
 import { BANCO_PALABRAS_ROSCO, EntradaBancoRosco } from '../../core/services/rosco.bank';
 import { BANCO_PREGUNTAS_TRIVIA, BancoItemTrivia } from '../../core/services/trivia.service';
-
-export interface HighScoreEntry {
-  posicion: number;
-  username: string;
-  avatarUrl: string;
-  puntaje: number;
-}
+import { RankingService } from '../../core/services/ranking.service';
 
 @Component({
   selector: 'app-lobby',
@@ -29,6 +23,7 @@ export class LobbyComponent implements OnInit {
   private readonly keycloakService = inject(KeycloakService);
   protected readonly gameBankService = inject(GameBankService);
   protected readonly userService = inject(UserService);
+  protected readonly rankingService = inject(RankingService);
 
   public readonly user = this.userService.currentUser;
   public readonly currentAvatarSet = this.userService.currentAvatarSet;
@@ -67,31 +62,15 @@ export class LobbyComponent implements OnInit {
     return `${rate}%`;
   });
 
-  public readonly highScores: HighScoreEntry[] = [
-    {
-      posicion: 1,
-      username: 'CyberChampion',
-      avatarUrl: 'https://robohash.dark-gaming.com/CyberChampion?set=set1',
-      puntaje: 2450,
-    },
-    {
-      posicion: 2,
-      username: 'PixelMaster',
-      avatarUrl: 'https://robohash.dark-gaming.com/PixelMaster?set=set2',
-      puntaje: 1980,
-    },
-    {
-      posicion: 3,
-      username: 'RetroQueen',
-      avatarUrl: 'https://robohash.dark-gaming.com/RetroQueen?set=set4',
-      puntaje: 1620,
-    },
-  ];
+  public readonly highScores = computed(() => this.rankingService.leaderboard()?.topJugadores.slice(0, 3) ?? []);
 
   public async ngOnInit(): Promise<void> {
     this.isProfileLoading.set(true);
     this.profileLoadError.set(null);
     void this.gameBankService.loadCurrent();
+    if (this.isLoggedIn()) {
+      void this.rankingService.loadLeaderboard('SEMANAL', 'TODOS');
+    }
     try {
       await this.userService.loadUserProfile();
     } catch (error) {
@@ -105,8 +84,11 @@ export class LobbyComponent implements OnInit {
     }
   }
 
-  public selectAvatarSet(set: AvatarSet): void {
-    this.userService.changeAvatarSet(set);
+  public async selectAvatarSet(set: AvatarSet): Promise<void> {
+    await this.userService.changeAvatarSet(set);
+    if (!this.userService.avatarError()) {
+      await this.rankingService.loadLeaderboard('SEMANAL', 'TODOS');
+    }
   }
 
   public login(): void {
@@ -125,7 +107,7 @@ export class LobbyComponent implements OnInit {
   }
 
   public getInitials(username: string | undefined | null): string {
-    return getAvatarInitials(username);
+    return username ? getAvatarInitials(username) : '?';
   }
 
   public onAvatarError(event: Event, username: string | undefined | null): void {

@@ -28,11 +28,7 @@ public class PlayerProfileStatsController {
     }
 
     @PostMapping("/{idUsuario}/result")
-    @PreAuthorize("#idUsuario == authentication.name")
-    public ResponseEntity<UserStatsResponse> registrarResultado(
-            @PathVariable String idUsuario,
-            @RequestParam int puntaje,
-            @RequestParam boolean ganada) {
-        return ResponseEntity.ok(service.registrarResultado(idUsuario, puntaje, ganada));
+    public ResponseEntity<Void> resultadoObsoleto() {
+        return ResponseEntity.status(410).build();
     }
 }

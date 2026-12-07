@@ -46,6 +46,9 @@ public class PreguntaTriviaEntity {
     @Column(nullable = false)
     private boolean respondida;
 
+    @Column(name = "vencida_por_servidor")
+    private Boolean vencidaPorServidor;
+
     protected PreguntaTriviaEntity() {}
 
     public PreguntaTriviaEntity(
@@ -69,4 +72,6 @@ public class PreguntaTriviaEntity {
     public int getOrden() { return orden; }
     public boolean isRespondida() { return respondida; }
     public void setRespondida(boolean respondida) { this.respondida = respondida; }
+    public boolean isVencidaPorServidor() { return Boolean.TRUE.equals(vencidaPorServidor); }
+    public void setVencidaPorServidor(boolean vencida) { this.vencidaPorServidor = vencida; }
 }

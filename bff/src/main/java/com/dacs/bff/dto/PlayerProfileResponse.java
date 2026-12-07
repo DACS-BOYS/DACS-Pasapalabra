@@ -10,6 +10,10 @@ public record PlayerProfileResponse(
         String username,
         String email,
         List<String> roles,
-        UserStats stats
+        UserStats stats,
+        String avatarSet
 ) {
+    public PlayerProfileResponse(String idUsuario, String username, String email, List<String> roles, UserStats stats) {
+        this(idUsuario, username, email, roles, stats, null);
+    }
 }

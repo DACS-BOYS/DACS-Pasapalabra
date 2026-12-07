@@ -6,11 +6,12 @@ export interface UserStats {
   puntajeAcumulado: number;
   posicionRankingSemanal?: number;
   posicionRankingGlobal?: number;
+  historicoEstimado?: boolean;
 }
 
 export interface UserProfile {
   idUsuario: string;
-  username: string;
+  username: string | null;
   email?: string;
   avatarUrl: string;
   avatarSet: AvatarSet;

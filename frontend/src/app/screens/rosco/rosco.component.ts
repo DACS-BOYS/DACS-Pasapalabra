@@ -6,6 +6,7 @@ import {
   computed,
   ViewChild,
   ElementRef,
+  HostListener,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
@@ -44,6 +45,12 @@ export class RoscoComponent implements OnInit, OnDestroy {
   public readonly modalidad = this.roscoService.modalidad;
   public readonly respuestaCorrectaRevelada = this.roscoService.respuestaCorrectaRevelada;
   public readonly esperandoConfirmacion = this.roscoService.esperandoConfirmacion;
+  public readonly accionesBloqueadas = this.roscoService.accionesBloqueadas;
+  public readonly error = this.roscoService.error;
+  public readonly errorRespuesta = this.roscoService.errorRespuesta;
+  public readonly aviso = this.roscoService.aviso;
+  public readonly resultadoConfirmado = this.roscoService.resultadoConfirmado;
+  public readonly pistasAgotadas = computed(() => (this.partida()?.letras ?? []).filter((letra) => letra.pistaUsada).length >= 3);
 
   public textoRespuesta: string = '';
 
@@ -104,7 +111,17 @@ export class RoscoComponent implements OnInit, OnDestroy {
   }
 
   public ngOnDestroy(): void {
-    this.roscoService.detenerTemporizador();
+    this.roscoService.ngOnDestroy();
+  }
+
+  public canDeactivate(): boolean {
+    this.roscoService.salirSinEsperar();
+    return true;
+  }
+
+  @HostListener('window:pagehide')
+  public alCerrarPagina(): void {
+    this.roscoService.salirSinEsperar();
   }
 
   public enfocarInput(): void {
@@ -117,14 +134,15 @@ export class RoscoComponent implements OnInit, OnDestroy {
     if (this.partida()?.estadoPartida !== 'EN_PROGRESO') {
       return;
     }
-    this.roscoService.enviarRespuesta(this.textoRespuesta);
-    const debeEsperar = this.roscoService.esperandoConfirmacion();
-    this.textoRespuesta = '';
+    if (this.roscoService.enviarRespuesta(this.textoRespuesta)) {
+      this.textoRespuesta = '';
+    }
     this.respuestaInputElement?.nativeElement?.focus();
     this.enfocarInput();
-    if (debeEsperar) {
-      setTimeout(() => this.enfocarInput(), 1850);
-    }
+  }
+
+  public editarRespuesta(): void {
+    this.roscoService.limpiarErrorRespuesta();
   }
 
   public pasarPalabra(): void {
@@ -156,12 +174,10 @@ export class RoscoComponent implements OnInit, OnDestroy {
   }
 
   public volverAlLobby(): void {
-    this.roscoService.finalizarPartida();
     this.router.navigate(['/']);
   }
 
   public verRanking(): void {
-    this.roscoService.finalizarPartida();
     this.router.navigate(['/ranking']);
   }
 

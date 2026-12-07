@@ -38,7 +38,7 @@ class PlayerProfileControllerTest {
         void setUp() {
                 when(backendPlayerProfileClient.getStats("kc-sub-123"))
                                 .thenReturn(new BackendPlayerProfileClient.BackendUserStatsResponse(14, 9, 1540, 3,
-                                                12));
+                                                12, true));
         }
 
         @Test
@@ -49,6 +49,8 @@ class PlayerProfileControllerTest {
 
         @Test
         void userReceivesProfileDerivedFromJwtAndPersistedStats() throws Exception {
+                when(backendPlayerProfileClient.getIdentity())
+                                .thenReturn(new BackendPlayerProfileClient.IdentityResponse("player-one", "set3"));
                 mockMvc.perform(get("/bff/api/player/profile")
                                 .param("idUsuario", "attacker-controlled-id")
                                 .with(jwt()
@@ -61,15 +63,32 @@ class PlayerProfileControllerTest {
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.idUsuario").value("kc-sub-123"))
                                 .andExpect(jsonPath("$.username").value("player-one"))
+                                .andExpect(jsonPath("$.avatarSet").value("set3"))
                                 .andExpect(jsonPath("$.email").value("player@example.test"))
                                 .andExpect(jsonPath("$.roles[0]").value("ROLE_USER"))
                                 .andExpect(jsonPath("$.stats.partidasJugadas").value(14))
                                 .andExpect(jsonPath("$.stats.partidasGanadas").value(9))
                                 .andExpect(jsonPath("$.stats.puntajeAcumulado").value(1540))
                                 .andExpect(jsonPath("$.stats.posicionRankingSemanal").value(3))
-                                .andExpect(jsonPath("$.stats.posicionRankingGlobal").value(12));
+                                .andExpect(jsonPath("$.stats.posicionRankingGlobal").value(12))
+                                .andExpect(jsonPath("$.stats.historicoEstimado").value(true));
 
                 verify(backendPlayerProfileClient).getStats("kc-sub-123");
+        }
+
+        @Test
+        void avatarSeGuardaSoloParaElJwtAutenticado() throws Exception {
+                var request = new BackendPlayerProfileClient.AvatarRequest("set2");
+                when(backendPlayerProfileClient.setAvatar(request))
+                                .thenReturn(new BackendPlayerProfileClient.IdentityResponse("player-one", "set2"));
+                mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/player/avatar")
+                                .contentType(MediaType.APPLICATION_JSON).content("{\"avatarSet\":\"set2\"}"))
+                                .andExpect(status().isUnauthorized());
+                mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/player/avatar")
+                                .with(userJwt()).contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"avatarSet\":\"set2\",\"idUsuario\":\"otro\"}"))
+                                .andExpect(status().isOk()).andExpect(jsonPath("$.avatarSet").value("set2"));
+                verify(backendPlayerProfileClient).setAvatar(request);
         }
 
         @Test

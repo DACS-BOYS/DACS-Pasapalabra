@@ -1,6 +1,11 @@
 package com.dacs.bff.client.config;
 
 import feign.RequestTemplate;
+import feign.Request;
+import feign.Response;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.security.access.AccessDeniedException;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -29,4 +34,13 @@ class FeignClientConfigTest {
 
         assertThat(template.headers().get("Authorization")).containsExactly("Bearer signed.jwt.token");
     }
+
+    @Test
+    void preservesForbiddenFromBackend() {
+        Request request = Request.create(Request.HttpMethod.GET, "http://backend/test", Map.of(), null, null, null);
+        Response response = Response.builder().status(403).reason("Forbidden").request(request).build();
+        assertThat(new FeignClientConfig().errorDecoder(new ObjectMapper()).decode("test", response))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
 }

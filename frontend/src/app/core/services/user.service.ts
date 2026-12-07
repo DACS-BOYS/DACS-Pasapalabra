@@ -15,6 +15,8 @@ export class UserService {
   public readonly currentUser = signal<UserProfile | null>(null);
   public readonly currentAvatarSet = signal<AvatarSet>('set1');
   public readonly profileLoadState = signal<'idle' | 'loading' | 'loaded' | 'error'>('idle');
+  public readonly avatarError = signal<string | null>(null);
+  public readonly avatarSaving = signal(false);
 
   private readonly avatarOptions: AvatarOption[] = [
     { id: 'set1', label: 'Robots', description: 'Autómatas retro clásicos' },
@@ -26,9 +28,8 @@ export class UserService {
   /**
    * Construye la URL de avatar procedural con RoboHash.
    */
-  public buildAvatarUrl(username: string, set: AvatarSet): string {
-    const safeUsername = username ? encodeURIComponent(username) : 'jugador';
-    return `https://robohash.dark-gaming.com/${safeUsername}?set=${set}`;
+  public buildAvatarUrl(username: string | null, set: AvatarSet): string {
+    return username ? `https://robohash.dark-gaming.com/${encodeURIComponent(username)}?set=${set}` : '';
   }
 
   /**
@@ -41,16 +42,26 @@ export class UserService {
   /**
    * Cambia el set de avatar del usuario y actualiza reactivamente el signal.
    */
-  public changeAvatarSet(set: AvatarSet): void {
-    this.currentAvatarSet.set(set);
+  public async changeAvatarSet(set: AvatarSet): Promise<void> {
+    if (this.avatarSaving()) return;
     const user = this.currentUser();
-    if (user) {
+    if (!user) return;
+    this.avatarError.set(null);
+    this.avatarSaving.set(true);
+    try {
+      await firstValueFrom(this.http.put('/api/player/avatar', { avatarSet: set }));
+      if (this.currentUser()?.idUsuario !== user.idUsuario) return;
+      this.currentAvatarSet.set(set);
       const updatedUser: UserProfile = {
         ...user,
         avatarSet: set,
         avatarUrl: this.buildAvatarUrl(user.username, set),
       };
       this.currentUser.set(updatedUser);
+    } catch {
+      this.avatarError.set('No se pudo guardar el avatar. Intentá nuevamente.');
+    } finally {
+      this.avatarSaving.set(false);
     }
   }
 
@@ -64,15 +75,17 @@ export class UserService {
 
     this.currentUser.set(null);
     this.profileLoadState.set('loading');
-    const activeSet = this.currentAvatarSet();
     try {
       const response = await firstValueFrom(
         this.http.get<PlayerProfileResponse>('/api/player/profile')
       );
+      const activeSet = response.avatarSet ?? 'set1';
+      this.currentAvatarSet.set(activeSet);
       const user: UserProfile = {
         ...response,
+        username: response.username ?? null,
         avatarSet: activeSet,
-        avatarUrl: this.buildAvatarUrl(response.username, activeSet),
+        avatarUrl: this.buildAvatarUrl(response.username ?? null, activeSet),
       };
       this.currentUser.set(user);
       this.profileLoadState.set('loaded');

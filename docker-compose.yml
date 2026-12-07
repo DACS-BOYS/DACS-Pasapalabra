@@ -39,7 +39,7 @@ services:
       - "8025:8025"
 
   keycloak:
-    image: quay.io/keycloak/keycloak:latest
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3}
     container_name: dacs-keycloak
     command: start-dev --import-realm
     environment:
@@ -48,7 +48,9 @@ services:
       KC_HTTP_RELATIVE_PATH: /auth
       KC_PROXY_HEADERS: xforwarded
       KC_HOSTNAME_URL: https://pasapalabra.bet/auth
+      KC_DB: dev-file
     volumes:
+      - dacs_keycloak_data:/opt/keycloak/data/h2
       - ./docker/keycloak/pasapalabra-realm.json:/opt/keycloak/data/import/pasapalabra-realm.json:ro
       - ./docker/keycloak/themes:/opt/keycloak/themes:ro
     ports:
@@ -142,3 +144,4 @@ services:
 volumes:
   dacs_postgres_data:
   dacs_pgadmin_data:
+  dacs_keycloak_data:

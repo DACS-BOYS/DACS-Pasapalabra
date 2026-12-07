@@ -1,6 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NavbarComponent } from './components/navbar/navbar.component';
+import { PendingGameCloseService } from './core/services/pending-game-close.service';
 
 @Component({
   selector: 'app-root',
@@ -11,4 +12,8 @@ import { NavbarComponent } from './components/navbar/navbar.component';
 })
 export class App {
   public readonly title = signal('dacs-pasapalabra');
+
+  constructor() {
+    inject(PendingGameCloseService).retryPending();
+  }
 }
