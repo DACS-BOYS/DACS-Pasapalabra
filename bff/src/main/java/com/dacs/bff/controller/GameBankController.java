@@ -4,6 +4,7 @@ import com.dacs.bff.dto.bank.GameBankResponse;
 import com.dacs.bff.service.GameBankService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,6 +28,7 @@ public class GameBankController {
     }
 
     @PostMapping("/regenerate")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<GameBankResponse> regenerate() {
         return ResponseEntity.ok(gameBankService.regenerate());
     }

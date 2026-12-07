@@ -20,6 +20,7 @@ describe('LobbyComponent', () => {
 
   let keycloakServiceMock: {
     isLoggedIn: ReturnType<typeof vi.fn>;
+    hasRole: ReturnType<typeof vi.fn>;
     login: ReturnType<typeof vi.fn>;
   };
 
@@ -63,6 +64,7 @@ describe('LobbyComponent', () => {
 
     keycloakServiceMock = {
       isLoggedIn: vi.fn().mockReturnValue(false),
+      hasRole: vi.fn().mockReturnValue(false),
       login: vi.fn().mockResolvedValue(undefined),
     };
 
@@ -132,6 +134,7 @@ describe('LobbyComponent', () => {
     const dashboard = fixture.nativeElement.querySelector('[data-testid="dashboard-section"]');
     expect(kiosk).toBeTruthy();
     expect(dashboard).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="bank-generation-card"]')).toBeNull();
 
     const loginBtn = fixture.nativeElement.querySelector('[data-testid="kiosk-login-btn"]');
     expect(loginBtn).toBeTruthy();
@@ -306,12 +309,13 @@ describe('LobbyComponent', () => {
 
   it('debe mostrar estado y retroalimentación al generar nuevos bancos', () => {
     keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    keycloakServiceMock.hasRole.mockReturnValue(true);
     currentUserSignal.set({
       idUsuario: 'usr-1',
       username: 'gamer',
       avatarUrl: 'https://robohash.dark-gaming.com/gamer?set=set1',
       avatarSet: 'set1',
-      roles: ['ROLE_USER'],
+      roles: ['ROLE_ADMIN'],
       stats: {
         partidasJugadas: 0,
         partidasGanadas: 0,
@@ -344,6 +348,27 @@ describe('LobbyComponent', () => {
 
     expect(fixture.nativeElement.querySelector('[data-testid="bank-generation-success"]')).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('API externa');
+  });
+
+  it('debe ocultar la regeneración a usuarios autenticados sin ROLE_ADMIN', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    currentUserSignal.set({
+      idUsuario: 'usr-1',
+      username: 'gamer',
+      avatarSet: 'set1',
+      avatarUrl: '',
+      roles: ['ROLE_USER'],
+      stats: {
+        partidasJugadas: 0,
+        partidasGanadas: 0,
+        puntajeAcumulado: 0,
+      },
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="bank-generation-card"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="generate-banks-btn"]')).toBeNull();
+    expect(gameBankServiceMock.regenerate).not.toHaveBeenCalled();
   });
 
   it('debe renderizar los modos de juego y la tabla de high scores', () => {

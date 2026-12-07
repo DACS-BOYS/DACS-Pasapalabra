@@ -44,29 +44,6 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
         },
       } });
     });
-    await page.route('**/api/game/banks/regenerate', async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          roscoSource: 'API',
-          triviaSource: 'API',
-          rosco: [
-            { letra: 'A', palabra: 'arbol', definicion: 'Planta perenne de tronco leñoso.' },
-          ],
-          trivia: [
-            {
-              idPregunta: 'API-1',
-              categoria: 'CIENCIA',
-              dificultad: 'FACIL',
-              enunciado: '¿Qué planeta es conocido como el planeta rojo?',
-              opcionCorrecta: 'Marte',
-              distractores: ['Venus', 'Júpiter', 'Saturno'],
-            },
-          ],
-        }),
-      });
-    });
     await page.route('**/api/player/profile', async (route) => {
       if (holdProfileResponse) {
         await new Promise<void>((resolve) => {
@@ -260,16 +237,10 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     }
   });
 
-  test('5. Debe generar nuevos bancos y mostrar la fuente utilizada', async () => {
+  test('5. Debe ocultar la regeneración de bancos al usuario sin ROLE_ADMIN', async () => {
     await page.goto('/');
-    await expect(page.getByTestId('bank-generation-card')).toBeVisible();
-    await expect(page.getByTestId('bank-generation-card')).toContainText('Banco local');
-
-    const generateButton = page.getByTestId('generate-banks-btn');
-    await expect(generateButton).toBeEnabled();
-    await generateButton.click();
-    await expect(generateButton).toHaveText('GENERAR NUEVAS PARTIDAS');
-    await expect(page.getByTestId('bank-generation-card')).toContainText('API externa');
+    await expect(page.getByTestId('bank-generation-card')).not.toBeVisible();
+    await expect(page.getByTestId('generate-banks-btn')).not.toBeVisible();
   });
 
   test('6. Debe permitir previsualizar la partida de hoy', async () => {

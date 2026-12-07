@@ -53,6 +53,11 @@ export class LobbyComponent implements OnInit {
     return !!this.user() || this.keycloakService.isLoggedIn();
   }
 
+  public isAdmin(): boolean {
+    return !!this.user()?.roles?.includes('ROLE_ADMIN')
+      || this.keycloakService.hasRole('ROLE_ADMIN');
+  }
+
   public readonly winRate = computed(() => {
     const stats = this.user()?.stats;
     if (!stats || stats.partidasJugadas === 0) {
