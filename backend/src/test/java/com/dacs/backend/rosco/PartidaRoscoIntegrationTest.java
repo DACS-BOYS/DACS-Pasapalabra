@@ -160,7 +160,7 @@ class PartidaRoscoIntegrationTest {
     void roscoUsaAsociacionesExplicitasParaLetrasQueNoCoincidenConLaInicial() {
         PartidaRosco partida = service.iniciar(ModalidadRosco.COMPLETO);
         Map<String, String> palabrasPorLetra = Map.of(
-                "U", "PAUSA",
+                "U", "PAUSE",
                 "X", "PIXELART",
                 "Y", "BYTE");
 

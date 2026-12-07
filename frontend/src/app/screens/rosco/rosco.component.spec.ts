@@ -101,7 +101,7 @@ describe('RoscoComponent', () => {
     const definicion = compiled.querySelector('[data-testid="definicion-texto"]');
     expect(definicion).not.toBeNull();
     expect(definicion?.textContent?.trim().length).toBeGreaterThan(10);
-    expect(definicion?.textContent).toContain('Máquina recreativa');
+    expect(definicion?.textContent).toContain('Coin-operated video game machine');
   });
 
   it('debe renderizar la longitud exacta de casillas pixel en data-testid="palabra-casillas"', () => {
