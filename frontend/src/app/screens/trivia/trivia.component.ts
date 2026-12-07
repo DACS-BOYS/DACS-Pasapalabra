@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, HostListener, inject, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { TriviaService } from '../../core/services/trivia.service';
@@ -13,7 +13,7 @@ import { ResumenPartida } from '../../core/models/ranking.model';
   templateUrl: './trivia.component.html',
   styleUrl: './trivia.component.css',
 })
-export class TriviaComponent implements OnInit {
+export class TriviaComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   protected readonly triviaService = inject(TriviaService);
   private readonly rankingService = inject(RankingService);
@@ -26,6 +26,10 @@ export class TriviaComponent implements OnInit {
   public readonly opcionSeleccionada = this.triviaService.opcionSeleccionada;
   public readonly opcionCorrectaRevelada = this.triviaService.opcionCorrectaRevelada;
   public readonly ultimoResultado = this.triviaService.ultimoResultado;
+  public readonly error = this.triviaService.error;
+  public readonly aviso = this.triviaService.aviso;
+  public readonly cargando = this.triviaService.cargando;
+  public readonly mostrarResumen = this.triviaService.mostrarResumen;
 
   public readonly porcentajeTiempo = computed(() => {
     const restante = this.tiempoRestante();
@@ -57,18 +61,34 @@ export class TriviaComponent implements OnInit {
     this.triviaService.avanzarSiguientePregunta();
   }
 
+  public reintentarConfirmacion(): void {
+    this.triviaService.reintentarConfirmacion();
+  }
+
   public reiniciarJuego(): void {
     this.triviaService.reiniciarPartida();
   }
 
   public volverAlLobby(): void {
-    this.triviaService.detenerTemporizador();
     this.router.navigate(['/']);
   }
 
   public verRanking(): void {
-    this.triviaService.detenerTemporizador();
     this.router.navigate(['/ranking']);
+  }
+
+  public canDeactivate(): boolean {
+    this.triviaService.salirSinEsperar();
+    return true;
+  }
+
+  @HostListener('window:pagehide')
+  public alCerrarPagina(): void {
+    this.triviaService.salirSinEsperar();
+  }
+
+  public ngOnDestroy(): void {
+    this.triviaService.ngOnDestroy();
   }
 
   public readonly resumenPartida = computed<ResumenPartida | null>(() => {

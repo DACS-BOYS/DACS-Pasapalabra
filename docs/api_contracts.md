@@ -9,7 +9,7 @@ Este documento define los contratos formales simétricos entre el Frontend (Angu
 - **Tickets Asociados:**
   - Frontend: `DG-17` (Desarrollado en Angular)
   - BFF: `DG-18` (Spring Boot Java 21)
-  - Conector: `DG-19` (Cliente OpenFeign a RoboHash)
+  - `DG-19` (Conector RoboHash) queda fuera del alcance: el avatar se genera en el navegador.
   - QA: `DG-20` (Validación funcional Gherkin)
 
 ### 1.1. Endpoint BFF: Obtener Perfil del Jugador Autenticado
@@ -21,7 +21,10 @@ Este documento define los contratos formales simétricos entre el Frontend (Angu
 - **Códigos de Respuesta:**
   - `200 OK`: Perfil y estadísticas obtenidos exitosamente.
   - `401 Unauthorized`: Petición anónima o token JWT expirado/inválido.
-  - `404 Not Found`: Usuario no registrado en base de datos.
+  - `403 Forbidden`: JWT válido sin `ROLE_USER` ni `ROLE_ADMIN`.
+  - `502 Bad Gateway`: Error de conectividad o error 5xx del backend.
+
+El BFF deriva `idUsuario` de `sub`, `username` de `preferred_username`, `email` de `email` y `roles` de las authorities JWT. No acepta una identidad del cliente. Reenvía el JWT entrante al backend, que valida el token y exige que el `sub` coincida con `{idUsuario}`. Una fila de perfil faltante se crea con acumulados cero; se suman los resultados nuevos persistidos sin duplicar los acumulados históricos. Las posiciones almacenadas antiguamente no se consideran actuales; consultar el endpoint de ranking para conocer la posición real.
 
 #### DTO Simétrico (Spring Boot Java 21):
 
@@ -30,22 +33,22 @@ package com.dacs.bff.dto;
 
 import java.util.List;
 
-public record UserStatsDto(
+public record UserStats(
     int partidasJugadas,
     int partidasGanadas,
     int puntajeAcumulado,
     Integer posicionRankingSemanal,
-    Integer posicionRankingGlobal
+    Integer posicionRankingGlobal,
+    boolean historicoEstimado
 ) {}
 
-public record UserProfileDto(
+public record PlayerProfileResponse(
     String idUsuario,
     String username,
-    String email,
-    String avatarUrl,
-    String avatarSet,
+    String email, // opcional; se omite si no está presente en el JWT
     List<String> roles,
-    UserStatsDto stats
+    UserStats stats,
+    String avatarSet // nullable
 ) {}
 ```
 
@@ -60,16 +63,23 @@ export interface UserStats {
   puntajeAcumulado: number;
   posicionRankingSemanal?: number;
   posicionRankingGlobal?: number;
+  historicoEstimado?: boolean;
 }
 
-export interface UserProfile {
+export interface PlayerProfileResponse {
   idUsuario: string;
-  username: string;
+  username?: string | null;
   email?: string;
-  avatarUrl: string;
-  avatarSet: AvatarSet;
   roles: string[];
   stats: UserStats;
+  avatarSet?: AvatarSet | null;
+}
+
+// Estado de presentación local; no es parte del transporte HTTP.
+export interface UserProfile extends Omit<PlayerProfileResponse, 'avatarSet'> {
+  username: string | null;
+  avatarUrl: string;
+  avatarSet: AvatarSet;
 }
 ```
 
@@ -80,8 +90,6 @@ export interface UserProfile {
   "idUsuario": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
   "username": "jugador1",
   "email": "jugador1@pasapalabra.bet",
-  "avatarUrl": "https://robohash.dark-gaming.com/jugador1?set=set1",
-  "avatarSet": "set1",
   "roles": [
     "ROLE_USER"
   ],
@@ -89,11 +97,12 @@ export interface UserProfile {
     "partidasJugadas": 12,
     "partidasGanadas": 8,
     "puntajeAcumulado": 1540,
-    "posicionRankingSemanal": 3,
-    "posicionRankingGlobal": 15
+    "historicoEstimado": false
   }
 }
 ```
+
+El frontend genera `avatarUrl` con `https://robohash.dark-gaming.com/{encodeURIComponent(username)}?set={set}`. `PUT /api/player/avatar` recibe `{"avatarSet":"set1"}` (también set2, set3 o set4); el BFF reenvía el JWT a `PUT /player-profiles/me/identity/avatar` y el backend deriva el propietario de `sub`. `GET /player-profiles/me/identity` actualiza el nombre desde el JWT verificado y persiste `set1` si aún no había selección; la consulta del ranking también sincroniza la identidad propia. El antiguo `POST /api/player/result` devuelve 410 y no acepta puntajes proporcionados por el cliente.
 
 ### 1.2. Sets de Avatar Soportados (RoboHash)
 
@@ -121,9 +130,11 @@ export interface UserProfile {
 - **Método HTTP:** `POST`
 - **Ruta BFF:** `/bff/api/game/rosco/start`
 - **Ruta Gateway (Nginx):** `/api/game/rosco/start`
+- **Query param:** `modalidad=COMPLETO` (predeterminada) o `modalidad=REDUCIDO`.
+- **Duración:** las partidas nuevas usan 120 segundos de juego efectivo en ambas modalidades, sin contar la pausa de revelación; las históricas pueden tener otra duración.
 - **Seguridad:** Requiere cabecera `Authorization: Bearer <JWT>`
 - **Códigos de Respuesta:**
-  - `200 OK`: Partida creada con las 25 letras, definiciones y longitudes (respuestas ofuscadas).
+  - `200 OK`: Partida creada con definiciones y longitudes, sin exponer respuestas; COMPLETO incluye el rosco entero y REDUCIDO un subconjunto.
   - `401 Unauthorized`: Token ausente o inválido.
 
 #### DTO Simétrico (Spring Boot Java 21):
@@ -138,7 +149,10 @@ public record LetraRoscoDto(
     String estado, // PENDIENTE, ACTUAL, ACERTADA, ERRADA, PASADA
     String definicion,
     int longitud,
-    String prefijo // EMPIEZA_CON, CONTIENE
+    String prefijo, // EMPIEZA_CON, CONTIENE; default: EMPIEZA_CON
+    List<String> letrasPista,
+    Boolean pistaUsada,
+    Integer puntosPotenciales
 ) {}
 
 public record PartidaRoscoDto(
@@ -147,7 +161,7 @@ public record PartidaRoscoDto(
     int tiempoRestante, // segundos iniciales, ej. 120
     List<LetraRoscoDto> letras,
     int indiceActual,
-    String estadoPartida // EN_PROGRESO, COMPLETADA, TIEMPO_AGOTADO
+    String estadoPartida // EN_PROGRESO, COMPLETADA, TIEMPO_AGOTADO, FINALIZADA
 ) {}
 ```
 
@@ -156,7 +170,7 @@ public record PartidaRoscoDto(
 ```typescript
 export type EstadoLetra = 'PENDIENTE' | 'ACTUAL' | 'ACERTADA' | 'ERRADA' | 'PASADA';
 export type PrefijoLetra = 'EMPIEZA_CON' | 'CONTIENE';
-export type EstadoPartida = 'EN_PROGRESO' | 'COMPLETADA' | 'TIEMPO_AGOTADO';
+export type EstadoPartida = 'EN_PROGRESO' | 'COMPLETADA' | 'TIEMPO_AGOTADO' | 'FINALIZADA';
 
 export interface LetraRosco {
   letra: string;
@@ -164,6 +178,9 @@ export interface LetraRosco {
   definicion: string;
   longitud: number;
   prefijo: PrefijoLetra;
+  letrasPista?: (string | null)[];
+  pistaUsada?: boolean;
+  puntosPotenciales?: number;
 }
 
 export interface PartidaRosco {
@@ -175,6 +192,8 @@ export interface PartidaRosco {
   estadoPartida: EstadoPartida;
 }
 ```
+
+El BFF normaliza `FINALIZADA` a `COMPLETADA` y usa `EMPIEZA_CON` cuando el Backend no envía prefijo.
 
 #### Ejemplo de Carga JSON (Payload 200 OK):
 
@@ -236,7 +255,8 @@ public record ResultadoValidacionDto(
     int puntosOtorgados,
     int nuevoPuntaje,
     String nuevoEstado, // ACERTADA, ERRADA
-    boolean partidaFinalizada
+    boolean partidaFinalizada,
+    int tiempoRestante
 ) {}
 ```
 
@@ -252,11 +272,12 @@ export interface ValidarRespuestaRequest {
 
 export interface ResultadoValidacionResponse {
   esCorrecta: boolean;
-  palabraSolucion?: string;
+  palabraSolucion: string | null;
   puntosOtorgados: number;
   nuevoPuntaje: number;
   nuevoEstado: 'ACERTADA' | 'ERRADA';
   partidaFinalizada: boolean;
+  tiempoRestante: number;
 }
 ```
 
@@ -282,7 +303,7 @@ public record SolicitarPistaDto(
 public record PistaReveladaDto(
     String letraPista,
     int posicion,
-    List<String> letrasReveladas, // Ej: ["A", "_", "C", "_"]
+    List<String> letrasReveladas, // Ej: ["A", null, "C", null]
     int puntajePotencial // Reducido al 50% (50 pts)
 ) {}
 ```
@@ -298,13 +319,81 @@ export interface SolicitarPistaRequest {
 export interface PistaReveladaResponse {
   letraPista: string;
   posicion: number;
-  letrasReveladas: string[];
+  letrasReveladas: (string | null)[];
   puntajePotencial: number;
 }
 ```
 
----
+### 2.4. Consultar, pasar y finalizar una partida de Rosco
 
+- `GET /api/game/rosco/{idPartida}` devuelve el DTO `PartidaRoscoDto` para sincronizar estado y puntaje.
+- `POST /api/game/rosco/pass` recibe `{ "idPartida": string, "letra": string }` y devuelve el DTO actualizado de la partida.
+- `POST /api/game/rosco/{idPartida}/finish` expresa abandono: si la partida sigue activa o solo tiene un timeout pendiente sin resultado persistido, deja el puntaje en cero y devuelve `FINALIZADA`, aunque el scheduler ya haya marcado `TIEMPO_AGOTADO`. Si el resultado ya se persistió, conserva el estado y puntaje originales. Los estados históricos `COMPLETADA` sin resultado se conservan, pero este endpoint no los registra. Nunca convierte por sí solo un timeout pendiente en resultado.
+- `POST /api/game/rosco/{idPartida}/confirm` permanece disponible para compatibilidad idempotente; el cliente actual no necesita solicitarlo.
+- `POST /api/game/rosco/{idPartida}/resume` procesa la revelación transcurridos 1,8 segundos y devuelve la partida actualizada; corresponde a `POST /partidas/rosco/{idPartida}/reanudar` en Backend.
+
+El estado de partida no incluye soluciones. `respuesta` es una cadena obligatoria de hasta 255 unidades UTF-16 (como `String.length()` en Java): una cadena vacía o de solo espacios cuenta como respuesta incorrecta; `null`, su ausencia o más de 255 unidades se rechazan con 400. El Frontend valida la longitud antes de enviar en ambos modos, conserva el texto y muestra un error recuperable sin detener el reloj ni cambiar la letra. Otros errores del servidor siguen tratándose como errores de sincronización. `validate` devuelve `palabraSolucion` únicamente ante un fallo y congela el reloj del Backend durante 1,8 segundos; el Frontend muestra la solución durante ese tiempo, conservando el foco del campo en modo de solo lectura. Las acciones de juego se rechazan durante la pausa.
+El Backend rechaza `resume` antes de 1,8 segundos y serializa las operaciones de cada partida mediante un bloqueo transaccional. Ante un fallo de comunicación en `resume`, el Frontend consulta el estado y solo continúa si confirma que la partida avanzó; no reenvía una operación de resultado incierto. El tiempo mostrado descuenta conservadoramente la duración de ida y vuelta de las respuestas de estado y se reconcilia con el Backend al agotarse.
+
+La última respuesta registra el resultado en la misma transacción; la revelación
+dura 1,8 segundos aunque ya se haya registrado. Mientras sigue activo, el cliente
+consulta el estado al agotarse el reloj y esa consulta registra el timeout si venció.
+El proceso periódico puede actualizar el estado sin cliente, pero nunca registra puntos
+por sí solo. El cierre explícito y las consultas se serializan por partida: si el cierre
+gana, la partida queda en cero aunque haya vencido; si una consulta activa ya registró
+el resultado, el cierre lo conserva. Un cierre que no llega al servidor no permite inferir
+la intención de abandonar.
+El navegador intenta cerrar la partida en segundo plano y no espera confirmación ni
+muestra avisos persistentes. Los cierres pendientes se conservan en `sessionStorage`,
+asociados al `sub` autenticado cuando está disponible; solo se reenvían bajo esa identidad.
+Si no se puede verificar el `sub` al iniciar una partida, el cierre no se envía ni se
+encola y el error queda en consola. Las entradas heredadas sin `sub` se conservan, pero
+se omiten en los reintentos para no atribuirlas a otra cuenta.
+Se reintentan al iniciar la app, recuperar la conexión y, ante fallos, con un número limitado
+de reintentos. Se retiran solo al recibir un estado terminal del servidor. El navegador puede
+interrumpir una solicitud o perder el almacenamiento de sesión, así que el reintento no
+garantiza entrega. Si el servidor nunca recibe la intención de abandono, no puede distinguirla
+de una desconexión; una consulta independiente posterior al vencimiento se interpreta como
+timeout activo y puede registrar el resultado. Cancelar HTTP en el navegador no revierte
+operaciones ya recibidas, por lo que el intento de cierre tampoco deshace una respuesta
+que el servidor haya aceptado antes.
+
+La pausa, duración y confirmación se persisten en `partida_rosco.revelacion_iniciada_en`,
+`duracion_segundos` y `resultado_pendiente` (nullable). El proyecto usa
+`spring.jpa.hibernate.ddl-auto=update`; Hibernate necesita permisos para agregar
+columnas en instalaciones existentes, o el esquema debe actualizarse previamente.
+El valor histórico NULL no se interpreta como resultado pendiente y no se modifica
+una partida histórica terminada. Las partidas nuevas guardan 120 segundos.
+
+Cuando `duracion_segundos` es NULL, el Backend calcula seis segundos por cada letra realmente persistida (por ejemplo, 144 para 24 letras y 72 para 12), sin rellenar la columna. Una cantidad de letras vacía o que desborde el cálculo, y una duración persistida no positiva, producen errores explícitos.
+
+Una versión intermedia usó 120 segundos sin guardar la duración. Sus registros son indistinguibles de los históricos y también se interpretan con seis segundos por letra; por lo tanto, no puede garantizarse su duración real. `iniciada_en` tampoco permite identificarlos con certeza porque se ajusta durante las pausas. Las partidas ya finalizadas o agotadas no se reabren.
+
+### 2.5. Contrato interno Backend: Iniciar partida Rosco (DG-24)
+
+Este endpoint es interno del microservicio Backend y no modifica el contrato público del BFF ni el modelo de Frontend.
+
+- **Método HTTP:** `POST`
+- **Ruta Backend:** `/backend/partidas/rosco` (puerto `9003`)
+- **Body:** No requiere body.
+- **Autenticación:** No requiere autenticación.
+- **Respuesta `201 Created`:** El DTO `PartidaRosco` existente, con `Location` apuntando a la partida creada. Las palabras de respuesta no se exponen.
+- **Fuente de palabras:** banco estático local del Backend, sin llamadas HTTP externas ni configuración de URL.
+- **COMPLETO:** las 24 letras canónicas del rosco, en orden.
+- **REDUCIDO:** selección aleatoria de 12 letras, conservando el orden canónico.
+- El banco del Backend replica las letras, respuestas y definiciones de `BANCO_PALABRAS_ROSCO` en el Frontend. Las respuestas se conservan en persistencia y no se exponen en el DTO de partida.
+- **Persistencia:** POST devuelve `201 Created` y persiste la partida y sus letras; no existe una dependencia del servicio mock para iniciar Backend en Docker.
+
+Verificar la creación de una partida sin body:
+
+```sh
+curl.exe -i -X POST http://localhost:9003/backend/partidas/rosco
+```
+
+La respuesta debe ser `201 Created`; las palabras de respuesta no se exponen.
+
+
+---
 
 ## 3. Módulo: Modo Trivia Clásica (OpenTDB - HU 4 / DG-30)
 
@@ -347,6 +436,7 @@ public record PreguntaTriviaDto(
     String dificultad,
     String enunciado,
     List<String> opciones, // 4 opciones barajadas sin exponer cuál es la correcta
+    String opcionCorrecta, // null hasta recibir ResultadoTriviaDto
     int tiempoLimite // 20 segundos
 ) {}
 
@@ -356,7 +446,11 @@ public record PartidaTriviaDto(
     String dificultad,
     int puntaje,
     PreguntaTriviaDto preguntaActual,
-    String estadoPartida // EN_PROGRESO, COMPLETADA, TIEMPO_AGOTADO
+    String estadoPartida, // EN_PROGRESO, COMPLETADA, ABANDONADA
+    int totalPreguntas,
+    int preguntasAcertadas,
+    int preguntasErradas,
+    List<PreguntaTriviaDto> preguntas
 ) {}
 ```
 
@@ -365,7 +459,7 @@ public record PartidaTriviaDto(
 ```typescript
 export type DificultadTrivia = 'FACIL' | 'MEDIA' | 'DIFICIL';
 export type CategoriaTrivia = 'CIENCIA' | 'HISTORIA' | 'ENTRETENIMIENTO' | 'GEOGRAFIA' | 'CULTURA_GENERAL';
-export type EstadoTrivia = 'EN_PROGRESO' | 'COMPLETADA' | 'TIEMPO_AGOTADO';
+export type EstadoTrivia = 'EN_PROGRESO' | 'COMPLETADA' | 'TIEMPO_AGOTADO' | 'ABANDONADA';
 
 export interface IniciarTriviaRequest {
   categoria: CategoriaTrivia;
@@ -381,6 +475,7 @@ export interface PreguntaTrivia {
   dificultad: DificultadTrivia;
   enunciado: string;
   opciones: string[];
+  opcionCorrecta?: string | null;
   tiempoLimite: number;
 }
 
@@ -391,14 +486,18 @@ export interface PartidaTrivia {
   puntaje: number;
   preguntaActual: PreguntaTrivia | null;
   estadoPartida: EstadoTrivia;
+  totalPreguntas: number;
+  preguntasAcertadas: number;
+  preguntasErradas: number;
+  preguntas?: PreguntaTrivia[];
 }
 ```
 
 ### 3.2. Endpoint BFF: Responder Pregunta de Trivia
 
 - **Método HTTP:** `POST`
-- **Ruta BFF:** `/bff/api/game/trivia/answer`
-- **Ruta Gateway (Nginx):** `/api/game/trivia/answer`
+- **Ruta BFF:** `/bff/api/game/trivia/responder`
+- **Ruta Gateway (Nginx):** `/api/game/trivia/responder`
 - **Seguridad:** Requiere cabecera `Authorization: Bearer <JWT>`
 
 #### DTOs Simétricos (Spring Boot Java 21):
@@ -410,7 +509,7 @@ public record ResponderTriviaDto(
     String idPartida,
     String idPregunta,
     String opcionSeleccionada,
-    int tiempoRestante // segundos restantes para bonificación
+    int tiempoRestante // compatibilidad: el servidor calcula el tiempo de forma independiente
 ) {}
 
 public record ResultadoTriviaDto(
@@ -447,56 +546,91 @@ export interface ResultadoTriviaResponse {
 }
 ```
 
+`responder` registra el resultado en la misma transacción al procesar la última
+pregunta y devuelve `partidaFinalizada: true`. Una opción vacía comunica vencimiento
+y se rechaza si el plazo real de 20 segundos aún no terminó. `POST
+/api/game/trivia/{idPartida}/siguiente` avanza tras una respuesta no final; en
+partidas ya completadas devuelve su estado sin registrar duplicados. `POST
+/api/game/trivia/{idPartida}/finalizar` abandona si aún no terminó, pone el puntaje
+en cero y no crea un resultado para el ranking; repetido sobre una partida completada
+conserva el resultado. Sin respuesta del cliente el vencimiento no completa ni puntúa
+la partida. El frontend conserva los cierres pendientes en `sessionStorage` y los reintenta
+al iniciar la app o recuperar la conexión, con reintentos automáticos limitados ante fallos;
+los elimina solo tras confirmar un estado terminal.
+El navegador puede interrumpir el intento y la entrega no está garantizada si no hay conexión
+o se pierde el almacenamiento de sesión.
+
 ---
 ## 4. Módulo: Cierre de Partida y Tabla de Posiciones (Leaderboard - HU 5 / DG-35)
 
 - **Tickets Asociados:**
   - Frontend: `DG-36` (Pantalla de resumen de partida y componente visual de Leaderboard)
   - BFF: `DG-38` (Endpoint GET `/api/v1/ranking/top` o `/api/ranking/top` con datos consolidados)
-  - Backend: `DG-37` (Consultas SQL indexadas en PostgreSQL para ranking semanal y global)
+  - Backend: `DG-37` (Resultados persistidos para ranking semanal y global)
   - QA: `DG-39` (Validación de actualización de ranking y cierre de partida)
 
 ### 4.1. Endpoint BFF: Consultar Tabla de Posiciones (Top Leaderboard)
 
 - **Método HTTP:** `GET`
-- **Ruta BFF:** `/bff/api/ranking/top` (o `/bff/api/v1/ranking/top`)
+- **Ruta BFF:** `/bff/api/ranking/top`
 - **Ruta Gateway (Nginx):** `/api/ranking/top`
 - **Parámetros Query:**
-  - `periodo`: `SEMANAL` (por defecto) o `GLOBAL`
+  - `periodo`: `SEMANAL` o `GLOBAL` (por defecto)
   - `modo`: `TODOS` (por defecto), `ROSCO` o `TRIVIA`
-  - `limit`: Entero (por defecto 10, máximo 50)
-- **Seguridad:** Público / Opcional `Authorization: Bearer <JWT>` para enriquecer `posicionUsuarioActual`.
+  - `limit`: Entero entre 1 y 100 (por defecto 10)
+- **Seguridad:** `Authorization: Bearer <JWT>` obligatorio.
 - **Códigos de Respuesta:**
   - `200 OK`: Lista de líderes y posición del usuario solicitante.
-  - `400 Bad Request`: Parámetro de período o modo no reconocido.
+  - `400 Bad Request`: Período, modo o límite inválido.
+
+SEMANAL comprende los últimos siete días hasta el instante de consulta y no incluye
+acumulados sin fecha. Los filtros por modo no incluyen acumulados sin modo.
+Los empates se ordenan por `idUsuario` ascendente y reciben posiciones secuenciales.
+En GLOBAL/TODOS y en las estadísticas del perfil se prioriza un acumulado histórico
+no vacío sobre las filas antiguas sin ID del mismo jugador y se suman los resultados
+identificados. Si no hay acumulado, se suman las filas antiguas. Al coexistir ambos,
+`historicoEstimado` marca la entrada y la respuesta: el total exacto no es reconstruible
+y la política puede subcontar partidas. En estadísticas también se marca estimado
+si una fila antigua incluida no indica si fue ganada. Ningún jugador se excluye por
+ambigüedad. `fechaRegistro` y aciertos reflejan las filas detalladas disponibles,
+no los acumulados sin fecha ni detalle. La posición
+del usuario se calcula sobre todos los resultados, aun si queda fuera del límite. El
+nombre propio proviene del JWT actual; el de otros jugadores es el último
+`preferred_username` verificado al iniciar partida, consultar ranking, cargar perfil
+o guardar avatar, y puede estar
+desactualizado hasta la próxima sincronización. No se usa el nombre histórico del
+resultado. Nombre y avatar son null si no hay identidad verificada; el set inicial
+persistido es `set1`.
 
 #### DTOs Simétricos (Spring Boot Java 21):
 
 ```java
 package com.dacs.bff.dto.ranking;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
-public record RankingEntryDto(
+public record RankingEntry(
     int posicion,
     String idUsuario,
     String username,
     String avatarUrl,
     String avatarSet,
     String modoJuego, // TODOS, ROSCO, TRIVIA
-    int puntaje,
-    int aciertos,
-    int totalPreguntas,
-    LocalDateTime fechaRegistro
+    long puntaje,
+    long aciertos,
+    long totalPreguntas,
+    Instant fechaRegistro,
+    boolean historicoEstimado
 ) {}
 
-public record RankingLeaderboardDto(
+public record RankingResponse(
     String periodo, // SEMANAL, GLOBAL
     String modoJuego, // TODOS, ROSCO, TRIVIA
     int totalJugadores,
-    List<RankingEntryDto> topJugadores,
-    RankingEntryDto posicionUsuarioActual
+    List<RankingEntry> topJugadores,
+    RankingEntry posicionUsuarioActual,
+    boolean historicoEstimado
 ) {}
 
 public record ResumenPartidaDto(
@@ -522,14 +656,15 @@ export type RangoArcade = 'NOVATO' | 'VETERANO' | 'MAESTRO' | 'LEGENDARIO';
 export interface RankingEntry {
   posicion: number;
   idUsuario: string;
-  username: string;
-  avatarUrl: string;
-  avatarSet: string;
+  username: string | null;
+  avatarUrl: string | null;
+  avatarSet: string | null;
   modoJuego: ModoJuegoRanking;
   puntaje: number;
   aciertos: number;
   totalPreguntas: number;
-  fechaRegistro: string;
+  fechaRegistro: string | null;
+  historicoEstimado?: boolean;
 }
 
 export interface RankingLeaderboard {
@@ -538,6 +673,7 @@ export interface RankingLeaderboard {
   totalJugadores: number;
   topJugadores: RankingEntry[];
   posicionUsuarioActual?: RankingEntry | null;
+  historicoEstimado?: boolean;
 }
 
 export interface ResumenPartida {
@@ -560,6 +696,7 @@ export interface ResumenPartida {
   "periodo": "SEMANAL",
   "modoJuego": "TODOS",
   "totalJugadores": 48,
+  "historicoEstimado": false,
   "topJugadores": [
     {
       "posicion": 1,
@@ -567,35 +704,38 @@ export interface ResumenPartida {
       "username": "AlexPixel",
       "avatarUrl": "https://robohash.dark-gaming.com/AlexPixel?set=set1",
       "avatarSet": "set1",
-      "modoJuego": "ROSCO",
+      "modoJuego": "TODOS",
       "puntaje": 2400,
       "aciertos": 24,
       "totalPreguntas": 25,
-      "fechaRegistro": "2026-11-01T18:30:00"
+      "fechaRegistro": "2026-11-01T18:30:00Z",
+      "historicoEstimado": false
     },
     {
       "posicion": 2,
       "idUsuario": "usr-cyber-queen",
       "username": "CyberQueen",
-      "avatarUrl": "https://robohash.dark-gaming.com/CyberQueen?set=set2",
-      "avatarSet": "set2",
-      "modoJuego": "TRIVIA",
+      "avatarUrl": "https://robohash.dark-gaming.com/CyberQueen?set=set1",
+      "avatarSet": "set1",
+      "modoJuego": "TODOS",
       "puntaje": 2150,
       "aciertos": 10,
       "totalPreguntas": 10,
-      "fechaRegistro": "2026-11-01T20:15:00"
+      "fechaRegistro": "2026-11-01T20:15:00Z",
+      "historicoEstimado": false
     },
     {
       "posicion": 3,
       "idUsuario": "usr-franky-retro",
       "username": "FrankyRetro",
-      "avatarUrl": "https://robohash.dark-gaming.com/FrankyRetro?set=set3",
-      "avatarSet": "set3",
+      "avatarUrl": "https://robohash.dark-gaming.com/FrankyRetro?set=set1",
+      "avatarSet": "set1",
       "modoJuego": "TODOS",
       "puntaje": 1980,
       "aciertos": 19,
       "totalPreguntas": 25,
-      "fechaRegistro": "2026-11-02T08:45:00"
+      "fechaRegistro": "2026-11-02T08:45:00Z",
+      "historicoEstimado": false
     }
   ],
   "posicionUsuarioActual": {
@@ -608,7 +748,8 @@ export interface ResumenPartida {
     "puntaje": 1540,
     "aciertos": 14,
     "totalPreguntas": 20,
-    "fechaRegistro": "2026-11-02T09:10:00"
+    "fechaRegistro": "2026-11-02T09:10:00Z",
+    "historicoEstimado": false
   }
 }
 ```

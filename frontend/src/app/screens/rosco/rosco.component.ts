@@ -6,11 +6,12 @@ import {
   computed,
   ViewChild,
   ElementRef,
+  HostListener,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { RoscoService } from '../../core/services/rosco.service';
+import { ModalidadRosco, RoscoService } from '../../core/services/rosco.service';
 import { RankingService } from '../../core/services/ranking.service';
 import { GameSummaryComponent } from '../../components/game-summary/game-summary.component';
 import { LetraRosco } from '../../core/models/rosco.model';
@@ -41,6 +42,15 @@ export class RoscoComponent implements OnInit, OnDestroy {
   public readonly tiempoRestante = this.roscoService.tiempoRestante;
   public readonly letraActual = this.roscoService.letraActual;
   public readonly casillasPalabra = this.roscoService.casillasActuales;
+  public readonly modalidad = this.roscoService.modalidad;
+  public readonly respuestaCorrectaRevelada = this.roscoService.respuestaCorrectaRevelada;
+  public readonly esperandoConfirmacion = this.roscoService.esperandoConfirmacion;
+  public readonly accionesBloqueadas = this.roscoService.accionesBloqueadas;
+  public readonly error = this.roscoService.error;
+  public readonly errorRespuesta = this.roscoService.errorRespuesta;
+  public readonly aviso = this.roscoService.aviso;
+  public readonly resultadoConfirmado = this.roscoService.resultadoConfirmado;
+  public readonly pistasAgotadas = computed(() => (this.partida()?.letras ?? []).filter((letra) => letra.pistaUsada).length >= 3);
 
   public textoRespuesta: string = '';
 
@@ -65,9 +75,8 @@ export class RoscoComponent implements OnInit, OnDestroy {
   });
 
   /**
-   * Distribución circular matemática de las 25 letras alrededor del rosco.
-   * La letra A (índice 0) se ubica en la posición superior (-90° / 12 o'clock),
-   * y las siguientes avanzan en sentido horario en radio 43%.
+   * Distribución circular de las letras incluidas en la modalidad actual.
+   * La primera se ubica arriba y las siguientes avanzan en sentido horario.
    */
   public readonly letrasPosicionadas = computed<LetraPosicionada[]>(() => {
     const p = this.partida();
@@ -102,7 +111,17 @@ export class RoscoComponent implements OnInit, OnDestroy {
   }
 
   public ngOnDestroy(): void {
-    this.roscoService.detenerTemporizador();
+    this.roscoService.ngOnDestroy();
+  }
+
+  public canDeactivate(): boolean {
+    this.roscoService.salirSinEsperar();
+    return true;
+  }
+
+  @HostListener('window:pagehide')
+  public alCerrarPagina(): void {
+    this.roscoService.salirSinEsperar();
   }
 
   public enfocarInput(): void {
@@ -115,9 +134,15 @@ export class RoscoComponent implements OnInit, OnDestroy {
     if (this.partida()?.estadoPartida !== 'EN_PROGRESO') {
       return;
     }
-    this.roscoService.enviarRespuesta(this.textoRespuesta);
-    this.textoRespuesta = '';
+    if (this.roscoService.enviarRespuesta(this.textoRespuesta)) {
+      this.textoRespuesta = '';
+    }
+    this.respuestaInputElement?.nativeElement?.focus();
     this.enfocarInput();
+  }
+
+  public editarRespuesta(): void {
+    this.roscoService.limpiarErrorRespuesta();
   }
 
   public pasarPalabra(): void {
@@ -137,31 +162,22 @@ export class RoscoComponent implements OnInit, OnDestroy {
     this.enfocarInput();
   }
 
-  public responderAcierto(): void {
-    this.roscoService.responder(true);
+  public seleccionarModalidad(modalidad: ModalidadRosco): void {
     this.textoRespuesta = '';
-    this.enfocarInput();
-  }
-
-  public responderError(): void {
-    this.roscoService.responder(false);
-    this.textoRespuesta = '';
-    this.enfocarInput();
+    this.roscoService.seleccionarModalidad(modalidad);
   }
 
   public reiniciarJuego(): void {
-    this.roscoService.iniciarPartida(120);
+    this.roscoService.reiniciarPartida();
     this.textoRespuesta = '';
     this.enfocarInput();
   }
 
   public volverAlLobby(): void {
-    this.roscoService.detenerTemporizador();
     this.router.navigate(['/']);
   }
 
   public verRanking(): void {
-    this.roscoService.detenerTemporizador();
     this.router.navigate(['/ranking']);
   }
 
@@ -173,7 +189,7 @@ export class RoscoComponent implements OnInit, OnDestroy {
     const puntajeFinal = p.puntaje ?? 0;
     const aciertos = p.letras.filter((l) => l.estado === 'ACERTADA').length;
     const errores = p.letras.filter((l) => l.estado === 'ERRADA').length;
-    const total = p.letras.length || 25;
+    const total = p.letras.length || 24;
     const tiempoSegundos = Math.max(0, 120 - (this.tiempoRestante() ?? 0));
     const precision = this.rankingService.calcularPrecision(aciertos, total);
     const rangoAlcanzado = this.rankingService.calcularRango(puntajeFinal);

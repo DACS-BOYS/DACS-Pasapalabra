@@ -22,7 +22,7 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@pasapalabra.bet
       PGADMIN_DEFAULT_PASSWORD: admin
-      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_SERVER_MODE: "False"
     ports:
       - "5050:80"
     volumes:
@@ -39,7 +39,7 @@ services:
       - "8025:8025"
 
   keycloak:
-    image: quay.io/keycloak/keycloak:latest
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3}
     container_name: dacs-keycloak
     command: start-dev --import-realm
     environment:
@@ -48,7 +48,9 @@ services:
       KC_HTTP_RELATIVE_PATH: /auth
       KC_PROXY_HEADERS: xforwarded
       KC_HOSTNAME_URL: https://pasapalabra.bet/auth
+      KC_DB: dev-file
     volumes:
+      - dacs_keycloak_data:/opt/keycloak/data/h2
       - ./docker/keycloak/pasapalabra-realm.json:/opt/keycloak/data/import/pasapalabra-realm.json:ro
       - ./docker/keycloak/themes:/opt/keycloak/themes:ro
     ports:
@@ -56,17 +58,36 @@ services:
     depends_on:
       - mailpit
 
+  local-https:
+    image: nginx:alpine
+    container_name: dacs-local-https
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/local-https/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./.local/dev-certs:/etc/nginx/certs:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - keycloak
+    profiles:
+      - local-https
+
   bff:
     build:
       context: .
       dockerfile: bff/Dockerfile
     container_name: dacs-bff
     environment:
-      MS_BACKEND_URL: http://backend:9003/backend
+      MS_BACKEND_URL: http://host.docker.internal:9003/backend
+      MS_CONECTOR_URL: http://conector:9002/conector
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/pasapalabra/protocol/openid-connect/certs
     ports:
       - "9001:9001"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - postgres
       - keycloak
@@ -85,14 +106,42 @@ services:
       DB_NAME: dacs_db
       DB_USER: dacs_user
       DB_PASS: dacs2026
+      KEYCLOAK_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/auth/realms/pasapalabra/protocol/openid-connect/certs
+      MS_CONECTOR_URL: http://conector:9002/conector
     ports:
       - "9003:9003"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     profiles:
       - app
       - full
 
+  conector:
+    build:
+      context: .
+      dockerfile: conector/Dockerfile
+    image: conector:latest
+    container_name: dacs-conector
+    ports:
+      - "9002:9002"
+    extra_hosts:
+      - "pasapalabra:host-gateway"
+    environment:
+      API_URL_OPENTB: https://opentdb.com
+      API_URL_RANDOMWORD: https://random-words-api.vercel.app/
+      API_URL_ROBOHASH: https://robohash.org
+      KEYCLOAK_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: https://pasapalabra.bet/auth/realms/pasapalabra
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/auth/realms/pasapalabra/protocol/openid-connect/certs
+    depends_on:
+      - postgres
+      - keycloak
+    command: sh -c "java -jar app.jar"
+    restart: always
+
 volumes:
   dacs_postgres_data:
   dacs_pgadmin_data:
+  dacs_keycloak_data:

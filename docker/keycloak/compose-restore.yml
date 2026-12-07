@@ -1,0 +1,3 @@
+volumes:
+  dacs_keycloak_data:
+    name: ${KEYCLOAK_RECOVERY_VOLUME:?Define un volumen de recuperación nuevo}

@@ -18,11 +18,13 @@ export const routes: Routes = [
     path: 'rosco',
     loadComponent: () =>
       import('./screens/rosco/rosco.component').then((m) => m.RoscoComponent),
+    canDeactivate: [(component) => component.canDeactivate()],
   },
   {
     path: 'trivia',
     loadComponent: () =>
       import('./screens/trivia/trivia.component').then((m) => m.TriviaComponent),
+    canDeactivate: [(component) => component.canDeactivate()],
   },
   {
     path: 'ranking',

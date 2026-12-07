@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { KeycloakService } from '../../core/services/keycloak.service';
 import { UserService } from '../../core/services/user.service';
 import { applyAvatarFallback, getAvatarInitials } from '../../core/utils/avatar-fallback';
@@ -14,12 +14,14 @@ import { applyAvatarFallback, getAvatarInitials } from '../../core/utils/avatar-
 })
 export class NavbarComponent {
   private readonly keycloakService = inject(KeycloakService);
+  private readonly router = inject(Router);
   protected readonly userService = inject(UserService);
 
   public readonly user = this.userService.currentUser;
   private readonly loadedAvatars = signal<Record<string, boolean>>({});
 
   public readonly isLoggedIn = computed(() => {
+    this.userService.profileLoadState();
     return !!this.user() || this.keycloakService.isLoggedIn();
   });
 
@@ -39,7 +41,9 @@ export class NavbarComponent {
     this.keycloakService.login();
   }
 
-  public logout(): void {
+  public async logout(): Promise<void> {
+    if ((this.router.url.startsWith('/rosco') || this.router.url.startsWith('/trivia'))
+        && !await this.router.navigate(['/'])) return;
     const redirectUri =
       typeof window !== 'undefined' && window.location?.origin
         ? `${window.location.origin}/`

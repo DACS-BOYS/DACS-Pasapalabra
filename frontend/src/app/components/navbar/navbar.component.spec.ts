@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { signal, WritableSignal } from '@angular/core';
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { NavbarComponent } from './navbar.component';
@@ -11,6 +11,7 @@ describe('NavbarComponent', () => {
   let component: NavbarComponent;
   let fixture: ComponentFixture<NavbarComponent>;
   let currentUserSignal: WritableSignal<UserProfile | null>;
+  let profileLoadStateSignal: WritableSignal<'idle' | 'loading' | 'loaded' | 'error'>;
 
   let keycloakServiceMock: {
     isLoggedIn: ReturnType<typeof vi.fn>;
@@ -22,10 +23,12 @@ describe('NavbarComponent', () => {
 
   let userServiceMock: {
     currentUser: WritableSignal<UserProfile | null>;
+    profileLoadState: WritableSignal<'idle' | 'loading' | 'loaded' | 'error'>;
   };
 
   beforeEach(async () => {
     currentUserSignal = signal<UserProfile | null>(null);
+    profileLoadStateSignal = signal<'idle' | 'loading' | 'loaded' | 'error'>('idle');
 
     keycloakServiceMock = {
       isLoggedIn: vi.fn().mockReturnValue(false),
@@ -37,6 +40,7 @@ describe('NavbarComponent', () => {
 
     userServiceMock = {
       currentUser: currentUserSignal,
+      profileLoadState: profileLoadStateSignal,
     };
 
     await TestBed.configureTestingModule({
@@ -61,6 +65,15 @@ describe('NavbarComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('navega fuera del juego antes de cerrar sesión sin esperar su cierre en segundo plano', async () => {
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'url', 'get').mockReturnValue('/trivia');
+    const navegar = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    await component.logout();
+    expect(navegar).toHaveBeenCalledWith(['/']);
+    expect(keycloakServiceMock.logout).toHaveBeenCalledOnce();
+  });
+
   it('debe renderizar el ticker marquee naranja con el texto de temporada arcade', () => {
     const banner = fixture.nativeElement.querySelector('.marquee-wrapper');
     expect(banner).toBeTruthy();
@@ -72,7 +85,7 @@ describe('NavbarComponent', () => {
     const versionBadge = fixture.nativeElement.querySelector('.brand-version');
     expect(brand.textContent).toContain('PASAPALABRA');
     expect(brand.textContent).toContain('.BET');
-    expect(versionBadge.textContent).toContain('v0.1');
+    expect(versionBadge.textContent).toContain('v1.0');
   });
 
   it('debe renderizar el enlace RANKING con data-testid="navbar-ranking-link" dirigido a /ranking', () => {
@@ -137,6 +150,18 @@ describe('NavbarComponent', () => {
     expect(logoutBtn).toBeTruthy();
     logoutBtn.click();
     expect(keycloakServiceMock.logout).toHaveBeenCalled();
+  });
+
+  it('no debe inventar nombre ni avatar si falla la carga del perfil', () => {
+    keycloakServiceMock.isLoggedIn.mockReturnValue(true);
+    profileLoadStateSignal.set('error');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="navbar-username"]').textContent)
+      .toContain('PERFIL NO DISPONIBLE');
+    expect(fixture.nativeElement.querySelector('[data-testid="navbar-avatar"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="navbar-avatar-unavailable"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="logout-btn"]')).toBeTruthy();
   });
 
   it('al cerrar sesión: debe enviar explícitamente redirectUri terminando en /', () => {

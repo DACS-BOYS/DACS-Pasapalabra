@@ -18,20 +18,24 @@
           </h1>
 
           <p class="kiosk-description">
-            Demuestra tu velocidad léxica y conocimiento general en el desafío contrarreloj definitivo.
-            Compite por el high score semanal en la temporada 2026.
+            Demuestra tu velocidad léxica y conocimiento general en el desafío contrarreloj
+            definitivo. Compite por el high score semanal en la temporada 2026.
           </p>
 
           <div class="kiosk-modes-preview">
             <div class="mode-preview-card">
-              <div class="mode-preview-badge">MODO 1 • 25 LETRAS</div>
+              <div class="mode-preview-badge">MODO 1 • 24 LETRAS</div>
               <h3 class="mode-preview-title">EL ROSCO</h3>
-              <p class="mode-preview-desc">25 letras de la A a la Z. Responde antes de que el reloj llegue a cero.</p>
+              <p class="mode-preview-desc">
+                24 letras de la A a la Z. Responde antes de que el reloj llegue a cero.
+              </p>
             </div>
             <div class="mode-preview-card">
               <div class="mode-preview-badge">MODO 2 • 4 OPCIONES</div>
               <h3 class="mode-preview-title">TRIVIA CLÁSICA</h3>
-              <p class="mode-preview-desc">Rondas rápidas con 4 opciones. Multiplica tu puntaje con rachas de aciertos.</p>
+              <p class="mode-preview-desc">
+                Rondas rápidas con 4 opciones. Multiplica tu puntaje con rachas de aciertos.
+              </p>
             </div>
           </div>
 
@@ -67,117 +71,260 @@
   } @else {
     <!-- Estado Autenticado: Dashboard Arcade -->
     <div class="arcade-dashboard" data-testid="dashboard-section">
-      <!-- Tarjeta de Perfil Arcade -->
-      <section class="arcade-card profile-card" data-testid="profile-card">
-        <div class="card-header">
-          <div class="terminal-status-group">
-            <span class="live-indicator" aria-hidden="true"></span>
-            <h2 class="card-title">PERFIL DE JUGADOR</h2>
-          </div>
-          <span class="arcade-badge arcade-badge-green">ONLINE</span>
-        </div>
+      @if (isProfileLoading() && !user()) {
+        <section
+          class="arcade-card profile-state-card"
+          role="status"
+          aria-live="polite"
+          data-testid="profile-loading"
+        >
+          <h1 class="card-title">CARGANDO PERFIL</h1>
+          <p>Estamos obteniendo tus estadísticas guardadas.</p>
+        </section>
+      } @else if (profileLoadError()) {
+        <section class="arcade-card profile-state-card" role="alert" data-testid="profile-error">
+          <h1 class="card-title">PERFIL NO DISPONIBLE</h1>
+          <p>{{ profileLoadError() }}</p>
+        </section>
+      }
 
-        <div class="profile-main-layout">
-          <div class="avatar-column">
-            <div class="arcade-avatar-frame">
-              @if (!isAvatarLoaded(user()?.avatarUrl)) {
-                <span class="avatar-initials-underlay avatar-initials-lg" aria-hidden="true">
-                  {{ getInitials(user()?.username) }}
-                </span>
-              }
-              <img
-                [src]="user()?.avatarUrl"
-                [alt]="(user()?.username || 'Avatar') + ' avatar grande'"
-                class="avatar-large-img"
-                (load)="onAvatarLoad(user()?.avatarUrl)"
-                (error)="onAvatarError($event, user()?.username)"
-                data-testid="profile-avatar-img"
-              />
+      @if (user()) {
+        <!-- Tarjeta de Perfil Arcade -->
+        <section class="arcade-card profile-card" data-testid="profile-card">
+          <div class="card-header">
+            <div class="terminal-status-group">
+              <span class="live-indicator" aria-hidden="true"></span>
+              <h2 class="card-title">PERFIL DE JUGADOR</h2>
             </div>
+            <span class="arcade-badge arcade-badge-green">ONLINE</span>
+          </div>
 
-            <!-- Selector de Sets RoboHash -->
-            <div class="avatar-set-selector">
-              <span class="selector-heading">SET DE AVATAR</span>
-              <div class="selector-buttons" data-testid="avatar-set-buttons">
-                @for (opt of avatarOptions; track opt.id) {
-                  <button
-                    type="button"
-                    class="set-option-btn arcade-btn arcade-btn-secondary"
-                    [class.active-set]="currentAvatarSet() === opt.id"
-                    [attr.data-testid]="'avatar-set-' + opt.id"
-                    (click)="selectAvatarSet(opt.id)"
-                    [title]="opt.description"
-                  >
-                    {{ opt.label }}
-                  </button>
+          <div class="profile-main-layout">
+            <div class="avatar-column">
+              <div class="arcade-avatar-frame">
+                @if (!isAvatarLoaded(user()?.avatarUrl)) {
+                  <span class="avatar-initials-underlay avatar-initials-lg" aria-hidden="true">
+                    {{ getInitials(user()?.username) }}
+                  </span>
+                }
+                @if (user()?.avatarUrl) {
+                <img
+                  [src]="user()?.avatarUrl"
+                  [alt]="(user()?.username || 'Avatar') + ' avatar grande'"
+                  class="avatar-large-img"
+                  (load)="onAvatarLoad(user()?.avatarUrl)"
+                  (error)="onAvatarError($event, user()?.username)"
+                  data-testid="profile-avatar-img"
+                />
+                }
+              </div>
+
+              <!-- Selector de Sets RoboHash -->
+              <div class="avatar-set-selector">
+                <span class="selector-heading">SET DE AVATAR</span>
+                <div class="selector-buttons" data-testid="avatar-set-buttons">
+                  @for (opt of avatarOptions; track opt.id) {
+                    <button
+                      type="button"
+                      class="set-option-btn arcade-btn arcade-btn-secondary"
+                      [class.active-set]="currentAvatarSet() === opt.id"
+                      [disabled]="userService.avatarSaving()"
+                      [attr.data-testid]="'avatar-set-' + opt.id"
+                      (click)="selectAvatarSet(opt.id)"
+                      [title]="opt.description"
+                    >
+                      {{ opt.label }}
+                    </button>
+                  }
+                </div>
+                @if (userService.avatarError()) {
+                  <p role="alert">{{ userService.avatarError() }}</p>
                 }
               </div>
             </div>
-          </div>
 
-          <div class="identity-and-stats-column">
-            <div class="user-identity">
-              <div class="identity-header">
-                <h3 class="player-username" data-testid="profile-username">{{ user()?.username }}</h3>
-                <span class="arcade-badge arcade-badge-orange" data-testid="profile-role">
-                  {{ user()?.roles?.includes('ROLE_ADMIN') ? 'ADMIN ARCADE' : 'JUGADOR REGISTRADO' }}
-                </span>
+            <div class="identity-and-stats-column">
+              <div class="user-identity">
+                <div class="identity-header">
+                  <h3 class="player-username" data-testid="profile-username">
+                    {{ user()?.username || 'Nombre no disponible' }}
+                  </h3>
+                  <span class="arcade-badge arcade-badge-orange" data-testid="profile-role">
+                    {{
+                      user()?.roles?.includes('ROLE_ADMIN') ? 'ADMIN ARCADE' : 'JUGADOR REGISTRADO'
+                    }}
+                  </span>
+                </div>
+                @if (user()?.email) {
+                  <p class="player-email" data-testid="profile-email">{{ user()?.email }}</p>
+                }
               </div>
-              @if (user()?.email) {
-                <p class="player-email" data-testid="profile-email">{{ user()?.email }}</p>
+
+              <!-- Grilla de Estadísticas -->
+              <div class="stats-grid" data-testid="stats-grid">
+                <div class="stat-box">
+                  <span class="stat-label">PARTIDAS</span>
+                  <span class="stat-value tabular-nums" data-testid="stat-partidas">
+                    {{ user()?.stats?.partidasJugadas ?? 0 }}
+                  </span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">VICTORIAS</span>
+                  <span class="stat-value text-green tabular-nums" data-testid="stat-victorias">
+                    {{ user()?.stats?.partidasGanadas ?? 0 }}
+                  </span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">WIN RATE</span>
+                  <span class="stat-value text-orange tabular-nums" data-testid="stat-winrate">
+                    {{ winRate() }}
+                  </span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-label">PUNTOS</span>
+                  <span class="stat-value text-yellow tabular-nums" data-testid="stat-puntos">
+                    {{ user()?.stats?.puntajeAcumulado ?? 0 }}
+                  </span>
+                </div>
+                <div class="stat-box stat-box-highlight">
+                  <span class="stat-label">RANKING SEMANAL</span>
+                  <span class="stat-value text-blue tabular-nums" data-testid="stat-ranking">
+                    #{{ rankingService.leaderboard()?.posicionUsuarioActual?.posicion ?? '-' }}
+                  </span>
+                </div>
+              </div>
+              @if (user()?.stats?.historicoEstimado) {
+                <p role="status" data-testid="profile-estimate-notice">Estadísticas históricas estimadas: los acumulados y partidas sin identificador pueden superponerse; algunas victorias antiguas no tienen dato. No siempre es posible reconstruir los totales exactos.</p>
               }
             </div>
-
-            <!-- Grilla de Estadísticas -->
-            <div class="stats-grid" data-testid="stats-grid">
-              <div class="stat-box">
-                <span class="stat-label">PARTIDAS</span>
-                <span class="stat-value tabular-nums" data-testid="stat-partidas">
-                  {{ user()?.stats?.partidasJugadas ?? 0 }}
-                </span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-label">VICTORIAS</span>
-                <span class="stat-value text-green tabular-nums" data-testid="stat-victorias">
-                  {{ user()?.stats?.partidasGanadas ?? 0 }}
-                </span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-label">WIN RATE</span>
-                <span class="stat-value text-orange tabular-nums" data-testid="stat-winrate">
-                  {{ winRate() }}
-                </span>
-              </div>
-              <div class="stat-box">
-                <span class="stat-label">PUNTOS</span>
-                <span class="stat-value text-yellow tabular-nums" data-testid="stat-puntos">
-                  {{ user()?.stats?.puntajeAcumulado ?? 0 }}
-                </span>
-              </div>
-              <div class="stat-box stat-box-highlight">
-                <span class="stat-label">RANKING SEMANAL</span>
-                <span class="stat-value text-blue tabular-nums" data-testid="stat-ranking">
-                  #{{ user()?.stats?.posicionRankingSemanal ?? '-' }}
-                </span>
-              </div>
-            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      }
 
       <!-- Fila Inferior: Modos de Juego y High Scores -->
-      <div class="lobby-grid-row">
+      <div class="lobby-grid-row" [class.profile-unavailable]="!user()">
+        <section class="bank-generation-card arcade-card" data-testid="bank-generation-card">
+          <div>
+            <h2 class="card-title">BANCO ACTUAL DE PARTIDAS</h2>
+            <p class="bank-source-status">
+              Rosco: <strong>{{ gameBankService.roscoSource() === 'API' ? 'API externa' : (gameBankService.roscoSource() === 'MIXTA' ? 'API externa + banco local' : 'Banco local') }}</strong>
+              · Trivia: <strong>{{ gameBankService.triviaSource() === 'API' ? 'API externa' : 'Banco local' }}</strong>
+            </p>
+            @if (gameBankService.roscoCount() > 0 || gameBankService.triviaCount() > 0) {
+              <p class="bank-count-status">
+                {{ gameBankService.roscoCount() }} palabras · {{ gameBankService.triviaCount() }} preguntas
+              </p>
+            }
+            @if (gameBankService.lastGeneratedAt()) {
+              <p class="bank-generated-at">
+                Última generación: {{ gameBankService.lastGeneratedAt() | date:'HH:mm:ss' }}
+              </p>
+            }
+            @if (gameBankService.generationSuccess()) {
+              <p class="bank-success" role="status" aria-live="polite" data-testid="bank-generation-success">
+                {{ gameBankService.generationSuccess() }}
+              </p>
+            }
+            @if (gameBankService.generationError()) {
+              <p class="bank-error" role="alert" data-testid="bank-generation-error">{{ gameBankService.generationError() }}</p>
+            }
+            @if (gameBankService.bankWarning()) {
+              <p class="bank-warning" role="status" data-testid="bank-warning">
+                {{ gameBankService.bankWarning() }}
+              </p>
+            }
+            @if (gameBankService.roscoChanged() >= 0 && gameBankService.triviaChanged() >= 0) {
+              <p class="bank-change-status" data-testid="bank-change-status">
+                Cambios obtenidos: {{ gameBankService.roscoChanged() }} palabras ·
+                {{ gameBankService.triviaChanged() }} preguntas
+              </p>
+            }
+          </div>
+          <button
+            type="button"
+            class="arcade-btn arcade-btn-orange"
+            (click)="gameBankService.regenerate()"
+            [disabled]="gameBankService.isGenerating()"
+            [attr.aria-busy]="gameBankService.isGenerating()"
+            data-testid="generate-banks-btn"
+          >
+            {{ gameBankService.isGenerating() ? 'GENERANDO...' : 'GENERAR NUEVAS PARTIDAS' }}
+          </button>
+        </section>
+
+        <section class="today-game-preview arcade-card" data-testid="today-game-preview">
+          <button
+            type="button"
+            class="preview-toggle"
+            (click)="togglePreview()"
+            [attr.aria-expanded]="previewExpanded()"
+            data-testid="today-game-preview-toggle"
+          >
+            <span>
+              <span class="preview-kicker">TESTING / PREVIEW</span>
+              <span class="preview-title">VER PARTIDA DE HOY</span>
+            </span>
+            <span class="preview-toggle-icon" aria-hidden="true">
+              {{ previewExpanded() ? '−' : '+' }}
+            </span>
+          </button>
+
+          @if (previewExpanded()) {
+            <div class="preview-content" data-testid="today-game-preview-content">
+              <div class="preview-column">
+                <div class="preview-column-header">
+                  <h3>ROSCO</h3>
+                  <span>{{ roscoPreview().length }} letras</span>
+                </div>
+                <div class="preview-rosco-list">
+                  @for (entry of roscoPreview(); track entry.letra) {
+                    <article class="preview-rosco-item" [attr.data-testid]="'preview-rosco-' + entry.letra">
+                      <span class="preview-letter">{{ entry.letra }}</span>
+                      <div>
+                        <strong>{{ entry.palabra }}</strong>
+                        <p>{{ entry.definicion }}</p>
+                      </div>
+                    </article>
+                  }
+                </div>
+              </div>
+
+              <div class="preview-column">
+                <div class="preview-column-header">
+                  <h3>TRIVIA</h3>
+                  <span>{{ triviaPreview().length }} preguntas</span>
+                </div>
+                <div class="preview-trivia-list">
+                  @for (entry of triviaPreview(); track entry.idPregunta) {
+                    <article class="preview-trivia-item" [attr.data-testid]="'preview-trivia-' + entry.idPregunta">
+                      <div class="preview-trivia-meta">
+                        <span>{{ entry.categoria }}</span>
+                        <span>{{ entry.dificultad }}</span>
+                      </div>
+                      <strong>{{ entry.enunciado }}</strong>
+                      <p>
+                        Correcta: <b>{{ entry.opcionCorrecta }}</b>
+                      </p>
+                    </article>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </section>
+
         <!-- Selector de Modos de Juego -->
         <section class="game-modes-section" data-testid="game-modes-section">
           <!-- Modo Rosco -->
           <article class="arcade-card mode-card" data-testid="mode-card-rosco">
             <div class="mode-header">
               <span class="arcade-badge arcade-badge-orange">CONTRARRELOJ</span>
-              <span class="mode-tag">25 LETRAS</span>
+              <span class="mode-tag">24 LETRAS</span>
             </div>
             <h3 class="mode-card-title">MODO ROSCO (PASAPALABRA)</h3>
             <p class="mode-card-desc">
-              Gira la rueda del abecedario respondiendo definiciones. ¿Pasas palabra o te la juegas por el récord?
+              Gira la rueda del abecedario respondiendo definiciones. ¿Pasas palabra o te la juegas
+              por el récord?
             </p>
             <div class="mode-footer">
               <button
@@ -214,7 +361,8 @@
             </div>
             <h3 class="mode-card-title">MODO TRIVIA CLÁSICA</h3>
             <p class="mode-card-desc">
-              Preguntas de cultura, ciencia y entretenimiento. Cada segundo cuenta para sumar puntos a tu ranking.
+              Preguntas de cultura, ciencia y entretenimiento. Cada segundo cuenta para sumar puntos
+              a tu ranking.
             </p>
             <div class="mode-footer">
               <button
@@ -244,29 +392,40 @@
         </section>
 
         <!-- Podio Semanal (High Scores Arcade) -->
-        <aside class="arcade-card high-scores-card" data-testid="high-scores-card">
-          <div class="card-header">
-            <h3 class="card-title">TOP HIGH SCORES</h3>
-            <span class="arcade-badge arcade-badge-orange">SEM 42</span>
-          </div>
-          <p class="high-scores-subtitle">LÍDERES DE LA TABLA SEMANAL</p>
+        @if (isLoggedIn()) {
+          <aside class="arcade-card high-scores-card" data-testid="high-scores-card">
+            <div class="card-header">
+              <h3 class="card-title">TOP HIGH SCORES</h3>
+              <span class="arcade-badge arcade-badge-orange">ÚLTIMOS 7 DÍAS</span>
+            </div>
+            <p class="high-scores-subtitle">LÍDERES DE LA TABLA SEMANAL</p>
 
-          <ol class="high-scores-list">
-            @for (score of highScores; track score.posicion) {
-              <li class="high-score-item" [class.leader-gold]="score.posicion === 1">
-                <span class="rank-badge tabular-nums">#{{ score.posicion }}</span>
-                <img
-                  [src]="score.avatarUrl"
-                  [alt]="score.username"
-                  class="rank-avatar"
-                  (error)="onAvatarError($event, score.username)"
-                />
-                <span class="rank-username">{{ score.username }}</span>
-                <span class="rank-points tabular-nums">{{ score.puntaje }} <small>PTS</small></span>
-              </li>
+            @if (rankingService.cargando()) {
+              <p role="status" data-testid="high-scores-loading">Cargando ranking...</p>
+            } @else if (rankingService.error()) {
+              <p role="alert" data-testid="high-scores-error">{{ rankingService.error() }}</p>
+            } @else if (highScores().length === 0) {
+              <p role="status" data-testid="high-scores-empty">Todavía no hay resultados esta semana.</p>
             }
-          </ol>
-        </aside>
+            <ol class="high-scores-list">
+              @for (score of highScores(); track score.idUsuario) {
+                <li class="high-score-item" [class.leader-gold]="score.posicion === 1">
+                  <span class="rank-badge tabular-nums">#{{ score.posicion }}</span>
+                  @if (score.avatarUrl) { <img
+                    [src]="score.avatarUrl"
+                    [alt]="score.username"
+                    class="rank-avatar"
+                    (error)="onAvatarError($event, score.username)"
+                  /> }
+                  <span class="rank-username">{{ score.username || 'Nombre no disponible' }}</span>
+                  <span class="rank-points tabular-nums"
+                    >{{ score.puntaje }} <small>PTS</small></span
+                  >
+                </li>
+              }
+            </ol>
+          </aside>
+        }
       </div>
     </div>
   }

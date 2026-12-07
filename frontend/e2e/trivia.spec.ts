@@ -1,7 +1,15 @@
 import { test, expect, Page } from '@playwright/test';
+import '@angular/compiler';
 import { BANCO_PREGUNTAS_TRIVIA } from '../src/app/core/services/trivia.service';
 
-test.describe.serial('Pantalla de Trivia - Suite E2E Completa Franky Dark Arcade (DG-31)', () => {
+const e2eUsername = process.env['PLAYWRIGHT_E2E_USERNAME'];
+const e2ePassword = process.env['PLAYWRIGHT_E2E_PASSWORD'];
+
+test.describe.serial('Pantalla de Trivia - Keycloak externo y partida simulada', () => {
+  test.skip(
+    !process.env['PLAYWRIGHT_BASE_URL'] || !e2eUsername || !e2ePassword,
+    'La suite integrada requiere URL y credenciales de Keycloak provistas por entorno.',
+  );
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
@@ -10,6 +18,42 @@ test.describe.serial('Pantalla de Trivia - Suite E2E Completa Franky Dark Arcade
       viewport: { width: 1280, height: 720 },
     });
     page = await context.newPage();
+    const preguntas = BANCO_PREGUNTAS_TRIVIA.slice(0, 5);
+    let indice = 0;
+    let puntaje = 0;
+    let aciertos = 0;
+    let errores = 0;
+    const pregunta = (i: number) => ({
+      idPregunta: preguntas[i].idPregunta, numero: i + 1, totalPreguntas: 5,
+      categoria: preguntas[i].categoria, dificultad: preguntas[i].dificultad,
+      enunciado: preguntas[i].enunciado,
+      opciones: [preguntas[i].opcionCorrecta, ...preguntas[i].distractores], tiempoLimite: 20,
+    });
+    const partida = () => ({
+      idPartida: 'trivia-e2e', categoria: 'CIENCIA', dificultad: 'FACIL', puntaje,
+      preguntaActual: pregunta(indice), estadoPartida: 'EN_PROGRESO', totalPreguntas: 5,
+      preguntasAcertadas: aciertos, preguntasErradas: errores, preguntas: preguntas.map((_, i) => pregunta(i)),
+    });
+    await page.route('**/api/game/trivia/start**', route => {
+      indice = 0; puntaje = 0; aciertos = 0; errores = 0;
+      return route.fulfill({ json: partida() });
+    });
+    await page.route('**/api/game/trivia/responder', route => {
+      const request = route.request().postDataJSON() as { opcionSeleccionada: string };
+      const correcta = request.opcionSeleccionada === preguntas[indice].opcionCorrecta;
+      if (correcta) { aciertos++; puntaje += 150; } else errores++;
+      return route.fulfill({ json: {
+        esCorrecta: correcta, opcionCorrecta: preguntas[indice].opcionCorrecta,
+        puntosBase: correcta ? 100 : 0, bonificacionTiempo: correcta ? 50 : 0,
+        puntosTotalesPregunta: correcta ? 150 : 0, nuevoPuntajeAcumulado: puntaje,
+        siguientePregunta: indice < 4 ? pregunta(indice + 1) : null, partidaFinalizada: indice === 4,
+      } });
+    });
+    await page.route('**/api/game/trivia/*/siguiente', route => {
+      if (indice === 4) return route.fulfill({ json: { ...partida(), estadoPartida: 'COMPLETADA', preguntaActual: null } });
+      indice++;
+      return route.fulfill({ json: partida() });
+    });
   });
 
   test.afterAll(async () => {
@@ -25,10 +69,10 @@ test.describe.serial('Pantalla de Trivia - Suite E2E Completa Franky Dark Arcade
     if (await kioskLoginBtn.isVisible()) {
       await kioskLoginBtn.click();
       await page.waitForURL(/.*\/auth\/realms\/pasapalabra\/protocol\/openid-connect\/auth.*/);
-      await page.fill('#username', 'jugador1');
-      await page.fill('#password', 'jugador1');
+      await page.fill('#username', e2eUsername!);
+      await page.fill('#password', e2ePassword!);
       await page.click('#kc-login');
-      await page.waitForURL('https://pasapalabra.bet/');
+      await page.waitForURL((url) => url.pathname === '/');
     }
 
     // 3. Confirmar que estamos en el dashboard con la tarjeta de Trivia visible
@@ -216,7 +260,7 @@ test.describe.serial('Pantalla de Trivia - Suite E2E Completa Franky Dark Arcade
     await volverLobbyBtn.click();
 
     // 5. Confirmar retorno exitoso al Lobby
-    await page.waitForURL('https://pasapalabra.bet/');
+    await page.waitForURL((url) => url.pathname === '/');
     await expect(page.getByTestId('dashboard-section')).toBeVisible();
   });
 });

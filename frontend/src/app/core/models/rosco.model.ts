@@ -10,7 +10,6 @@ export interface LetraRosco {
   definicion: string;
   longitud: number;
   prefijo: PrefijoLetra;
-  palabra?: string;
   letrasPista?: (string | null)[];
   pistaUsada?: boolean;
   puntosPotenciales?: number;
@@ -34,11 +33,12 @@ export interface ValidarRespuestaRequest {
 
 export interface ResultadoValidacionResponse {
   esCorrecta: boolean;
-  palabraSolucion?: string;
+  palabraSolucion: string | null;
   puntosOtorgados: number;
   nuevoPuntaje: number;
   nuevoEstado: 'ACERTADA' | 'ERRADA';
   partidaFinalizada: boolean;
+  tiempoRestante: number;
 }
 
 export interface SolicitarPistaRequest {
@@ -49,16 +49,16 @@ export interface SolicitarPistaRequest {
 export interface PistaReveladaResponse {
   letraPista: string;
   posicion: number;
-  letrasReveladas: string[];
+  letrasReveladas: (string | null)[];
   puntajePotencial: number;
 }
 
 /**
- * Alfabeto canónico del Rosco de Pasapalabra en español (25 letras: excluye K y W).
+ * Alfabeto canónico del Rosco de Pasapalabra en español (24 letras: excluye K y W).
  */
 export const LETRAS_ROSCO: readonly string[] = [
   'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J',
-  'L', 'M', 'N', 'Ñ', 'O', 'P', 'Q', 'R', 'S', 'T',
+  'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T',
   'U', 'V', 'X', 'Y', 'Z'
 ] as const;
 

@@ -1,4 +1,6 @@
-import { Injectable, OnDestroy, computed, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { firstValueFrom, Subject, takeUntil, timeout } from 'rxjs';
 import {
   CategoriaTrivia,
   DificultadTrivia,
@@ -6,6 +8,8 @@ import {
   PreguntaTrivia,
   ResultadoTriviaResponse,
 } from '../models/trivia.model';
+import { GameBankService } from './game-bank.service';
+import { PendingGameCloseService } from './pending-game-close.service';
 
 export interface BancoItemTrivia {
   idPregunta: string;
@@ -143,6 +147,14 @@ export const BANCO_PREGUNTAS_TRIVIA: readonly BancoItemTrivia[] = [
   providedIn: 'root',
 })
 export class TriviaService implements OnDestroy {
+  private readonly gameBankService = inject(GameBankService);
+  private readonly pendingGameClose = inject(PendingGameCloseService);
+  private readonly cancelarAcciones = new Subject<void>();
+  private readonly http = inject(HttpClient, { optional: true });
+  private backendActivo = false;
+  private subjectPartida: string | null = null;
+  private generacion = 0;
+  private inicioPendiente: Promise<PartidaTrivia> | null = null;
   private timerId: ReturnType<typeof setInterval> | null = null;
   private preguntasRonda: PreguntaTrivia[] = [];
   private respuestasCorrectasMap = new Map<string, string>();
@@ -155,6 +167,10 @@ export class TriviaService implements OnDestroy {
   public readonly opcionSeleccionada = signal<string | null>(null);
   public readonly opcionCorrectaRevelada = signal<string | null>(null);
   public readonly ultimoResultado = signal<ResultadoTriviaResponse | null>(null);
+  public readonly error = signal<string | null>(null);
+  public readonly aviso = signal<string | null>(null);
+  public readonly cargando = signal(false);
+  public readonly mostrarResumen = signal(false);
 
   public readonly preguntaActual = computed<PreguntaTrivia | null>(() => {
     return this.partida()?.preguntaActual ?? null;
@@ -165,12 +181,66 @@ export class TriviaService implements OnDestroy {
     dificultad?: DificultadTrivia,
     cantidad: number = 5
   ): void {
+    const generacion = ++this.generacion;
+    this.detenerTemporizador();
+    this.backendActivo = false;
+    this.subjectPartida = null;
+    this.error.set(null);
+    this.aviso.set(null);
+    this.mostrarResumen.set(false);
+    if (!this.http) {
+      this.iniciarLocal(categoria, dificultad, cantidad);
+      return;
+    }
+    this.subjectPartida = this.pendingGameClose.capturarSubject();
+    this.partida.set(null);
+    this.cargando.set(true);
+    let params = new HttpParams().set('cantidad', String(cantidad));
+    if (categoria) params = params.set('categoria', categoria);
+    if (dificultad) params = params.set('dificultad', dificultad);
+    const inicio = firstValueFrom(this.http.post<PartidaTrivia>('/api/game/trivia/start', {}, { params }).pipe(timeout(10_000)));
+    this.inicioPendiente = inicio;
+    void inicio
+      .then(partida => {
+        if (generacion !== this.generacion) return;
+        if (!partida.preguntaActual) throw new Error('Partida inválida');
+        this.backendActivo = true;
+        this.partida.set(partida);
+        this.puntaje.set(partida.puntaje);
+        this.indiceActual = 0;
+        this.tiempoRestante.set(20);
+        this.seleccionBloqueada.set(false);
+        this.opcionSeleccionada.set(null);
+        this.opcionCorrectaRevelada.set(null);
+        this.ultimoResultado.set(null);
+        this.iniciarTemporizador();
+      })
+      .catch(() => {
+        if (generacion !== this.generacion) return;
+        this.aviso.set('No se pudo iniciar Trivia en el servidor. La partida local no se registra en el ranking.');
+        this.iniciarLocal(categoria, dificultad, cantidad);
+      })
+      .finally(() => {
+        if (this.inicioPendiente === inicio) this.inicioPendiente = null;
+        if (generacion === this.generacion) this.cargando.set(false);
+      });
+  }
+
+  private iniciarLocal(
+    categoria?: CategoriaTrivia,
+    dificultad?: DificultadTrivia,
+    cantidad: number = 5
+  ): void {
     this.detenerTemporizador();
     this.respuestasCorrectasMap.clear();
     this.indiceActual = 0;
 
     // Filtrar o seleccionar preguntas del banco
-    let candidatos = BANCO_PREGUNTAS_TRIVIA.slice();
+    let candidatos = (
+      this.gameBankService.triviaBank().length >= cantidad
+        ? this.gameBankService.triviaBank()
+        : BANCO_PREGUNTAS_TRIVIA
+    ).slice();
 
     if (categoria) {
       const filtradas = candidatos.filter((p) => p.categoria === categoria);
@@ -253,7 +323,11 @@ export class TriviaService implements OnDestroy {
 
     this.detenerTemporizador();
     this.seleccionBloqueada.set(true);
-    this.opcionSeleccionada.set(opcion);
+    this.opcionSeleccionada.set(opcion || null);
+    if (this.backendActivo) {
+      void this.responderBackend(currentPartida, currentPregunta, opcion);
+      return null;
+    }
 
     const respuestaCorrecta =
       this.respuestasCorrectasMap.get(currentPregunta.idPregunta) || '';
@@ -286,6 +360,7 @@ export class TriviaService implements OnDestroy {
         puntaje: nuevoPuntajeAcumulado,
         preguntasAcertadas: esCorrecta ? p.preguntasAcertadas + 1 : p.preguntasAcertadas,
         preguntasErradas: !esCorrecta ? p.preguntasErradas + 1 : p.preguntasErradas,
+        estadoPartida: esUltima ? 'COMPLETADA' : p.estadoPartida,
       };
     });
 
@@ -307,6 +382,17 @@ export class TriviaService implements OnDestroy {
   public avanzarSiguientePregunta(): void {
     const current = this.partida();
     if (!current) {
+      return;
+    }
+    if (current.estadoPartida === 'COMPLETADA') {
+      this.partida.update(p => p ? { ...p, preguntaActual: null } : p);
+      this.mostrarResumen.set(true);
+      return;
+    }
+    if (this.backendActivo) {
+      const resultado = this.ultimoResultado();
+      if (!resultado || this.cargando() || this.error()) return;
+      void this.avanzarBackend(current.idPartida);
       return;
     }
 
@@ -343,12 +429,84 @@ export class TriviaService implements OnDestroy {
     this.iniciarTemporizador();
   }
 
+  public reintentarConfirmacion(): void {
+    const pregunta = this.preguntaActual();
+    const partida = this.partida();
+    if (!this.backendActivo || !partida || !pregunta || pregunta.numero !== pregunta.totalPreguntas
+        || this.cargando() || !this.http) return;
+    this.error.set(null);
+    void this.recuperarRespuestaFinal(partida.idPartida, pregunta.idPregunta);
+  }
+
+  private async recuperarRespuestaFinal(id: string, preguntaId: string): Promise<void> {
+    if (!this.http) return;
+    const generacion = this.generacion;
+    this.cargando.set(true);
+    let reintentando = false;
+    try {
+      const estado = await firstValueFrom(this.http.get<PartidaTrivia>(
+        `/api/game/trivia/${encodeURIComponent(id)}`).pipe(timeout(10_000), takeUntil(this.cancelarAcciones)));
+      if (generacion !== this.generacion) return;
+      if (estado.estadoPartida === 'COMPLETADA') {
+        this.partida.set(estado);
+        this.puntaje.set(estado.puntaje);
+        this.mostrarResumen.set(true);
+      } else if (estado.estadoPartida === 'EN_PROGRESO' && estado.preguntaActual?.idPregunta === preguntaId) {
+        this.seleccionBloqueada.set(false);
+        this.cargando.set(false);
+        reintentando = true;
+        this.responder(this.opcionSeleccionada() ?? '');
+      } else {
+        throw new Error('Estado inesperado');
+      }
+    } catch {
+      if (generacion === this.generacion) this.error.set('No se pudo verificar el resultado. El estado en el servidor es desconocido.');
+    } finally {
+      if (generacion === this.generacion && !reintentando) this.cargando.set(false);
+    }
+  }
+
   public reiniciarPartida(): void {
     const current = this.partida();
     const categoria = current?.categoria;
     const dificultad = current?.dificultad;
     const cantidad = current?.totalPreguntas || 5;
+    this.salirSinEsperar();
     this.iniciarPartida(categoria, dificultad, cantidad);
+  }
+
+  public salirSinEsperar(): void {
+    const inicio = this.inicioPendiente;
+    const actual = this.partida();
+    const id = this.backendActivo && actual?.estadoPartida === 'EN_PROGRESO' ? actual.idPartida : undefined;
+    const subject = this.subjectPartida;
+    ++this.generacion;
+    this.cancelarAcciones.next();
+    this.detenerTemporizador();
+    this.backendActivo = false;
+    this.partida.set(null);
+    this.cargando.set(false);
+    this.error.set(null);
+    this.cerrarEnSegundoPlano(id, inicio, subject);
+  }
+
+  private cerrarEnSegundoPlano(
+    id: string | undefined,
+    inicio: Promise<PartidaTrivia> | null,
+    subject: string | null,
+  ): void {
+    if (id) {
+      this.pendingGameClose.solicitarCierreDePropietario('trivia', id, subject);
+      return;
+    }
+    if (!inicio) return;
+    void inicio.then(iniciada => {
+      if (iniciada.estadoPartida === 'EN_PROGRESO') {
+        this.pendingGameClose.solicitarCierreDePropietario('trivia', iniciada.idPartida, subject);
+      }
+    }).catch(error => {
+      console.error('Error técnico al identificar la partida de Trivia para su cierre.', error);
+    });
   }
 
   public detenerTemporizador(): void {
@@ -373,6 +531,10 @@ export class TriviaService implements OnDestroy {
 
   private manejarTiempoAgotado(): void {
     this.detenerTemporizador();
+    if (this.backendActivo) {
+      this.responder('');
+      return;
+    }
     this.seleccionBloqueada.set(true);
 
     const currentPregunta = this.preguntaActual();
@@ -389,6 +551,7 @@ export class TriviaService implements OnDestroy {
       return {
         ...p,
         preguntasErradas: p.preguntasErradas + 1,
+        estadoPartida: esUltima ? 'COMPLETADA' : p.estadoPartida,
       };
     });
 
@@ -416,6 +579,66 @@ export class TriviaService implements OnDestroy {
   }
 
   public ngOnDestroy(): void {
+    ++this.generacion;
     this.detenerTemporizador();
+  }
+
+  private async responderBackend(partida: PartidaTrivia, pregunta: PreguntaTrivia, opcion: string): Promise<void> {
+    if (!this.http) return;
+    const generacion = this.generacion;
+    this.cargando.set(true);
+    try {
+      const resultado = await firstValueFrom(this.http.post<ResultadoTriviaResponse>(
+        '/api/game/trivia/responder', {
+          idPartida: partida.idPartida, idPregunta: pregunta.idPregunta,
+          opcionSeleccionada: opcion, tiempoRestante: this.tiempoRestante(),
+        }).pipe(timeout(10_000), takeUntil(this.cancelarAcciones)));
+      if (generacion !== this.generacion) return;
+      if (resultado.partidaFinalizada !== (pregunta.numero === pregunta.totalPreguntas)) {
+        throw new Error('Estado final incoherente');
+      }
+      this.puntaje.set(resultado.nuevoPuntajeAcumulado);
+      this.opcionCorrectaRevelada.set(resultado.opcionCorrecta);
+      this.ultimoResultado.set(resultado);
+      this.partida.update(p => p ? {
+        ...p, puntaje: resultado.nuevoPuntajeAcumulado,
+        preguntasAcertadas: p.preguntasAcertadas + (resultado.esCorrecta ? 1 : 0),
+        preguntasErradas: p.preguntasErradas + (resultado.esCorrecta ? 0 : 1),
+        estadoPartida: resultado.partidaFinalizada ? 'COMPLETADA' : p.estadoPartida,
+      } : p);
+    } catch {
+      if (generacion === this.generacion) this.error.set('No se pudo confirmar la respuesta. El estado en el servidor es desconocido.');
+    } finally {
+      if (generacion === this.generacion) this.cargando.set(false);
+    }
+  }
+
+  private async avanzarBackend(id: string): Promise<void> {
+    if (!this.http) return;
+    const generacion = this.generacion;
+    this.cargando.set(true);
+    try {
+      const partida = await firstValueFrom(this.http.post<PartidaTrivia>(
+        `/api/game/trivia/${encodeURIComponent(id)}/siguiente`, {}).pipe(timeout(10_000), takeUntil(this.cancelarAcciones)));
+      if (generacion !== this.generacion) return;
+      if (partida.estadoPartida !== 'EN_PROGRESO' && partida.estadoPartida !== 'COMPLETADA') {
+        throw new Error('La partida no está activa ni completada');
+      }
+      this.partida.set(partida);
+      if (partida.estadoPartida === 'COMPLETADA') {
+        this.detenerTemporizador();
+        return;
+      }
+      this.tiempoRestante.set(20);
+      this.seleccionBloqueada.set(false);
+      this.opcionSeleccionada.set(null);
+      this.opcionCorrectaRevelada.set(null);
+      this.ultimoResultado.set(null);
+      this.iniciarTemporizador();
+    } catch {
+      if (generacion === this.generacion) this.error.set('No se pudo confirmar el avance o el resultado en el servidor. El estado es desconocido.');
+    } finally {
+      if (generacion === this.generacion) this.cargando.set(false);
+    }
   }
 }

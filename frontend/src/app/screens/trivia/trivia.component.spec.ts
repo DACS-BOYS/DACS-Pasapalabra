@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { TriviaComponent } from './trivia.component';
 import { TriviaService, BANCO_PREGUNTAS_TRIVIA } from '../../core/services/trivia.service';
 import { RankingService } from '../../core/services/ranking.service';
+import { HttpClient } from '@angular/common/http';
 
 describe('TriviaComponent', () => {
   let component: TriviaComponent;
@@ -21,6 +22,7 @@ describe('TriviaComponent', () => {
       imports: [TriviaComponent],
       providers: [
         TriviaService,
+        { provide: HttpClient, useValue: null },
         { provide: Router, useValue: routerMock },
         {
           provide: RankingService,

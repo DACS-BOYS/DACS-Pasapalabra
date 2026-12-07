@@ -5,14 +5,15 @@ export type RangoArcade = 'NOVATO' | 'VETERANO' | 'MAESTRO' | 'LEGENDARIO';
 export interface RankingEntry {
   posicion: number;
   idUsuario: string;
-  username: string;
-  avatarUrl: string;
-  avatarSet: string;
+  username: string | null;
+  avatarUrl: string | null;
+  avatarSet: string | null;
   modoJuego: ModoJuegoRanking;
   puntaje: number;
   aciertos: number;
   totalPreguntas: number;
-  fechaRegistro: string;
+  fechaRegistro: string | null;
+  historicoEstimado?: boolean;
 }
 
 export interface RankingLeaderboard {
@@ -21,6 +22,7 @@ export interface RankingLeaderboard {
   totalJugadores: number;
   topJugadores: RankingEntry[];
   posicionUsuarioActual?: RankingEntry | null;
+  historicoEstimado?: boolean;
 }
 
 export interface ResumenPartida {

@@ -7,7 +7,7 @@ export type CategoriaTrivia =
   | 'GEOGRAFIA'
   | 'CULTURA_GENERAL';
 
-export type EstadoTrivia = 'EN_PROGRESO' | 'COMPLETADA' | 'TIEMPO_AGOTADO';
+export type EstadoTrivia = 'EN_PROGRESO' | 'COMPLETADA' | 'TIEMPO_AGOTADO' | 'ABANDONADA';
 
 export interface IniciarTriviaRequest {
   categoria: CategoriaTrivia;
@@ -24,6 +24,7 @@ export interface PreguntaTrivia {
   enunciado: string;
   opciones: string[];
   tiempoLimite: number;
+  opcionCorrecta?: string | null;
 }
 
 export interface PartidaTrivia {
@@ -36,6 +37,7 @@ export interface PartidaTrivia {
   totalPreguntas: number;
   preguntasAcertadas: number;
   preguntasErradas: number;
+  preguntas?: PreguntaTrivia[];
 }
 
 export interface ResponderTriviaRequest {

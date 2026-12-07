@@ -197,7 +197,7 @@ flowchart TD
 
 1. **Modo Pasapalabra (Rosco Interactivo):**
    - Rondas de letras (A-Z o subconjunto configurable de 10 a 15 letras).
-   - Acciones: Responder palabra, Pasapalabra (pasa a segunda vuelta) o Pedir Pista (revela letra aleatoria penalizando el 50% del valor).
+   - Acciones: Responder palabra, Pasapalabra (pasa a siguiente vuelta) o Pedir Pista (revela letra aleatoria).
    - Fin de partida: Completar todas las letras o fin del temporizador global (ej. 120s).
    - Motor: **Random Words API** (entrega palabra y definición; requiere capa de traducción a español en el `ms-conector`).
 2. **Modo Trivia Clásica:**

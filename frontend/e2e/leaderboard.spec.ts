@@ -1,6 +1,12 @@
 import { test, expect, Page } from '@playwright/test';
 
-test.describe.serial('Leaderboard & Resumen de Partida - Suite E2E Franky Dark Arcade (DG-36)', () => {
+test.describe.serial('Leaderboard y resumen (ranking simulado; Keycloak externo)', () => {
+  test.skip(
+    !process.env['PLAYWRIGHT_BASE_URL']
+      || !process.env['PLAYWRIGHT_E2E_USERNAME']
+      || !process.env['PLAYWRIGHT_E2E_PASSWORD'],
+    'La suite integrada requiere URL y credenciales de Keycloak provistas por entorno.',
+  );
   let page: Page;
 
   test.beforeAll(async ({ browser }) => {
@@ -9,6 +15,26 @@ test.describe.serial('Leaderboard & Resumen de Partida - Suite E2E Franky Dark A
       viewport: { width: 1280, height: 720 },
     });
     page = await context.newPage();
+    await page.route('**/api/ranking/top**', async (route) => {
+      const url = new URL(route.request().url());
+      const periodo = url.searchParams.get('periodo') ?? 'SEMANAL';
+      const modo = url.searchParams.get('modo') ?? 'TODOS';
+      const nombres = ['AlexPixel', 'CyberQueen', 'FrankyRetro', 'Prueba4', 'Prueba5',
+        'Prueba6', 'Prueba7', 'Prueba8', 'Prueba9', 'Prueba10'];
+      const puntajes = [2450, 2200, 1980, 1850, 1720, 1600, 1490, 1380, 1270, 1150];
+      const entry = (username: string, index: number, puntaje: number) => ({
+        posicion: index + 1, idUsuario: `test-${index}`, username,
+        avatarUrl: `https://robohash.dark-gaming.com/${username}?set=set${index % 4 + 1}`,
+        avatarSet: `set${index % 4 + 1}`, modoJuego: modo === 'TODOS' ? 'ROSCO' : modo,
+        puntaje, aciertos: 1, totalPreguntas: 1, fechaRegistro: '2026-01-01T00:00:00Z',
+      });
+      await route.fulfill({ json: {
+        periodo, modoJuego: modo, totalJugadores: 10,
+        topJugadores: nombres.map((nombre, i) =>
+          entry(nombre, i, periodo === 'GLOBAL' ? Math.round(puntajes[i] * 1.8) : puntajes[i])),
+        posicionUsuarioActual: entry(process.env['PLAYWRIGHT_E2E_USERNAME']!, 6, 1540),
+      } });
+    });
   });
 
   test.afterAll(async () => {
@@ -136,7 +162,8 @@ test.describe.serial('Leaderboard & Resumen de Partida - Suite E2E Franky Dark A
     await expect(currentUserCard).toBeVisible();
 
     await expect(currentUserCard.locator('.rank-number')).toContainText('#7');
-    await expect(currentUserCard.locator('.user-alias')).toContainText('jugador1');
+    await expect(currentUserCard.locator('.user-alias'))
+      .toContainText(process.env['PLAYWRIGHT_E2E_USERNAME']!);
     await expect(currentUserCard.locator('.score-big-number')).toContainText('1540');
 
     const avatar = currentUserCard.locator('.user-avatar-img');
@@ -151,7 +178,7 @@ test.describe.serial('Leaderboard & Resumen de Partida - Suite E2E Franky Dark A
     await expect(backLobbyBtn).toBeVisible();
     await backLobbyBtn.click();
 
-    await page.waitForURL('https://pasapalabra.bet/');
+    await page.waitForURL((url) => url.pathname === '/');
 
     // 2. Volver a Ranking desde Navbar
     const navbarRankingLink = page.getByTestId('navbar-ranking-link');

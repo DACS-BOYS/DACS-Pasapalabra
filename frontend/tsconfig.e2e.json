@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "outDir": "./out-tsc/e2e",
+    "types": ["node"]
+  },
+  "include": [
+    "e2e/**/*.ts",
+    "playwright.config.ts",
+    "src/app/core/models/rosco.model.ts",
+    "src/app/core/models/trivia.model.ts",
+    "src/app/core/services/trivia.service.ts"
+  ]
+}

@@ -93,6 +93,7 @@ describe('LeaderboardComponent', () => {
     activeModo: WritableSignal<ModoJuegoRanking>;
     leaderboard: WritableSignal<RankingLeaderboard | null>;
     cargando: WritableSignal<boolean>;
+    error: WritableSignal<string | null>;
     loadLeaderboard: ReturnType<typeof vi.fn>;
   };
 
@@ -107,6 +108,7 @@ describe('LeaderboardComponent', () => {
       activeModo: activeModoSignal,
       leaderboard: leaderboardSignal,
       cargando: cargandoSignal,
+      error: signal<string | null>(null),
       loadLeaderboard: vi.fn().mockImplementation((periodo?: PeriodoRanking, modo?: ModoJuegoRanking) => {
         if (periodo) activePeriodoSignal.set(periodo);
         if (modo) activeModoSignal.set(modo);
@@ -136,13 +138,31 @@ describe('LeaderboardComponent', () => {
     expect(rankingServiceMock.loadLeaderboard).toHaveBeenCalled();
   });
 
+  it('identifica puntajes estimados y advierte que los filtros excluyen históricos', () => {
+    activePeriodoSignal.set('GLOBAL');
+    leaderboardSignal.set({
+      ...mockLeaderboard,
+      historicoEstimado: true,
+      topJugadores: mockLeaderboard.topJugadores.map((p, i) => ({ ...p, historicoEstimado: i === 1 })),
+    });
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('[data-testid="ranking-estimate-notice"]')?.textContent).toContain('estimado');
+    const rows = element.querySelectorAll('[data-testid="ranking-row"]');
+    expect(rows[1].querySelector('[aria-label="total histórico estimado"]')).not.toBeNull();
+    expect(rows[0].querySelector('[aria-label="total histórico estimado"]')).toBeNull();
+    activeModoSignal.set('ROSCO');
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="ranking-mode-notice"]')?.textContent).toContain('sin modo');
+  });
+
   it('debe renderizar el encabezado arcade, título y subtítulo de temporada', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     const title = compiled.querySelector('.leaderboard-title');
     const subtitle = compiled.querySelector('.leaderboard-subtitle');
 
     expect(title?.textContent).toContain('TABLA DE POSICIONES ARCADE');
-    expect(subtitle?.textContent).toContain('TEMPORADA 2026');
+    expect(subtitle?.textContent).toContain('SALÓN DE LA FAMA');
   });
 
   it('debe renderizar las pestañas de período y filtros de modalidad', () => {
@@ -212,6 +232,25 @@ describe('LeaderboardComponent', () => {
     expect(userRankCard?.textContent).toContain('jugador1');
     expect(userRankCard?.textContent).toContain('#7');
     expect(userRankCard?.textContent).toContain('1540');
+  });
+
+  it('muestra estados de carga, vacío y error sin filas anteriores', () => {
+    leaderboardSignal.set(null);
+    cargandoSignal.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="ranking-loading"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-testid="ranking-row"]')).toBeNull();
+
+    cargandoSignal.set(false);
+    leaderboardSignal.set({ ...mockLeaderboard, totalJugadores: 0, topJugadores: [], posicionUsuarioActual: null });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="ranking-empty"]')).toBeTruthy();
+
+    leaderboardSignal.set(null);
+    rankingServiceMock.error.set('No disponible');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="ranking-error"]').textContent).toContain('No disponible');
+    expect(fixture.nativeElement.querySelector('[data-testid="ranking-row"]')).toBeNull();
   });
 
   it('debe navegar correctamente con los botones inferiores', () => {
