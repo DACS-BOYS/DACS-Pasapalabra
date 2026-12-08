@@ -116,4 +116,55 @@
       {{ gameBankService.isGenerating() ? 'GENERANDO...' : 'GENERAR NUEVAS PARTIDAS' }}
     </button>
   </section>
+
+  <section class="today-game-preview arcade-card" data-testid="today-game-preview">
+    <div class="preview-header">
+      <div>
+        <span class="preview-kicker">TESTING / PREVIEW</span>
+        <h2 class="preview-title">PARTIDA DE HOY</h2>
+      </div>
+      <span class="preview-summary">{{ roscoPreview().length }} letras · {{ triviaPreview().length }} preguntas</span>
+    </div>
+
+    <div class="preview-content" data-testid="today-game-preview-content">
+      <div class="preview-column">
+        <div class="preview-column-header">
+          <h3>ROSCO</h3>
+          <span>{{ roscoPreview().length }} letras</span>
+        </div>
+        <div class="preview-rosco-list">
+          @for (entry of roscoPreview(); track entry.letra) {
+            <article class="preview-rosco-item" [attr.data-testid]="'preview-rosco-' + entry.letra">
+              <span class="preview-letter">{{ entry.letra }}</span>
+              <div>
+                <strong>{{ entry.palabra }}</strong>
+                <p>{{ entry.definicion }}</p>
+              </div>
+            </article>
+          }
+        </div>
+      </div>
+
+      <div class="preview-column">
+        <div class="preview-column-header">
+          <h3>TRIVIA</h3>
+          <span>{{ triviaPreview().length }} preguntas</span>
+        </div>
+        <div class="preview-trivia-list">
+          @for (entry of triviaPreview(); track entry.idPregunta) {
+            <article class="preview-trivia-item" [attr.data-testid]="'preview-trivia-' + entry.idPregunta">
+              <div class="preview-trivia-meta">
+                <span>{{ entry.categoria }}</span>
+                <span>{{ entry.dificultad }}</span>
+              </div>
+              <strong>{{ entry.enunciado }}</strong>
+              <p>
+                Correcta: <b>{{ entry.opcionCorrecta }}</b>
+              </p>
+            </article>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
 </div>

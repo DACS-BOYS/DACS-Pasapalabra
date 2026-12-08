@@ -267,15 +267,12 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     await expect(page.getByTestId('generate-banks-btn')).not.toBeVisible();
   });
 
-  test('6. Debe permitir previsualizar la partida de hoy', async () => {
+  test('6. No debe mostrar la vista previa de la partida de hoy en el Lobby', async () => {
     await page.goto('/');
-    await expect(page.getByTestId('today-game-preview')).toBeVisible();
+    await expect(page.getByTestId('dashboard-section')).toBeVisible();
+    await expect(page.getByTestId('today-game-preview')).not.toBeVisible();
+    await expect(page.getByTestId('today-game-preview-toggle')).not.toBeVisible();
     await expect(page.getByTestId('today-game-preview-content')).not.toBeVisible();
-
-    await page.getByTestId('today-game-preview-toggle').click();
-    await expect(page.getByTestId('today-game-preview-content')).toBeVisible();
-    await expect(page.getByTestId('today-game-preview-content')).toContainText('ROSCO');
-    await expect(page.getByTestId('today-game-preview-content')).toContainText('TRIVIA');
   });
 
   test('7. Debe conservar los modos de juego durante la carga y ante errores de perfil', async () => {

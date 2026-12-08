@@ -271,7 +271,7 @@ describe('LobbyComponent', () => {
     expect(userServiceMock.changeAvatarSet).toHaveBeenCalledWith('set2');
   });
 
-  it('debe mostrar y ocultar la vista previa de la partida de hoy', () => {
+  it('no debe renderizar la vista previa de la partida de hoy ni su toggle en el Lobby', () => {
     keycloakServiceMock.isLoggedIn.mockReturnValue(true);
     currentUserSignal.set({
       idUsuario: 'usr-1',
@@ -287,20 +287,8 @@ describe('LobbyComponent', () => {
     });
     fixture.detectChanges();
 
-    const toggle = fixture.nativeElement.querySelector(
-      '[data-testid="today-game-preview-toggle"]',
-    ) as HTMLButtonElement;
-    expect(toggle).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('[data-testid="today-game-preview-content"]')).toBeNull();
-
-    toggle.click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-testid="today-game-preview-content"]')).toBeTruthy();
-    expect(component.roscoPreview()).toHaveLength(24);
-    expect(component.triviaPreview().length).toBeGreaterThan(0);
-
-    toggle.click();
-    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="today-game-preview"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="today-game-preview-toggle"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="today-game-preview-content"]')).toBeNull();
   });
 

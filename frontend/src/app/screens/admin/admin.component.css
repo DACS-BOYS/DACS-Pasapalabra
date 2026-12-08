@@ -145,12 +145,164 @@
   font-size: 0.78rem;
 }
 
+.today-game-preview {
+  padding: 0;
+  overflow: hidden;
+}
+
+.preview-header {
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.preview-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.preview-kicker {
+  color: var(--arcade-yellow);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.preview-title {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.04em;
+}
+
+.preview-summary {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.preview-content {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  padding: 0 1.25rem 1.25rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.preview-column {
+  min-width: 0;
+  padding-top: 1.25rem;
+}
+
+.preview-column-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.preview-column-header h3 {
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+}
+
+.preview-column-header span {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.preview-rosco-list,
+.preview-trivia-list {
+  max-height: 420px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding-right: 0.35rem;
+}
+
+.preview-rosco-item,
+.preview-trivia-item {
+  background: var(--bg-card-alt);
+  border: 1px solid var(--border-pixel);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+.preview-rosco-item {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.preview-letter {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(250, 162, 31, 0.12);
+  border: 1px solid rgba(250, 162, 31, 0.55);
+  color: var(--marquee-orange);
+  font-family: var(--font-arcade);
+  font-size: 0.85rem;
+}
+
+.preview-rosco-item strong,
+.preview-trivia-item strong {
+  color: var(--text-primary);
+  font-size: 0.86rem;
+}
+
+.preview-rosco-item p,
+.preview-trivia-item p {
+  color: var(--text-secondary);
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.preview-trivia-meta {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.45rem;
+}
+
+.preview-trivia-meta span {
+  color: var(--arcade-blue);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  border-radius: 999px;
+  padding: 0.18rem 0.48rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+@media (max-width: 960px) {
+  .preview-content {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 768px) {
   .admin-viewport {
     padding: 1rem 0.75rem 2rem 0.75rem;
   }
 
   .arcade-card {
+    padding: 1.15rem;
+  }
+
+  .today-game-preview {
+    padding: 0;
+  }
+
+  .preview-header {
     padding: 1.15rem;
   }
 

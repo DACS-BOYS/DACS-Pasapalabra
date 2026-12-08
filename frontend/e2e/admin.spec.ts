@@ -208,6 +208,14 @@ test.describe('Panel de Administración y Protección de Rutas', () => {
       await expect(bankCard).toBeVisible();
       await expect(bankCard).toContainText('Banco local');
 
+      const todayPreview = page.getByTestId('today-game-preview');
+      const todayPreviewContent = page.getByTestId('today-game-preview-content');
+      await expect(todayPreview).toBeVisible();
+      await expect(todayPreviewContent).toBeVisible();
+      await expect(page.getByTestId('today-game-preview-toggle')).toHaveCount(0);
+      await expect(todayPreviewContent).toContainText('ROSCO');
+      await expect(todayPreviewContent).toContainText('TRIVIA');
+
       const generateBtn = page.getByTestId('generate-banks-btn');
       await expect(generateBtn).toBeEnabled();
       await generateBtn.click();

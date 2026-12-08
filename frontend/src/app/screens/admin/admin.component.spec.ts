@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminComponent } from './admin.component';
 import { BankSource, GameBankService } from '../../core/services/game-bank.service';
 import { environment } from '../../../environments/environment';
+import { LETRAS_ROSCO } from '../../core/models/rosco.model';
+import { BANCO_PALABRAS_ROSCO, EntradaBancoRosco } from '../../core/services/rosco.bank';
+import { BANCO_PREGUNTAS_TRIVIA, BancoItemTrivia } from '../../core/services/trivia.service';
 
 describe('AdminComponent', () => {
   let component: AdminComponent;
@@ -25,6 +28,8 @@ describe('AdminComponent', () => {
     roscoChanged: WritableSignal<number>;
     triviaChanged: WritableSignal<number>;
     bankWarning: WritableSignal<string | null>;
+    roscoBank: WritableSignal<Readonly<Record<string, EntradaBancoRosco>>>;
+    triviaBank: WritableSignal<readonly BancoItemTrivia[]>;
     loadCurrent: ReturnType<typeof vi.fn>;
     regenerate: ReturnType<typeof vi.fn>;
   };
@@ -42,6 +47,8 @@ describe('AdminComponent', () => {
       roscoChanged: signal(0),
       triviaChanged: signal(0),
       bankWarning: signal<string | null>(null),
+      roscoBank: signal<Readonly<Record<string, EntradaBancoRosco>>>({}),
+      triviaBank: signal<readonly BancoItemTrivia[]>([]),
       loadCurrent: vi.fn().mockResolvedValue(undefined),
       regenerate: vi.fn().mockResolvedValue(undefined),
     };
@@ -169,5 +176,96 @@ describe('AdminComponent', () => {
 
     expect(fixture.nativeElement.querySelector('[data-testid="bank-generation-error"]').textContent)
       .toContain('Error al regenerar bancos');
+  });
+
+  it('debe mostrar today-game-preview y today-game-preview-content directamente sin desplegable en fallback y al actualizar gameBankService', async () => {
+    fixture.detectChanges();
+    const req = httpMock.expectOne(`${environment.apiUrl}/admin/status`);
+    req.flush({
+      status: 'ACTIVE',
+      message: 'Acceso de administrador concedido',
+      timestamp: '2026-12-08T12:00:00',
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const preview = fixture.nativeElement.querySelector('[data-testid="today-game-preview"]');
+    const content = fixture.nativeElement.querySelector('[data-testid="today-game-preview-content"]');
+    const toggle = fixture.nativeElement.querySelector('[data-testid="today-game-preview-toggle"]');
+
+    expect(preview).toBeTruthy();
+    expect(content).toBeTruthy();
+    expect(toggle).toBeNull();
+    expect(content.textContent).toContain('ROSCO');
+    expect(content.textContent).toContain('TRIVIA');
+
+    expect(component.roscoPreview()).toHaveLength(24);
+    expect(component.triviaPreview()).toHaveLength(BANCO_PREGUNTAS_TRIVIA.length);
+
+    const roscoItems = fixture.nativeElement.querySelectorAll('[data-testid^="preview-rosco-"]');
+    expect(roscoItems).toHaveLength(24);
+    for (const letra of LETRAS_ROSCO) {
+      expect(
+        fixture.nativeElement.querySelector(`[data-testid="preview-rosco-${letra}"]`),
+      ).toBeTruthy();
+    }
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="preview-rosco-A"]').textContent,
+    ).toContain(BANCO_PALABRAS_ROSCO['A'].palabra);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="preview-rosco-Z"]').textContent,
+    ).toContain(BANCO_PALABRAS_ROSCO['Z'].palabra);
+
+    const triviaItems = fixture.nativeElement.querySelectorAll('[data-testid^="preview-trivia-"]');
+    expect(triviaItems).toHaveLength(BANCO_PREGUNTAS_TRIVIA.length);
+    expect(
+      fixture.nativeElement.querySelector(
+        `[data-testid="preview-trivia-${BANCO_PREGUNTAS_TRIVIA[0].idPregunta}"]`,
+      ),
+    ).toBeTruthy();
+
+    gameBankServiceMock.roscoBank.set({
+      A: {
+        palabra: 'ASTRO',
+        definicion: 'Cuerpo celeste con luz propia o reflejada.',
+        prefijo: 'EMPIEZA_CON',
+      },
+    });
+    gameBankServiceMock.triviaBank.set([
+      {
+        idPregunta: 'API-101',
+        categoria: 'CIENCIA',
+        dificultad: 'FACIL',
+        enunciado: '¿Cuál es el planeta más cercano al Sol?',
+        opcionCorrecta: 'Mercurio',
+        distractores: ['Venus', 'Tierra', 'Marte'],
+      },
+      {
+        idPregunta: 'API-102',
+        categoria: 'CULTURA_GENERAL',
+        dificultad: 'MEDIA',
+        enunciado: '¿Quién pintó El Guernica?',
+        opcionCorrecta: 'Pablo Picasso',
+        distractores: ['Joan Miró', 'Salvador Dalí', 'Diego Velázquez'],
+      },
+    ]);
+    fixture.detectChanges();
+
+    expect(component.roscoPreview()).toHaveLength(24);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="preview-rosco-A"]').textContent,
+    ).toContain('ASTRO');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="preview-rosco-Z"]').textContent,
+    ).toContain(BANCO_PALABRAS_ROSCO['Z'].palabra);
+
+    const updatedTriviaItems = fixture.nativeElement.querySelectorAll('[data-testid^="preview-trivia-"]');
+    expect(updatedTriviaItems).toHaveLength(2);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="preview-trivia-API-101"]').textContent,
+    ).toContain('Mercurio');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="preview-trivia-API-102"]').textContent,
+    ).toContain('Pablo Picasso');
   });
 });
