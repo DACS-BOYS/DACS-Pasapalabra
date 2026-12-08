@@ -279,15 +279,21 @@ pnpm exec ng serve --host 0.0.0.0 --port 4200
 
 Después abre `https://pasapalabra.bet`.
 
-### Alternativa: Backend y BFF en Docker
+### Alternativa: Backend y BFF en Docker (stack completo)
 
-No se recomienda para desarrollo activo porque los cambios locales no usan hot reload. Los comandos siguientes son solo para instalaciones nuevas; tras una migración agrega el overlay y variables obligatorios indicados en la sección 2.3. Si se elige el perfil Docker completo, el conector, Backend y BFF se construyen desde las fuentes:
+No se recomienda para desarrollo activo porque los cambios locales no usan hot reload. Los comandos siguientes son solo para instalaciones nuevas; tras una migración agrega el overlay (`-f docker-compose.yml -f docker/keycloak/compose-restore.yml`) y variables obligatorios indicados en la sección 2.3. `docker compose up -d` ya levanta todo el stack (`postgres`, `pgadmin`, `mailpit`, `keycloak`, `conector`, `backend` y `bff`) sin requerir `--profile app` ni `--profile full`, construyendo el conector, Backend y BFF desde las fuentes:
 
 ```bash
-docker compose --profile app --profile local-https up -d conector backend bff
+docker compose up -d
 ```
 
-Angular sigue ejecutándose en el equipo anfitrión. Inícialo desde `frontend/` con `pnpm exec ng serve --host 0.0.0.0 --port 4200`. No ejecutes también `start-local.ps1`, porque sus puertos ya estarán ocupados por los contenedores. El perfil `full` está disponible como alternativa, pero puede duplicar el arranque de Backend y BFF si se combina con `start-local.ps1`.
+Si además necesitas levantar el proxy Nginx local (solo cuando no exista un Nginx externo ocupando los puertos `80`/`443`), agrega `--profile local-https`:
+
+```bash
+docker compose --profile local-https up -d
+```
+
+Angular sigue ejecutándose en el equipo anfitrión. Inícialo desde `frontend/` con `pnpm exec ng serve --host 0.0.0.0 --port 4200`. No ejecutes también `start-local.ps1`, porque sus puertos ya estarán ocupados por los contenedores.
 
 ## 5. Accesos locales y credenciales de desarrollo
 
@@ -333,7 +339,7 @@ docker compose stop local-https
 Para detener la infraestructura y los contenedores activos del proyecto:
 
 ```powershell
-docker compose --profile local-https --profile full down
+docker compose --profile local-https down
 ```
 
-`down` conserva los volúmenes de datos. No agregues `-v` salvo que quieras borrar también los datos persistidos de PostgreSQL, pgAdmin y Keycloak.
+`down` no borra volúmenes: conserva los datos persistidos. No agregues `-v` salvo que quieras borrar también los datos persistidos de PostgreSQL, pgAdmin y Keycloak.
