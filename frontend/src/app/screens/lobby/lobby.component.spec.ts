@@ -304,7 +304,7 @@ describe('LobbyComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="today-game-preview-content"]')).toBeNull();
   });
 
-  it('debe mostrar estado y retroalimentación al generar nuevos bancos', () => {
+  it('no debe renderizar la tarjeta ni el botón de regeneración de bancos en el Lobby', () => {
     keycloakServiceMock.isLoggedIn.mockReturnValue(true);
     currentUserSignal.set({
       idUsuario: 'usr-1',
@@ -320,30 +320,8 @@ describe('LobbyComponent', () => {
     });
     fixture.detectChanges();
 
-    const generateButton = fixture.nativeElement.querySelector(
-      '[data-testid="generate-banks-btn"]',
-    ) as HTMLButtonElement;
-    expect(generateButton).toBeTruthy();
-    generateButton.click();
-    expect(gameBankServiceMock.regenerate).toHaveBeenCalled();
-
-    gameBankServiceMock.isGenerating.set(true);
-    fixture.detectChanges();
-    expect(generateButton.disabled).toBe(true);
-    expect(generateButton.textContent).toContain('GENERANDO');
-
-    gameBankServiceMock.isGenerating.set(false);
-    gameBankServiceMock.roscoSource.set('API');
-    gameBankServiceMock.triviaSource.set('API');
-    gameBankServiceMock.roscoCount.set(10);
-    gameBankServiceMock.triviaCount.set(10);
-    gameBankServiceMock.generationSuccess.set(
-      'Bancos actualizados: 10 palabras de Rosco y 10 preguntas de Trivia.',
-    );
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('[data-testid="bank-generation-success"]')).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain('API externa');
+    expect(fixture.nativeElement.querySelector('[data-testid="bank-generation-card"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="generate-banks-btn"]')).toBeNull();
   });
 
   it('debe renderizar los modos de juego y la tabla de high scores', () => {

@@ -36,8 +36,8 @@ export const routes: Routes = [
   {
     path: 'admin',
     loadComponent: () =>
-      import('./screens/unauthorized/unauthorized.component').then(
-        (m) => m.UnauthorizedComponent
+      import('./screens/admin/admin.component').then(
+        (m) => m.AdminComponent
       ),
     canActivate: [roleGuard],
     data: { roles: ['ROLE_ADMIN'] },

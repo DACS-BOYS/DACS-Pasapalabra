@@ -260,16 +260,11 @@ test.describe.serial('Lobby y Perfil de Usuario - Suite E2E Completa con Keycloa
     }
   });
 
-  test('5. Debe generar nuevos bancos y mostrar la fuente utilizada', async () => {
+  test('5. No debe mostrar la tarjeta ni el botón de regeneración de bancos en el Lobby', async () => {
     await page.goto('/');
-    await expect(page.getByTestId('bank-generation-card')).toBeVisible();
-    await expect(page.getByTestId('bank-generation-card')).toContainText('Banco local');
-
-    const generateButton = page.getByTestId('generate-banks-btn');
-    await expect(generateButton).toBeEnabled();
-    await generateButton.click();
-    await expect(generateButton).toHaveText('GENERAR NUEVAS PARTIDAS');
-    await expect(page.getByTestId('bank-generation-card')).toContainText('API externa');
+    await expect(page.getByTestId('dashboard-section')).toBeVisible();
+    await expect(page.getByTestId('bank-generation-card')).not.toBeVisible();
+    await expect(page.getByTestId('generate-banks-btn')).not.toBeVisible();
   });
 
   test('6. Debe permitir previsualizar la partida de hoy', async () => {

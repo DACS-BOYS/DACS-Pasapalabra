@@ -1,0 +1,119 @@
+<div class="admin-viewport">
+  <header class="admin-header arcade-card">
+    <div class="admin-header-info">
+      <div class="terminal-status-group">
+        <span class="live-indicator" aria-hidden="true"></span>
+        <span class="terminal-station-label">ADMIN STATION #01</span>
+      </div>
+      <h1 class="admin-title">PANEL DE ADMINISTRACIÓN</h1>
+      <p class="admin-subtitle">
+        Gestión de bancos de palabras, preguntas de Trivia y estado de acceso administrativo.
+      </p>
+    </div>
+
+    <a routerLink="/" class="arcade-btn arcade-btn-secondary" data-testid="back-to-lobby-btn">
+      VOLVER AL LOBBY
+    </a>
+  </header>
+
+  <section class="arcade-card admin-status-card" data-testid="admin-status-card">
+    <div class="card-header">
+      <div class="terminal-status-group">
+        <span class="live-indicator" aria-hidden="true"></span>
+        <h2 class="card-title">ESTADO DEL SERVICIO ADMIN</h2>
+      </div>
+      @if (adminStatus()) {
+        <span class="arcade-badge arcade-badge-green" data-testid="admin-status-badge">
+          {{ adminStatus()?.status }}
+        </span>
+      }
+    </div>
+
+    @if (statusLoading()) {
+      <p class="status-loading" role="status" aria-live="polite" data-testid="admin-status-loading">
+        Verificando credenciales de administrador...
+      </p>
+    } @else if (statusError()) {
+      <p class="status-error" role="alert" data-testid="admin-status-error">
+        {{ statusError() }}
+      </p>
+    } @else if (adminStatus()) {
+      <div class="status-details">
+        <p class="status-message" data-testid="admin-status-message">
+          {{ adminStatus()?.message }}
+        </p>
+        @if (adminStatus()?.timestamp) {
+          <p class="status-timestamp tabular-nums" data-testid="admin-status-timestamp">
+            Última verificación: {{ adminStatus()?.timestamp | date: 'dd/MM/yyyy HH:mm:ss' }}
+          </p>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="bank-generation-card arcade-card" data-testid="bank-generation-card">
+    <div class="bank-generation-info">
+      <h2 class="card-title">BANCO ACTUAL DE PARTIDAS</h2>
+      <p class="bank-source-status">
+        Rosco:
+        <strong>{{
+          gameBankService.roscoSource() === 'API'
+            ? 'API externa'
+            : gameBankService.roscoSource() === 'MIXTA'
+              ? 'API externa + banco local'
+              : 'Banco local'
+        }}</strong>
+        · Trivia:
+        <strong>{{
+          gameBankService.triviaSource() === 'API' ? 'API externa' : 'Banco local'
+        }}</strong>
+      </p>
+      @if (gameBankService.roscoCount() > 0 || gameBankService.triviaCount() > 0) {
+        <p class="bank-count-status" data-testid="bank-count-status">
+          {{ gameBankService.roscoCount() }} palabras · {{ gameBankService.triviaCount() }} preguntas
+        </p>
+      }
+      @if (gameBankService.lastGeneratedAt()) {
+        <p class="bank-generated-at" data-testid="bank-generated-at">
+          Última generación: {{ gameBankService.lastGeneratedAt() | date: 'HH:mm:ss' }}
+        </p>
+      }
+      @if (gameBankService.generationSuccess()) {
+        <p
+          class="bank-success"
+          role="status"
+          aria-live="polite"
+          data-testid="bank-generation-success"
+        >
+          {{ gameBankService.generationSuccess() }}
+        </p>
+      }
+      @if (gameBankService.generationError()) {
+        <p class="bank-error" role="alert" data-testid="bank-generation-error">
+          {{ gameBankService.generationError() }}
+        </p>
+      }
+      @if (gameBankService.bankWarning()) {
+        <p class="bank-warning" role="status" data-testid="bank-warning">
+          {{ gameBankService.bankWarning() }}
+        </p>
+      }
+      @if (gameBankService.roscoChanged() >= 0 && gameBankService.triviaChanged() >= 0) {
+        <p class="bank-change-status" data-testid="bank-change-status">
+          Cambios obtenidos: {{ gameBankService.roscoChanged() }} palabras ·
+          {{ gameBankService.triviaChanged() }} preguntas
+        </p>
+      }
+    </div>
+    <button
+      type="button"
+      class="arcade-btn arcade-btn-orange"
+      (click)="gameBankService.regenerate()"
+      [disabled]="gameBankService.isGenerating()"
+      [attr.aria-busy]="gameBankService.isGenerating()"
+      data-testid="generate-banks-btn"
+    >
+      {{ gameBankService.isGenerating() ? 'GENERANDO...' : 'GENERAR NUEVAS PARTIDAS' }}
+    </button>
+  </section>
+</div>

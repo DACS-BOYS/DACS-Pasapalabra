@@ -3,6 +3,7 @@ package com.dacs.backend.gamebank.controller;
 import com.dacs.backend.gamebank.dto.GameBankDto;
 import com.dacs.backend.gamebank.service.GameBankService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,11 +26,13 @@ public class GameBankController {
     }
 
     @PutMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<GameBankDto> replace(@RequestBody GameBankDto dto) {
         return ResponseEntity.ok(service.replace(dto));
     }
 
     @PostMapping("/regenerate")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<GameBankDto> regenerate() {
         return ResponseEntity.ok(service.regenerate());
     }
