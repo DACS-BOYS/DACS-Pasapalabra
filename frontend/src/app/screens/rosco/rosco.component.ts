@@ -190,7 +190,7 @@ export class RoscoComponent implements OnInit, OnDestroy {
     const aciertos = p.letras.filter((l) => l.estado === 'ACERTADA').length;
     const errores = p.letras.filter((l) => l.estado === 'ERRADA').length;
     const total = p.letras.length || 24;
-    const tiempoSegundos = Math.max(0, 120 - (this.tiempoRestante() ?? 0));
+    const tiempoSegundos = Math.max(0, 380 - (this.tiempoRestante() ?? 0));
     const precision = this.rankingService.calcularPrecision(aciertos, total);
     const rangoAlcanzado = this.rankingService.calcularRango(puntajeFinal);
 

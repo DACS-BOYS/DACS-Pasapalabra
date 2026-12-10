@@ -26,7 +26,7 @@ export class RoscoService implements OnDestroy {
   private pasadas = new Map<string, number>();
 
   public readonly partida = signal<PartidaRosco | null>(null);
-  public readonly tiempoRestante = signal<number>(120);
+  public readonly tiempoRestante = signal<number>(380);
   public readonly modalidad = signal<ModalidadRosco>('COMPLETO');
   public readonly respuestaCorrectaRevelada = signal<string | null>(null);
   public readonly esperandoConfirmacion = computed(() => this.respuestaCorrectaRevelada() !== null);
@@ -49,7 +49,7 @@ export class RoscoService implements OnDestroy {
     return Array.from({ length: actual.longitud }, (_, index) => actual.letrasPista?.[index] || '_');
   });
 
-  public iniciarPartida(tiempoInicial = 120, modalidad: ModalidadRosco = this.modalidad()): void {
+  public iniciarPartida(tiempoInicial = 380, modalidad: ModalidadRosco = this.modalidad()): void {
     const anterior = this.partida();
     if (this.inicioPendiente || (this.backendActivo && !this.backendFinalizado
         && anterior?.estadoPartida === 'EN_PROGRESO')) {

@@ -12,7 +12,7 @@ services:
       - dacs_postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U dacs_user -d dacs_db || exit 1" ]
+      test: ["CMD-SHELL", "pg_isready -U dacs_user -d dacs_db || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -53,30 +53,12 @@ services:
       KC_HOSTNAME_URL: https://pasapalabra.bet/auth
       KC_DB: dev-file
     volumes:
-      - dacs_keycloak_data:/opt/keycloak/data/h2
       - ./docker/keycloak/pasapalabra-realm.json:/opt/keycloak/data/import/pasapalabra-realm.json:ro
-      - ./docker/keycloak/themes:/opt/keycloak/themes:ro
     ports:
       - "8080:8080"
     restart: unless-stopped
     depends_on:
       - mailpit
-
-  local-https:
-    image: nginx:alpine
-    container_name: dacs-local-https
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./docker/local-https/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./.local/dev-certs:/etc/nginx/certs:ro
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    depends_on:
-      - keycloak
-    profiles:
-      - local-https
 
   bff:
     build:
@@ -150,4 +132,3 @@ services:
 volumes:
   dacs_postgres_data:
   dacs_pgadmin_data:
-  dacs_keycloak_data:

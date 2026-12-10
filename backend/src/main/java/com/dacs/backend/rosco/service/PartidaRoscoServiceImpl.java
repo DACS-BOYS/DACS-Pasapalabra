@@ -34,7 +34,7 @@ import java.util.UUID;
 @Service
 @Transactional(noRollbackFor = InvalidDataException.class)
 public class PartidaRoscoServiceImpl implements PartidaRoscoService {
-    private static final int DURACION_PARTIDA_SEGUNDOS = 120;
+    private static final int DURACION_PARTIDA_SEGUNDOS = 380;
     private static final int SEGUNDOS_POR_LETRA_HISTORICA = 6;
     private static final int PISTAS_MAXIMAS = 3;
     private static final int PUNTOS_CORRECTA = 100;
@@ -242,7 +242,7 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
         Instant ahora = clock.instant();
         actualizarEstado(partida, ahora);
         if ((partida.getEstadoPartida() == EstadoPartida.COMPLETADA
-                    || partida.getEstadoPartida() == EstadoPartida.TIEMPO_AGOTADO)
+                || partida.getEstadoPartida() == EstadoPartida.TIEMPO_AGOTADO)
                 && !Boolean.TRUE.equals(partida.getResultadoPendiente())
                 && resultadoService.existe(idPartida)) {
             return toDto(partida, ahora);
@@ -336,11 +336,13 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
                 && !ahora.isBefore(partida.getRevelacionIniciadaEn().plus(DURACION_REVELACION))) {
             partida.setRevelacionIniciadaEn(null);
         }
-        if (partida.getEstadoPartida() != EstadoPartida.EN_PROGRESO) return;
+        if (partida.getEstadoPartida() != EstadoPartida.EN_PROGRESO)
+            return;
         if (partida.getRevelacionIniciadaEn() != null) {
             Instant reveladaEn = partida.getRevelacionIniciadaEn();
             Instant finPausa = reveladaEn.plus(DURACION_REVELACION);
-            if (ahora.isBefore(finPausa)) return;
+            if (ahora.isBefore(finPausa))
+                return;
             boolean terminada = !quedanLetras(partida);
             if (!terminada) {
                 partida.setIniciadaEn(partida.getIniciadaEn().plus(DURACION_REVELACION));
@@ -401,18 +403,22 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
     }
 
     private void registrarSiTermino(PartidaRoscoEntity partida, Instant ahora) {
-        if (!Boolean.TRUE.equals(partida.getResultadoPendiente())) return;
+        if (!Boolean.TRUE.equals(partida.getResultadoPendiente()))
+            return;
         if (partida.getEstadoPartida() != EstadoPartida.COMPLETADA
-                && partida.getEstadoPartida() != EstadoPartida.TIEMPO_AGOTADO) return;
+                && partida.getEstadoPartida() != EstadoPartida.TIEMPO_AGOTADO)
+            return;
         Instant finalizadaEn = partida.getEstadoPartida() == EstadoPartida.TIEMPO_AGOTADO
-                ? partida.getIniciadaEn().plusSeconds(duracionPartida(partida)) : ahora;
+                ? partida.getIniciadaEn().plusSeconds(duracionPartida(partida))
+                : ahora;
         registrarResultado(partida, finalizadaEn);
         partida.setResultadoPendiente(false);
     }
 
     public void procesarVencimiento(String idPartida) {
         PartidaRoscoEntity partida = repository.buscarConBloqueo(idPartida).orElse(null);
-        if (partida == null || partida.getIdUsuario() == null) return;
+        if (partida == null || partida.getIdUsuario() == null)
+            return;
         actualizarEstado(partida, clock.instant());
         repository.save(partida);
     }
@@ -442,7 +448,8 @@ public class PartidaRoscoServiceImpl implements PartidaRoscoService {
                 ahora = partida.getRevelacionIniciadaEn();
             }
             long nanosTranscurridos = Math.max(0, Duration.between(partida.getIniciadaEn(), ahora).toNanos());
-            long nanosRestantes = Math.max(0, Duration.ofSeconds(duracionPartida(partida)).toNanos() - nanosTranscurridos);
+            long nanosRestantes = Math.max(0,
+                    Duration.ofSeconds(duracionPartida(partida)).toNanos() - nanosTranscurridos);
             segundosRestantes = (int) ((nanosRestantes + 999_999_999L) / 1_000_000_000L);
         }
 

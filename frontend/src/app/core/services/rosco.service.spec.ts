@@ -65,14 +65,14 @@ describe('RoscoService', () => {
 
   it.each([
     ['COMPLETO', false], ['REDUCIDO', false], ['COMPLETO', true], ['REDUCIDO', true],
-  ] as const)('starts and restarts %s with 120 seconds (backend=%s)', async (modalidad, conectado) => {
+  ] as const)('starts and restarts %s with 380 seconds (backend=%s)', async (modalidad, conectado) => {
     service.iniciarPartida(120, modalidad);
     const base = service.partida()!;
     let numero = 0;
     httpMock.post.mockImplementation((url: string) => {
       if (url.endsWith('/start')) {
         return conectado
-          ? of({ ...base, idPartida: `server-${++numero}`, tiempoRestante: 120 })
+          ? of({ ...base, idPartida: `server-${++numero}`, tiempoRestante: 380 })
           : throwError(() => new Error('offline'));
       }
       return of({ estadoPartida: 'FINALIZADA' });

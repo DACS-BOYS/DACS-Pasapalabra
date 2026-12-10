@@ -83,12 +83,13 @@ class EsquemaRoscoAnteriorTest {
             try (var partida = conexionInicial.prepareStatement("""
                     insert into partida_rosco values (?, 0, ?, 0, 'EN_PROGRESO', ?, 0, 0, 0, 0, 0)
                     """);
-                 var letra = conexionInicial.prepareStatement("""
-                    insert into letra_rosco (id_partida, letra, definicion, palabra, longitud, estado,
-                                             veces_pasada, orden, pista_usada)
-                    values (?, ?, 'definicion', 'PALABRA', 7, ?, 0, ?, false)
-                    """)) {
-                for (String id : new String[] { "COMPLETO", "REDUCIDO", "OTRO", "AGOTAR", "PAUSADA", "VACIO", "INVALIDA" }) {
+                    var letra = conexionInicial.prepareStatement("""
+                            insert into letra_rosco (id_partida, letra, definicion, palabra, longitud, estado,
+                                                     veces_pasada, orden, pista_usada)
+                            values (?, ?, 'definicion', 'PALABRA', 7, ?, 0, ?, false)
+                            """)) {
+                for (String id : new String[] { "COMPLETO", "REDUCIDO", "OTRO", "AGOTAR", "PAUSADA", "VACIO",
+                        "INVALIDA" }) {
                     String modalidad = id.equals("COMPLETO") ? "COMPLETO" : "REDUCIDO";
                     partida.setString(1, id);
                     partida.setObject(2, OffsetDateTime.ofInstant(INICIO, ZoneOffset.UTC));
@@ -124,15 +125,22 @@ class EsquemaRoscoAnteriorTest {
 
     @AfterAll
     static void cerrarBaseAislada() throws SQLException {
-        if (conexionInicial != null) conexionInicial.close();
+        if (conexionInicial != null)
+            conexionInicial.close();
     }
 
-    @Autowired private JdbcTemplate jdbc;
-    @Autowired private DataSource dataSource;
-    @Autowired private PartidaRoscoRepository repository;
-    @Autowired private RoscoBankRepository banco;
-    @Autowired private PlatformTransactionManager transactionManager;
-    @Autowired private ResultadoPartidaService resultados;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private DataSource dataSource;
+    @Autowired
+    private PartidaRoscoRepository repository;
+    @Autowired
+    private RoscoBankRepository banco;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+    @Autowired
+    private ResultadoPartidaService resultados;
 
     @Test
     void actualizaEsquemaYPermiteContinuarPartidasHistoricasSinClasificarlas() throws SQLException {
@@ -141,15 +149,20 @@ class EsquemaRoscoAnteriorTest {
         }
         var tx = new TransactionTemplate(transactionManager);
         TestIdentity.set("test");
-        var servicio = new PartidaRoscoServiceImpl(repository, Clock.fixed(INICIO.plusSeconds(10), ZoneOffset.UTC), banco, resultados);
+        var servicio = new PartidaRoscoServiceImpl(repository, Clock.fixed(INICIO.plusSeconds(10), ZoneOffset.UTC),
+                banco, resultados);
 
-        assertNull(jdbc.queryForObject("select id_usuario from partida_rosco where id_partida = 'COMPLETO'", String.class));
+        assertNull(jdbc.queryForObject("select id_usuario from partida_rosco where id_partida = 'COMPLETO'",
+                String.class));
         assertThrows(AccessDeniedException.class, () -> tx.execute(status -> servicio.consultar("COMPLETO")));
         jdbc.update("update partida_rosco set id_usuario = 'test', username = 'Jugador de prueba'");
 
-        assertNull(jdbc.queryForObject("select duracion_segundos from partida_rosco where id_partida = 'COMPLETO'", Integer.class));
-        assertNull(jdbc.queryForObject("select revelacion_iniciada_en from partida_rosco where id_partida = 'COMPLETO'", java.sql.Timestamp.class));
-        assertNull(jdbc.queryForObject("select resultado_pendiente from partida_rosco where id_partida = 'COMPLETO'", Boolean.class));
+        assertNull(jdbc.queryForObject("select duracion_segundos from partida_rosco where id_partida = 'COMPLETO'",
+                Integer.class));
+        assertNull(jdbc.queryForObject("select revelacion_iniciada_en from partida_rosco where id_partida = 'COMPLETO'",
+                java.sql.Timestamp.class));
+        assertNull(jdbc.queryForObject("select resultado_pendiente from partida_rosco where id_partida = 'COMPLETO'",
+                Boolean.class));
         String[] ids = { "COMPLETO", "REDUCIDO", "OTRO" };
         int[] restantes = { 134, 62, 32 };
         for (int i = 0; i < ids.length; i++) {
@@ -161,33 +174,44 @@ class EsquemaRoscoAnteriorTest {
             assertEquals(EstadoPartida.FINALIZADA, tx.execute(status -> servicio.finalizar(id)).estadoPartida());
             assertEquals(10L, jdbc.queryForObject(
                     "select tiempo_acumulado_segundos from partida_rosco where id_partida = ?", Long.class, id));
-            assertNull(jdbc.queryForObject("select duracion_segundos from partida_rosco where id_partida = ?", Integer.class, id));
+            assertNull(jdbc.queryForObject("select duracion_segundos from partida_rosco where id_partida = ?",
+                    Integer.class, id));
         }
 
         assertEquals("La cantidad de letras de la partida no es válida",
-                assertThrows(InvalidDataException.class, () -> tx.execute(status -> servicio.consultar("VACIO"))).getMessage());
-        jdbc.update("update partida_rosco set duracion_segundos = 120 where id_partida = 'VACIO'");
+                assertThrows(InvalidDataException.class, () -> tx.execute(status -> servicio.consultar("VACIO")))
+                        .getMessage());
+        jdbc.update("update partida_rosco set duracion_segundos = 380 where id_partida = 'VACIO'");
         assertEquals("La cantidad de letras de la partida no es válida",
-                assertThrows(InvalidDataException.class, () -> tx.execute(status -> servicio.consultar("VACIO"))).getMessage());
+                assertThrows(InvalidDataException.class, () -> tx.execute(status -> servicio.consultar("VACIO")))
+                        .getMessage());
         jdbc.update("update partida_rosco set duracion_segundos = 0 where id_partida = 'INVALIDA'");
         assertEquals("La duración de la partida no es válida",
-                assertThrows(InvalidDataException.class, () -> tx.execute(status -> servicio.consultar("INVALIDA"))).getMessage());
+                assertThrows(InvalidDataException.class, () -> tx.execute(status -> servicio.consultar("INVALIDA")))
+                        .getMessage());
 
         var fallo = tx.execute(status -> servicio.responder(new ValidarRespuestaRequest("PAUSADA", "A", "mal")));
         assertEquals(32, fallo.tiempoRestante());
-        var reanudador = new PartidaRoscoServiceImpl(repository, Clock.fixed(INICIO.plusSeconds(12), ZoneOffset.UTC), banco, resultados);
+        var reanudador = new PartidaRoscoServiceImpl(repository, Clock.fixed(INICIO.plusSeconds(12), ZoneOffset.UTC),
+                banco, resultados);
         assertEquals(32, tx.execute(status -> reanudador.reanudar("PAUSADA")).tiempoRestante());
-        assertNull(jdbc.queryForObject("select duracion_segundos from partida_rosco where id_partida = 'PAUSADA'", Integer.class));
+        assertNull(jdbc.queryForObject("select duracion_segundos from partida_rosco where id_partida = 'PAUSADA'",
+                Integer.class));
 
         var nueva = tx.execute(status -> servicio.iniciar(ModalidadRosco.REDUCIDO));
         assertEquals(120, nueva.tiempoRestante());
-        assertEquals(120, jdbc.queryForObject("select duracion_segundos from partida_rosco where id_partida = ?", Integer.class, nueva.idPartida()));
+        assertEquals(120, jdbc.queryForObject("select duracion_segundos from partida_rosco where id_partida = ?",
+                Integer.class, nueva.idPartida()));
 
-        var recreado = new PartidaRoscoServiceImpl(repository, Clock.fixed(INICIO.plusSeconds(42), ZoneOffset.UTC), banco, resultados);
+        var recreado = new PartidaRoscoServiceImpl(repository, Clock.fixed(INICIO.plusSeconds(42), ZoneOffset.UTC),
+                banco, resultados);
         assertEquals(EstadoPartida.TIEMPO_AGOTADO, tx.execute(status -> recreado.consultar("AGOTAR")).estadoPartida());
-        assertEquals(Boolean.FALSE, jdbc.queryForObject("select resultado_pendiente from partida_rosco where id_partida = 'AGOTAR'", Boolean.class));
-        assertEquals(42L, jdbc.queryForObject("select tiempo_acumulado_segundos from partida_rosco where id_partida = 'AGOTAR'", Long.class));
-        assertNull(jdbc.queryForObject("select duracion_segundos from partida_rosco where id_partida = 'AGOTAR'", Integer.class));
+        assertEquals(Boolean.FALSE, jdbc.queryForObject(
+                "select resultado_pendiente from partida_rosco where id_partida = 'AGOTAR'", Boolean.class));
+        assertEquals(42L, jdbc.queryForObject(
+                "select tiempo_acumulado_segundos from partida_rosco where id_partida = 'AGOTAR'", Long.class));
+        assertNull(jdbc.queryForObject("select duracion_segundos from partida_rosco where id_partida = 'AGOTAR'",
+                Integer.class));
         assertEquals(88, tx.execute(status -> recreado.consultar(nueva.idPartida())).tiempoRestante());
     }
 }
